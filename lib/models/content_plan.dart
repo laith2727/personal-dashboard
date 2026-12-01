@@ -13,6 +13,11 @@ class ContentPlanItem {
   final String? notizen;
   final String? postUrl;
   final String? kalenderId;
+  final String? medienPfad;
+  final String? medienTyp; // video | bild
+  final bool autoVeroeffentlichen;
+  final String? publishStatus; // wartet | verarbeitung | ok | fehler (nur vom Server gesetzt)
+  final String? publishFehler;
   final DateTime createdAt;
 
   static const Map<String, String> plattformLabels = {
@@ -53,6 +58,11 @@ class ContentPlanItem {
     this.notizen,
     this.postUrl,
     this.kalenderId,
+    this.medienPfad,
+    this.medienTyp,
+    this.autoVeroeffentlichen = false,
+    this.publishStatus,
+    this.publishFehler,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
@@ -73,6 +83,11 @@ class ContentPlanItem {
         notizen: json['notizen'] as String?,
         postUrl: json['post_url'] as String?,
         kalenderId: json['kalender_id'] as String?,
+        medienPfad: json['medien_pfad'] as String?,
+        medienTyp: json['medien_typ'] as String?,
+        autoVeroeffentlichen: json['auto_veroeffentlichen'] as bool? ?? false,
+        publishStatus: json['publish_status'] as String?,
+        publishFehler: json['publish_fehler'] as String?,
         createdAt: json['created_at'] == null
             ? null
             : DateTime.parse(json['created_at'] as String).toLocal(),
@@ -92,6 +107,9 @@ class ContentPlanItem {
         'notizen': notizen,
         'post_url': postUrl,
         'kalender_id': kalenderId,
+        'medien_pfad': medienPfad,
+        'medien_typ': medienTyp,
+        'auto_veroeffentlichen': autoVeroeffentlichen,
       };
 
   ContentPlanItem copyWith({
@@ -109,6 +127,9 @@ class ContentPlanItem {
     String? notizen,
     String? postUrl,
     String? kalenderId,
+    String? medienPfad,
+    String? medienTyp,
+    bool? autoVeroeffentlichen,
     DateTime? createdAt,
   }) =>
       ContentPlanItem(
@@ -126,6 +147,11 @@ class ContentPlanItem {
         notizen: notizen ?? this.notizen,
         postUrl: postUrl ?? this.postUrl,
         kalenderId: kalenderId ?? this.kalenderId,
+        medienPfad: medienPfad ?? this.medienPfad,
+        medienTyp: medienTyp ?? this.medienTyp,
+        autoVeroeffentlichen: autoVeroeffentlichen ?? this.autoVeroeffentlichen,
+        publishStatus: publishStatus,
+        publishFehler: publishFehler,
         createdAt: createdAt ?? this.createdAt,
       );
 

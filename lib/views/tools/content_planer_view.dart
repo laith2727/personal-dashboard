@@ -1,9 +1,11 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/content_plan.dart';
 import '../../models/customer.dart';
 import '../../models/project.dart';
+import '../../services/edge_api.dart';
 import '../../services/social_analytics.dart';
 import '../../services/supabase_service.dart';
 import '../widgets/confirm.dart';
@@ -68,7 +70,9 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
   void _showError(Object e) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Fehler: ${e.toString().replaceFirst('Exception: ', '')}')),
+      SnackBar(
+          content:
+              Text('Fehler: ${e.toString().replaceFirst('Exception: ', '')}')),
     );
   }
 
@@ -112,7 +116,8 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
     final geaendert = await Navigator.push<bool>(
       context,
       MaterialPageRoute<bool>(
-        builder: (_) => _ContentEditView(item: item, projekte: _projekte, kunden: _kunden),
+        builder: (_) =>
+            _ContentEditView(item: item, projekte: _projekte, kunden: _kunden),
       ),
     );
     if (geaendert == true) await _load();
@@ -134,7 +139,12 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
   Future<void> _duplizieren(ContentPlanItem item) async {
     try {
       await SupabaseService.saveContentPlan(
-        item.copyWith(id: '', titel: '${item.titel} (Kopie)', createdAt: DateTime.now()).withoutKalender(),
+        item
+            .copyWith(
+                id: '',
+                titel: '${item.titel} (Kopie)',
+                createdAt: DateTime.now())
+            .withoutKalender(),
       );
       await _load();
       _msg('Eintrag dupliziert');
@@ -192,14 +202,21 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
                     child: SegmentedButton<String>(
                       segments: const [
                         ButtonSegment(
-                            value: 'board', label: Text('Board'), icon: Icon(Icons.view_week_outlined)),
+                            value: 'board',
+                            label: Text('Board'),
+                            icon: Icon(Icons.view_week_outlined)),
                         ButtonSegment(
-                            value: 'liste', label: Text('Liste'), icon: Icon(Icons.view_list_outlined)),
+                            value: 'liste',
+                            label: Text('Liste'),
+                            icon: Icon(Icons.view_list_outlined)),
                         ButtonSegment(
-                            value: 'agenda', label: Text('Agenda'), icon: Icon(Icons.today_outlined)),
+                            value: 'agenda',
+                            label: Text('Agenda'),
+                            icon: Icon(Icons.today_outlined)),
                       ],
                       selected: {_ansicht},
-                      onSelectionChanged: (s) => setState(() => _ansicht = s.first),
+                      onSelectionChanged: (s) =>
+                          setState(() => _ansicht = s.first),
                     ),
                   ),
                   _filterChips(),
@@ -264,7 +281,9 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
   Widget _spalte(String status, String label) {
     final theme = Theme.of(context);
     final liste = _items
-        .where((i) => i.status == status && (_filterPlattform == null || i.plattform == _filterPlattform))
+        .where((i) =>
+            i.status == status &&
+            (_filterPlattform == null || i.plattform == _filterPlattform))
         .toList();
     return Container(
       padding: const EdgeInsets.all(8),
@@ -277,7 +296,8 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-            child: Text('$label (${liste.length})', style: theme.textTheme.titleSmall),
+            child: Text('$label (${liste.length})',
+                style: theme.textTheme.titleSmall),
           ),
           Expanded(
             child: RefreshIndicator(
@@ -338,7 +358,8 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
     final children = <Widget>[];
     String? letzter;
     for (final i in liste) {
-      final kopf = i.geplantFuer == null ? 'Ohne Termin' : tf.format(i.geplantFuer!);
+      final kopf =
+          i.geplantFuer == null ? 'Ohne Termin' : tf.format(i.geplantFuer!);
       if (kopf != letzter) {
         children.add(Padding(
           padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
@@ -346,7 +367,8 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
         ));
         letzter = kopf;
       }
-      children.add(Padding(padding: const EdgeInsets.only(bottom: 8), child: _karte(i)));
+      children.add(
+          Padding(padding: const EdgeInsets.only(bottom: 8), child: _karte(i)));
     }
     return RefreshIndicator(
       onRefresh: _load,
@@ -359,12 +381,16 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
   }
 
   bool _ueberfaellig(ContentPlanItem i) =>
-      i.geplantFuer != null && i.status != 'veroeffentlicht' && i.geplantFuer!.isBefore(DateTime.now());
+      i.geplantFuer != null &&
+      i.status != 'veroeffentlicht' &&
+      i.geplantFuer!.isBefore(DateTime.now());
 
   Future<void> _inKalender(ContentPlanItem item) async {
     try {
       await SupabaseService.planInKalender(item);
-      _msg(item.kalenderId == null ? 'Im Kalender eingetragen' : 'Kalender-Eintrag aktualisiert');
+      _msg(item.kalenderId == null
+          ? 'Im Kalender eingetragen'
+          : 'Kalender-Eintrag aktualisiert');
       await _load();
     } catch (e) {
       _showError(e);
@@ -403,7 +429,8 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
                     tooltip: 'Aktionen',
                     onSelected: (a) => _menuAktion(item, a),
                     itemBuilder: (_) => [
-                      const PopupMenuItem<String>(value: 'bearbeiten', child: Text('Bearbeiten')),
+                      const PopupMenuItem<String>(
+                          value: 'bearbeiten', child: Text('Bearbeiten')),
                       const PopupMenuDivider(),
                       const PopupMenuItem<String>(
                           enabled: false, child: Text('Status wechseln')),
@@ -412,11 +439,17 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
                           PopupMenuItem<String>(
                               value: 'status:${e.key}', child: Text(e.value)),
                       const PopupMenuDivider(),
-                      PopupMenuItem<String>(value: 'kalender', child: Text(item.kalenderId == null ? 'In Kalender eintragen' : 'Kalender abgleichen')),
-                      const PopupMenuItem<String>(value: 'duplizieren', child: Text('Duplizieren')),
+                      PopupMenuItem<String>(
+                          value: 'kalender',
+                          child: Text(item.kalenderId == null
+                              ? 'In Kalender eintragen'
+                              : 'Kalender abgleichen')),
+                      const PopupMenuItem<String>(
+                          value: 'duplizieren', child: Text('Duplizieren')),
                       PopupMenuItem<String>(
                         value: 'loeschen',
-                        child: Text('Löschen', style: TextStyle(color: scheme.error)),
+                        child: Text('Löschen',
+                            style: TextStyle(color: scheme.error)),
                       ),
                     ],
                   ),
@@ -427,11 +460,14 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
                 runSpacing: 4,
                 children: [
                   Chip(
-                    label: Text(ContentPlanItem.plattformLabels[item.plattform] ?? item.plattform),
+                    label: Text(
+                        ContentPlanItem.plattformLabels[item.plattform] ??
+                            item.plattform),
                     visualDensity: VisualDensity.compact,
                   ),
                   Chip(
-                    label: Text(ContentPlanItem.formatLabels[item.format] ?? item.format),
+                    label: Text(ContentPlanItem.formatLabels[item.format] ??
+                        item.format),
                     visualDensity: VisualDensity.compact,
                   ),
                 ],
@@ -442,14 +478,33 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
                   child: Row(
                     children: [
                       Icon(Icons.schedule,
-                          size: 16, color: _ueberfaellig(item) ? scheme.error : scheme.primary),
+                          size: 16,
+                          color: _ueberfaellig(item)
+                              ? scheme.error
+                              : scheme.primary),
                       const SizedBox(width: 4),
                       Text(
-                        _kurzFmt.format(item.geplantFuer!) + (_ueberfaellig(item) ? ' · überfällig' : ''),
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: _ueberfaellig(item) ? scheme.error : null),
+                        _kurzFmt.format(item.geplantFuer!) +
+                            (_ueberfaellig(item) ? ' · überfällig' : ''),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                            color: _ueberfaellig(item) ? scheme.error : null),
                       ),
                     ],
+                  ),
+                ),
+              if (item.publishStatus != null && item.publishStatus != 'ok')
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    switch (item.publishStatus) {
+                      'wartet' => 'Automatisch: wartet auf Termin',
+                      'verarbeitung' => 'Automatisch: wird verarbeitet',
+                      _ => 'Automatisch: fehlgeschlagen',
+                    },
+                    style: theme.textTheme.bodySmall?.copyWith(
+                        color: item.publishStatus == 'fehler'
+                            ? scheme.error
+                            : scheme.onSurfaceVariant),
                   ),
                 ),
               if (zuordnung.isNotEmpty)
@@ -471,7 +526,8 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
 }
 
 class _ContentEditView extends StatefulWidget {
-  const _ContentEditView({this.item, required this.projekte, required this.kunden});
+  const _ContentEditView(
+      {this.item, required this.projekte, required this.kunden});
 
   final ContentPlanItem? item;
   final List<Project> projekte;
@@ -484,7 +540,8 @@ class _ContentEditView extends StatefulWidget {
 class _ContentEditViewState extends State<_ContentEditView> {
   late final _titel = TextEditingController(text: widget.item?.titel ?? '');
   late final _caption = TextEditingController(text: widget.item?.caption ?? '');
-  late final _hashtags = TextEditingController(text: widget.item?.hashtags ?? '');
+  late final _hashtags =
+      TextEditingController(text: widget.item?.hashtags ?? '');
   late final _url = TextEditingController(text: widget.item?.postUrl ?? '');
   late final _notizen = TextEditingController(text: widget.item?.notizen ?? '');
   late String _plattform = widget.item?.plattform ?? 'instagram';
@@ -493,14 +550,105 @@ class _ContentEditViewState extends State<_ContentEditView> {
   late DateTime? _geplant = widget.item?.geplantFuer;
   late String? _projektId = widget.item?.projektId;
   late String? _kundeId = widget.item?.kundeId;
+  late String? _medienPfad = widget.item?.medienPfad;
+  late String? _medienTyp = widget.item?.medienTyp;
+  late bool _auto = widget.item?.autoVeroeffentlichen ?? false;
   bool _saving = false;
+  bool _uploading = false;
+  bool _fertig = false; // gespeichert oder gelöscht
+  final _neuHochgeladen = <String>[];
+  final _zuLoeschen = <String>[];
 
   @override
   void dispose() {
     for (final c in [_titel, _caption, _hashtags, _url, _notizen]) {
       c.dispose();
     }
+    // Nicht gespeicherte Uploads wieder entfernen
+    if (!_fertig) {
+      for (final p in _neuHochgeladen) {
+        SupabaseService.removeMedium(p);
+      }
+    }
     super.dispose();
+  }
+
+  static const _maxBytes = 50 * 1024 * 1024;
+
+  Future<void> _medienWaehlen() async {
+    final res = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['mp4', 'mov', 'jpg', 'jpeg'],
+      withData: true,
+    );
+    final f = res?.files.single;
+    final bytes = f?.bytes;
+    if (f == null || bytes == null) return;
+    if (bytes.length > _maxBytes) {
+      _msg('Die Datei ist größer als 50 MB. Bitte verkleinern Sie sie.');
+      return;
+    }
+    final ext = f.name.split('.').last.toLowerCase();
+    final video = ext == 'mp4' || ext == 'mov';
+    setState(() => _uploading = true);
+    try {
+      final pfad = await SupabaseService.uploadMedium(
+          f.name,
+          bytes,
+          video
+              ? (ext == 'mov' ? 'video/quicktime' : 'video/mp4')
+              : 'image/jpeg');
+      final alt = _medienPfad;
+      if (alt != null) {
+        _neuHochgeladen.contains(alt)
+            ? SupabaseService.removeMedium(alt)
+            : _zuLoeschen.add(alt);
+        _neuHochgeladen.remove(alt);
+      }
+      _neuHochgeladen.add(pfad);
+      if (mounted) {
+        setState(() {
+          _medienPfad = pfad;
+          _medienTyp = video ? 'video' : 'bild';
+        });
+      }
+    } catch (e) {
+      _msg(
+          'Hochladen fehlgeschlagen: ${e.toString().replaceFirst('Exception: ', '')}');
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  void _medienEntfernen() {
+    final alt = _medienPfad;
+    if (alt != null) {
+      _neuHochgeladen.contains(alt)
+          ? SupabaseService.removeMedium(alt)
+          : _zuLoeschen.add(alt);
+      _neuHochgeladen.remove(alt);
+    }
+    setState(() {
+      _medienPfad = null;
+      _medienTyp = null;
+      _auto = false;
+    });
+  }
+
+  /// Leer, wenn alles für das automatische Veröffentlichen passt, sonst der Grund.
+  String? _autoProblem() {
+    if (_plattform != 'instagram') return 'Nur für Instagram möglich.';
+    if (!['reel', 'foto', 'story'].contains(_format))
+      return 'Nur für Reel, Foto und Story möglich.';
+    if (_medienPfad == null) return 'Laden Sie zuerst eine Datei hoch.';
+    if (_format == 'reel' && _medienTyp != 'video')
+      return 'Ein Reel braucht ein Video (MP4 oder MOV).';
+    if (_format == 'foto' && _medienTyp != 'bild')
+      return 'Ein Foto braucht ein JPEG-Bild.';
+    if (_geplant == null) return 'Legen Sie einen Termin fest.';
+    if (!_geplant!.isAfter(DateTime.now()))
+      return 'Der Termin muss in der Zukunft liegen.';
+    return null;
   }
 
   void _msg(String t) {
@@ -517,23 +665,28 @@ class _ContentEditViewState extends State<_ContentEditView> {
       lastDate: DateTime(2100),
     );
     if (d == null || !mounted) return;
-    final t = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(basis));
+    final t = await showTimePicker(
+        context: context, initialTime: TimeOfDay.fromDateTime(basis));
     if (!mounted) return;
-    setState(() => _geplant = DateTime(
-        d.year, d.month, d.day, t?.hour ?? basis.hour, t?.minute ?? basis.minute));
+    setState(() => _geplant = DateTime(d.year, d.month, d.day,
+        t?.hour ?? basis.hour, t?.minute ?? basis.minute));
   }
 
   Future<void> _besteZeit() async {
     try {
       final alle = await SupabaseService.getSocialPosts();
-      final p = alle.where((x) => x.plattform == _plattform && x.hatKennzahlen).toList();
+      final p = alle
+          .where((x) => x.plattform == _plattform && x.hatKennzahlen)
+          .toList();
       if (p.length < 5) {
-        _msg('Für einen Vorschlag brauchen wir mindestens 5 ausgewertete Beiträge auf dieser Plattform.');
+        _msg(
+            'Für einen Vorschlag brauchen wir mindestens 5 ausgewertete Beiträge auf dieser Plattform.');
         return;
       }
       final slot = SocialAnalytics.topSlots(p, n: 1).first;
       final jetzt = DateTime.now();
-      var tag = DateTime(jetzt.year, jetzt.month, jetzt.day, slot.block * 3 + 1);
+      var tag =
+          DateTime(jetzt.year, jetzt.month, jetzt.day, slot.block * 3 + 1);
       while (tag.weekday != slot.wochentag || tag.isBefore(jetzt)) {
         tag = tag.add(const Duration(days: 1));
       }
@@ -543,6 +696,193 @@ class _ContentEditViewState extends State<_ContentEditView> {
     } catch (e) {
       _msg('Fehler: ${e.toString().replaceFirst('Exception: ', '')}');
     }
+  }
+
+  Future<void> _jetztVeroeffentlichen() async {
+    final item = widget.item;
+    if (item == null) return;
+    final problem = _autoProblem();
+    // Der Termin muss für „Jetzt“ nicht in der Zukunft liegen
+    if (problem != null &&
+        problem != 'Der Termin muss in der Zukunft liegen.' &&
+        problem != 'Legen Sie einen Termin fest.') {
+      _msg(problem);
+      return;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Jetzt auf Instagram veröffentlichen?'),
+        content: const Text(
+            'Der Beitrag wird sofort öffentlich auf Ihrem Instagram-Konto sichtbar. '
+            'Das lässt sich hier nicht rückgängig machen.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Abbrechen')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Veröffentlichen')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _saving = true);
+    try {
+      // Aktuelle Eingaben zuerst sichern, damit der Server dieselben Daten sieht
+      await SupabaseService.saveContentPlan(ContentPlanItem(
+        id: item.id,
+        userId: item.userId,
+        titel: _titel.text.trim().isEmpty ? item.titel : _titel.text.trim(),
+        plattform: _plattform,
+        format: _format,
+        status: _status,
+        geplantFuer: _geplant,
+        caption: _opt(_caption),
+        hashtags: _opt(_hashtags),
+        projektId: _projektId,
+        kundeId: _kundeId,
+        notizen: _opt(_notizen),
+        postUrl: _opt(_url),
+        kalenderId: item.kalenderId,
+        medienPfad: _medienPfad,
+        medienTyp: _medienTyp,
+        autoVeroeffentlichen: _auto,
+        createdAt: item.createdAt,
+      ));
+      _fertig = true;
+      for (final p in _zuLoeschen) {
+        SupabaseService.removeMedium(p);
+      }
+      final r = await EdgeApi.instagramPublish(item.id);
+      _msg(switch (r['status']) {
+        'ok' => 'Auf Instagram veröffentlicht.',
+        'verarbeitung' =>
+          'Instagram verarbeitet das Video noch. Es wird automatisch veröffentlicht.',
+        'fehler' => 'Fehlgeschlagen: ${r['fehler']}',
+        _ => 'Status: ${r['status']}',
+      });
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) setState(() => _saving = false);
+      _msg('Fehler: ${e.toString().replaceFirst('Exception: ', '')}');
+    }
+  }
+
+  Widget _veroeffentlichung() {
+    final theme = Theme.of(context);
+    final item = widget.item;
+    final status = item?.publishStatus;
+    final problem = _autoProblem();
+    final statusText = switch (status) {
+      'wartet' => 'Wartet auf den Termin',
+      'verarbeitung' => 'Wird von Instagram verarbeitet',
+      'ok' => 'Veröffentlicht',
+      'fehler' =>
+        'Fehlgeschlagen: ${item?.publishFehler ?? 'Unbekannter Fehler'}',
+      _ => null,
+    };
+    if (item?.publishStatus == 'ok') {
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(children: [
+            Icon(Icons.check_circle_outline, color: theme.colorScheme.primary),
+            const SizedBox(width: 12),
+            const Expanded(
+                child: Text(
+                    'Dieser Beitrag wurde automatisch auf Instagram veröffentlicht.')),
+          ]),
+        ),
+      );
+    }
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Veröffentlichung auf Instagram',
+              style: theme.textTheme.titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w500)),
+          const SizedBox(height: 8),
+          Text(
+            'Laden Sie das fertige Video (MP4, MOV) oder Bild (JPEG) hoch, bis 50 MB. '
+            'Der Beitrag erscheint zum geplanten Termin auf Ihrem Konto. Danach wird die Datei hier gelöscht.',
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                OutlinedButton.icon(
+                  icon: _uploading
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.upload_file),
+                  label: Text(
+                      _medienPfad == null ? 'Datei wählen' : 'Datei ersetzen'),
+                  onPressed: _uploading || _saving ? null : _medienWaehlen,
+                ),
+                if (_medienPfad != null) ...[
+                  Chip(
+                    avatar: Icon(
+                        _medienTyp == 'video'
+                            ? Icons.movie_outlined
+                            : Icons.image_outlined,
+                        size: 16),
+                    label: Text(_medienTyp == 'video'
+                        ? 'Video hochgeladen'
+                        : 'Bild hochgeladen'),
+                  ),
+                  IconButton(
+                      tooltip: 'Datei entfernen',
+                      icon: const Icon(Icons.close),
+                      onPressed: _medienEntfernen),
+                ],
+              ]),
+          const SizedBox(height: 8),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Zum Termin automatisch veröffentlichen'),
+            subtitle:
+                Text(problem ?? 'Bereit. Die Prüfung läuft alle 5 Minuten.'),
+            value: _auto,
+            onChanged: (v) {
+              if (v && problem != null) {
+                _msg(problem);
+                return;
+              }
+              setState(() => _auto = v);
+            },
+          ),
+          if (statusText != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('Status: $statusText',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                      color: status == 'fehler'
+                          ? theme.colorScheme.error
+                          : theme.colorScheme.onSurfaceVariant)),
+            ),
+          if (item != null && _medienPfad != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: TextButton.icon(
+                icon: const Icon(Icons.send_outlined),
+                label: Text(status == 'fehler'
+                    ? 'Erneut versuchen, jetzt veröffentlichen'
+                    : 'Jetzt veröffentlichen'),
+                onPressed:
+                    _saving || _uploading ? null : _jetztVeroeffentlichen,
+              ),
+            ),
+        ]),
+      ),
+    );
   }
 
   Future<void> _speichern() async {
@@ -569,9 +909,25 @@ class _ContentEditViewState extends State<_ContentEditView> {
         notizen: _opt(_notizen),
         postUrl: _opt(_url),
         kalenderId: base?.kalenderId,
+        medienPfad: _medienPfad,
+        medienTyp: _medienTyp,
+        autoVeroeffentlichen: _auto,
         createdAt: base?.createdAt,
       );
+      final geaendert = base == null ||
+          !base.autoVeroeffentlichen ||
+          base.geplantFuer != _geplant ||
+          base.medienPfad != _medienPfad;
+      if (_auto && geaendert && _autoProblem() != null) {
+        setState(() => _saving = false);
+        _msg('Automatisch veröffentlichen: ${_autoProblem()}');
+        return;
+      }
       await SupabaseService.saveContentPlan(neu);
+      _fertig = true;
+      for (final p in _zuLoeschen) {
+        SupabaseService.removeMedium(p);
+      }
       if (neu.kalenderId != null && neu.geplantFuer != null) {
         await SupabaseService.planInKalender(neu);
       }
@@ -594,6 +950,7 @@ class _ContentEditViewState extends State<_ContentEditView> {
     setState(() => _saving = true);
     try {
       await SupabaseService.deleteContentPlan(item.id);
+      _fertig = true;
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) setState(() => _saving = false);
@@ -611,7 +968,8 @@ class _ContentEditViewState extends State<_ContentEditView> {
     final tagsZu = tags > 30;
 
     return Scaffold(
-      appBar: AppBar(title: Text(existing ? 'Eintrag bearbeiten' : 'Neue Idee')),
+      appBar:
+          AppBar(title: Text(existing ? 'Eintrag bearbeiten' : 'Neue Idee')),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 900),
@@ -693,7 +1051,8 @@ class _ContentEditViewState extends State<_ContentEditView> {
                   labelText: 'Caption',
                   alignLabelWithHint: true,
                   counterText: '$captionLen / 2200',
-                  counterStyle: captionZu ? TextStyle(color: scheme.error) : null,
+                  counterStyle:
+                      captionZu ? TextStyle(color: scheme.error) : null,
                 ),
               ),
               const SizedBox(height: 12),
@@ -709,23 +1068,31 @@ class _ContentEditViewState extends State<_ContentEditView> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String?>(
-                initialValue: widget.projekte.any((p) => p.id == _projektId) ? _projektId : null,
+                initialValue: widget.projekte.any((p) => p.id == _projektId)
+                    ? _projektId
+                    : null,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Projekt'),
                 items: [
-                  const DropdownMenuItem(value: null, child: Text('– kein Projekt –')),
-                  ...widget.projekte.map((p) => DropdownMenuItem(value: p.id, child: Text(p.titel))),
+                  const DropdownMenuItem(
+                      value: null, child: Text('– kein Projekt –')),
+                  ...widget.projekte.map((p) =>
+                      DropdownMenuItem(value: p.id, child: Text(p.titel))),
                 ],
                 onChanged: (v) => setState(() => _projektId = v),
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String?>(
-                initialValue: widget.kunden.any((k) => k.id == _kundeId) ? _kundeId : null,
+                initialValue: widget.kunden.any((k) => k.id == _kundeId)
+                    ? _kundeId
+                    : null,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Kunde'),
                 items: [
-                  const DropdownMenuItem(value: null, child: Text('– kein Kunde –')),
-                  ...widget.kunden.map((k) => DropdownMenuItem(value: k.id, child: Text(k.name))),
+                  const DropdownMenuItem(
+                      value: null, child: Text('– kein Kunde –')),
+                  ...widget.kunden.map((k) =>
+                      DropdownMenuItem(value: k.id, child: Text(k.name))),
                 ],
                 onChanged: (v) => setState(() => _kundeId = v),
               ),
@@ -735,6 +1102,8 @@ class _ContentEditViewState extends State<_ContentEditView> {
                 keyboardType: TextInputType.url,
                 decoration: const InputDecoration(labelText: 'Post-URL'),
               ),
+              const SizedBox(height: 12),
+              _veroeffentlichung(),
               const SizedBox(height: 12),
               TextField(
                 controller: _notizen,
@@ -760,7 +1129,8 @@ class _ContentEditViewState extends State<_ContentEditView> {
                   if (existing) ...[
                     const SizedBox(width: 12),
                     OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(foregroundColor: scheme.error),
+                      style: OutlinedButton.styleFrom(
+                          foregroundColor: scheme.error),
                       icon: const Icon(Icons.delete_outline),
                       label: const Text('Löschen'),
                       onPressed: _saving ? null : _loeschen,

@@ -339,7 +339,7 @@ Deno.serve(async (req) => {
           redirect_uri: CALLBACK,
           state: await makeState(user.id),
           response_type: "code",
-          scope: "instagram_business_basic,instagram_business_manage_insights",
+          scope: "instagram_business_basic,instagram_business_manage_insights,instagram_business_content_publish",
         });
         return json({ url: `https://www.instagram.com/oauth/authorize?${params}` });
       }

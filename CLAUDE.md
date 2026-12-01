@@ -19,6 +19,9 @@ Kostenloses Open-Source-Dashboard (AGPL-3.0) für Foto- und Videografen. Flutter
 - Secrets nur über `supabase secrets set --env-file` aus einer temporären Datei, danach löschen; nie in Ausgaben oder Commits.
 - Design: graphitfarbene Flächen, Bernstein (`0xFFE8A33D`) als einziger Akzent, Gewichte 400 und 500, Abstände auf dem 4er-Raster. Farben kommen aus dem Theme in `lib/main.dart`.
 
+## Automatisch veröffentlichen
+Content-Planer lädt Medien in den Speicher `content-medien` (öffentlich, Pfad `<user_id>/<zeit>.<ext>`). Ein pg_cron-Job ruft alle 5 Minuten `social` mit `publish_due` auf (Geheimnis in Tabelle `app_geheim`, nur Service-Schlüssel). Status wird nur vom Server gesetzt (`publish_status`); ein Trigger setzt ihn beim Ändern von Schalter, Termin oder Datei zurück. Nach dem Veröffentlichen wird die Datei gelöscht. Braucht die Instagram-Berechtigung `instagram_business_content_publish` (Konten müssen sich neu verbinden).
+
 ## Aufbau
 - `lib/main.dart`: Theme und Routen (`onGenerateRoute`); Kacheln des Dashboards in `lib/views/dashboard.dart`
 - `lib/services/supabase_service.dart` (Datenbank), `edge_api.dart` (Edge Functions)

@@ -93,6 +93,12 @@ async function deleteAccount(userId: string) {
     }
   }
 
+  // Hochgeladene Medien entfernen (Dateien hängen nicht am Auth-Nutzer)
+  const { data: dateien } = await db.storage.from("content-medien").list(userId, { limit: 1000 });
+  if (dateien?.length) {
+    await db.storage.from("content-medien").remove(dateien.map((f) => `${userId}/${f.name}`)).catch(() => {});
+  }
+
   // Konto löschen: alle Tabellen hängen per ON DELETE CASCADE am Auth-Nutzer.
   const { error } = await db.auth.admin.deleteUser(userId);
   if (error) throw error;

@@ -331,21 +331,198 @@ async function syncInstagram(userId: string) {
   };
 }
 
+
+// ---------- Veröffentlichen aus dem Content-Planer ----------
+const BUCKET = "content-medien";
+const mediaUrl = (pfad: string) =>
+  `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${pfad.split("/").map(encodeURIComponent).join("/")}`;
+
+async function igPost(path: string, token: string, params: Record<string, string>) {
+  const res = await fetch(`${GRAPH}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ ...params, access_token: token }),
+  });
+  const data = await res.json();
+  if (!res.ok || data.error) {
+    throw new Error(data.error?.message ?? `Instagram-Fehler ${res.status}`);
+  }
+  return data;
+}
+
+function freundlich(msg: string): string {
+  if (/permission|scope|\(#10\)|\(#200\)|not authorized/i.test(msg)) {
+    return "Die Berechtigung zum Veröffentlichen fehlt. Verbinden Sie Instagram im Bereich „Instagram“ erneut.";
+  }
+  if (/access token|session has expired|OAuthException/i.test(msg)) {
+    return "Die Instagram-Verbindung ist abgelaufen. Verbinden Sie Instagram erneut.";
+  }
+  return msg;
+}
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// Führt einen Planer-Eintrag einen Schritt weiter: Container anlegen, auf Verarbeitung warten, veröffentlichen.
+async function advance(item: any, maxWaitMs: number): Promise<{ status: string; fehler?: string }> {
+  const db = admin();
+  const jetzt = new Date();
+  // Sperre sichern, damit Zeitplan und Knopfdruck nie doppelt veröffentlichen
+  const { data: claimed } = await db.from("content_plan")
+    .update({ publish_sperre_bis: new Date(Date.now() + 5 * 60_000).toISOString() })
+    .eq("id", item.id)
+    .or(`publish_sperre_bis.is.null,publish_sperre_bis.lt.${jetzt.toISOString()}`)
+    .select("*").maybeSingle();
+  if (!claimed) return { status: "gesperrt" };
+  item = claimed;
+
+  const fehler = async (text: string) => {
+    await db.from("content_plan").update({
+      publish_status: "fehler",
+      publish_fehler: text.slice(0, 500),
+      publish_sperre_bis: null,
+    }).eq("id", item.id);
+    return { status: "fehler", fehler: text };
+  };
+
+  try {
+    if (item.publish_status === "ok") return { status: "ok" };
+    if (item.plattform !== "instagram" || !["reel", "foto", "story"].includes(item.format)) {
+      return await fehler("Automatisch veröffentlichen geht nur für Instagram-Reels, -Fotos und -Stories.");
+    }
+    if (!item.medien_pfad || !String(item.medien_pfad).startsWith(`${item.user_id}/`)) {
+      return await fehler("Es ist keine Datei hinterlegt.");
+    }
+    const { data: row } = await db.from("instagram_insights")
+      .select("access_token").eq("user_id", item.user_id).maybeSingle();
+    if (!row?.access_token) return await fehler("Instagram ist nicht verbunden.");
+    const token: string = row.access_token;
+    const me = await ig(`/${V}/me`, token, { fields: "user_id" });
+    const igId = me.user_id ?? me.id;
+
+    let container: string | null = item.ig_container_id;
+    if (!container) {
+      const text = [item.caption, item.hashtags].filter((x) => x && String(x).trim()).join("\n\n").slice(0, 2200);
+      const url = mediaUrl(item.medien_pfad);
+      const params: Record<string, string> = {};
+      if (item.format === "reel") {
+        if (item.medien_typ !== "video") return await fehler("Für ein Reel wird ein Video benötigt.");
+        Object.assign(params, { media_type: "REELS", video_url: url, share_to_feed: "true" });
+      } else if (item.format === "foto") {
+        if (item.medien_typ !== "bild") return await fehler("Für ein Foto wird ein JPEG-Bild benötigt.");
+        Object.assign(params, { image_url: url });
+      } else {
+        Object.assign(params, { media_type: "STORIES" }, item.medien_typ === "video" ? { video_url: url } : { image_url: url });
+      }
+      if (text && item.format !== "story") params.caption = text;
+      const c = await igPost(`/${V}/${igId}/media`, token, params);
+      container = c.id as string;
+      await db.from("content_plan").update({ ig_container_id: container, publish_status: "verarbeitung" })
+        .eq("id", item.id);
+    }
+
+    const ende = Date.now() + maxWaitMs;
+    while (true) {
+      const st = await ig(`/${V}/${container}`, token, { fields: "status_code,status" });
+      if (st.status_code === "FINISHED") break;
+      if (st.status_code === "ERROR" || st.status_code === "EXPIRED") {
+        return await fehler(`Instagram konnte die Datei nicht verarbeiten (${st.status ?? st.status_code}). Prüfen Sie Format und Länge.`);
+      }
+      if (Date.now() + 5000 > ende) {
+        await db.from("content_plan").update({ publish_sperre_bis: null }).eq("id", item.id);
+        return { status: "verarbeitung" };
+      }
+      await wait(5000);
+    }
+
+    const pub = await igPost(`/${V}/${igId}/media_publish`, token, { creation_id: container! });
+    let link: string | null = null;
+    try {
+      link = (await ig(`/${V}/${pub.id}`, token, { fields: "permalink" })).permalink ?? null;
+    } catch { /* Link ist optional */ }
+    const pfad = item.medien_pfad as string;
+    await db.from("content_plan").update({
+      publish_status: "ok",
+      publish_fehler: null,
+      status: "veroeffentlicht",
+      post_url: link ?? item.post_url,
+      ig_media_id: String(pub.id),
+      ig_container_id: null,
+      veroeffentlicht_am: new Date().toISOString(),
+      medien_pfad: null,
+      medien_typ: null,
+      publish_sperre_bis: null,
+    }).eq("id", item.id);
+    // Datei wird nicht mehr gebraucht und schont den kostenlosen Speicher
+    await db.storage.from(BUCKET).remove([pfad]).catch(() => {});
+    return { status: "ok" };
+  } catch (e) {
+    console.error("publish", item.id, e);
+    return await fehler(freundlich((e as Error).message));
+  }
+}
+
+async function publishDue() {
+  const db = admin();
+  const jetzt = new Date().toISOString();
+  const { data: items } = await db.from("content_plan").select("*")
+    .or(`and(auto_veroeffentlichen.eq.true,publish_status.eq.wartet,geplant_fuer.lte.${jetzt}),publish_status.eq.verarbeitung`)
+    .order("geplant_fuer", { ascending: true }).limit(10);
+  const start = Date.now();
+  const out: Record<string, string> = {};
+  for (const it of items ?? []) {
+    if (Date.now() - start > 90_000) break;
+    if (it.geplant_fuer && Date.now() - new Date(it.geplant_fuer).getTime() > 24 * 3600_000 && it.publish_status === "wartet") {
+      await db.from("content_plan").update({
+        publish_status: "fehler",
+        publish_fehler: "Der Termin liegt über 24 Stunden zurück. Bitte planen Sie neu.",
+      }).eq("id", it.id);
+      out[it.id] = "abgelaufen";
+      continue;
+    }
+    out[it.id] = (await advance(it, 20_000)).status;
+  }
+  return out;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Methode nicht erlaubt" }, 405);
-
-  const user = await authUser(req);
-  if (!user) return json({ error: "Nicht angemeldet" }, 401);
 
   let body: any = {};
   try {
     body = await req.json();
   } catch { /* leer */ }
 
+  // Zeitplan-Aufruf aus der Datenbank (pg_cron), geschützt durch ein gemeinsames Geheimnis
+  if (body.action === "publish_due") {
+    const { data: g } = await admin().from("app_geheim").select("wert").eq("name", "cron").maybeSingle();
+    const gegeben = req.headers.get("x-cron-secret") ?? "";
+    if (!g?.wert || gegeben !== g.wert) return json({ error: "Nicht erlaubt" }, 403);
+    try {
+      return json(await publishDue());
+    } catch (e) {
+      console.error(e);
+      return json({ error: (e as Error).message }, 500);
+    }
+  }
+
+  const user = await authUser(req);
+  if (!user) return json({ error: "Nicht angemeldet" }, 401);
+
   try {
     if (body.action === "instagram_sync") {
       return json(await syncInstagram(user.id));
+    }
+    if (body.action === "instagram_publish") {
+      const { data: item } = await admin().from("content_plan").select("*")
+        .eq("id", String(body.id ?? "")).eq("user_id", user.id).maybeSingle();
+      if (!item) return json({ error: "Eintrag nicht gefunden" }, 404);
+      if (item.publish_status === "ok") return json({ error: "Dieser Beitrag ist bereits veröffentlicht." }, 400);
+      const r = await advance(item, 100_000);
+      if (r.status === "gesperrt") {
+        return json({ error: "Der Beitrag wird gerade verarbeitet. Bitte warten Sie einen Moment." }, 409);
+      }
+      return json(r);
     }
     return json({ error: "Unbekannte Aktion" }, 400);
   } catch (e) {

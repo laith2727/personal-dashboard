@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -257,7 +258,32 @@ class SupabaseService {
           .toList();
   static Future<void> saveContentPlan(ContentPlanItem c) =>
       _save('content_plan', c.id, c.toJson());
-  static Future<void> deleteContentPlan(String id) => _delete('content_plan', id);
+  static Future<void> deleteContentPlan(String id) async {
+    final r = await _db.from('content_plan').select('medien_pfad').eq('id', id).maybeSingle();
+    await _delete('content_plan', id);
+    final pfad = r?['medien_pfad'] as String?;
+    if (pfad != null) await removeMedium(pfad);
+  }
+
+  static const _medienBucket = 'content-medien';
+
+  /// Lädt eine Datei in den eigenen Medienordner und liefert den Pfad.
+  static Future<String> uploadMedium(String name, List<int> bytes, String mime) async {
+    final ext = name.contains('.') ? name.split('.').last.toLowerCase() : 'bin';
+    final pfad = '$_uid/${DateTime.now().millisecondsSinceEpoch}.$ext';
+    await _db.storage
+        .from(_medienBucket)
+        .uploadBinary(pfad, Uint8List.fromList(bytes), fileOptions: FileOptions(contentType: mime));
+    return pfad;
+  }
+
+  static Future<void> removeMedium(String pfad) async {
+    try {
+      await _db.storage.from(_medienBucket).remove([pfad]);
+    } catch (_) {
+      // Datei fehlt bereits oder gehört nicht mehr uns
+    }
+  }
 
   // Social-Analyse
   static Future<List<SocialPost>> getSocialPosts() async {
