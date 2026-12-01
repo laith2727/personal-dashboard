@@ -260,13 +260,30 @@ class SupabaseService {
   static Future<void> deleteContentPlan(String id) => _delete('content_plan', id);
 
   // Social-Analyse
-  static Future<List<SocialPost>> getSocialPosts() async =>
-      (await _rows('social_posts', orderBy: 'veroeffentlicht_am'))
-          .map(SocialPost.fromJson)
-          .toList();
+  static Future<List<SocialPost>> getSocialPosts() async {
+    final out = <SocialPost>[];
+    for (var von = 0;; von += 1000) {
+      final r = await _db
+          .from('social_posts')
+          .select()
+          .order('veroeffentlicht_am', ascending: false)
+          .range(von, von + 999);
+      final l = List<Map<String, dynamic>>.from(r as List);
+      out.addAll(l.map(SocialPost.fromJson));
+      if (l.length < 1000) return out;
+    }
+  }
   static Future<void> saveSocialPosts(List<SocialPost> posts) async {
     final uid = _uid;
-    final rows = [for (final p in posts) {...p.toJson(), 'user_id': uid}];
+    // Gleiche externe_id in einem Stapel würde den ganzen Upsert abbrechen.
+    final eindeutig = <String, SocialPost>{};
+    final ohneId = <SocialPost>[];
+    for (final p in posts) {
+      p.externeId.isEmpty ? ohneId.add(p) : eindeutig[p.externeId] = p;
+    }
+    final rows = [
+      for (final p in [...eindeutig.values, ...ohneId]) {...p.toJson(), 'user_id': uid}
+    ];
     for (var i = 0; i < rows.length; i += 100) {
       await _db
           .from('social_posts')

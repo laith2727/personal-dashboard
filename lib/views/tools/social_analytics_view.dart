@@ -454,12 +454,12 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
                 if (v == 'edit') {
                   final neu = await Navigator.of(context).push<SocialPost>(
                       MaterialPageRoute(builder: (_) => _ManuellView(vorlage: x)));
-                  if (neu != null) {
+                  if (neu != null && mounted) {
                     await SupabaseService.saveSocialPosts([neu]);
                     await _laden();
                   }
                 }
-                if (v == 'del' && await confirmDelete(context, 'Beitrag löschen?')) {
+                if (v == 'del' && mounted && await confirmDelete(context, 'Beitrag löschen?')) {
                   await SupabaseService.deleteSocialPost(x.id);
                   await _laden();
                 }
@@ -752,6 +752,10 @@ class _ManuellViewState extends State<_ManuellView> {
         kommentare: _i('kommentare'),
         shares: _i('shares'),
         saves: _i('saves'),
+        interaktionen: v?.interaktionen,
+        dauerSekunden: v?.dauerSekunden,
+        wiedergabeSekunden: v?.wiedergabeSekunden,
+        vorschauUrl: v?.vorschauUrl,
         quelle: v?.quelle ?? 'manuell',
       ),
     );

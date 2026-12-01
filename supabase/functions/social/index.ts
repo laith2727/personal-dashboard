@@ -96,6 +96,13 @@ async function syncInstagram(userId: string) {
   const { data: row } = await db.from("instagram_insights")
     .select("access_token,token_erneuert_am").eq("user_id", userId).maybeSingle();
   if (!row?.access_token) throw new Error("Instagram ist nicht verbunden");
+  // Schutz vor Dauerklicks: höchstens alle 10 Minuten abrufen
+  const { data: letzter } = await db.from("social_posts").select("aktualisiert_am")
+    .eq("user_id", userId).eq("quelle", "api").order("aktualisiert_am", { ascending: false })
+    .limit(1).maybeSingle();
+  if (letzter && Date.now() - new Date(letzter.aktualisiert_am).getTime() < 600_000) {
+    throw new Error("Instagram wurde gerade erst abgerufen. Bitte warten Sie einige Minuten.");
+  }
   let token: string = row.access_token;
 
   // Langzeit-Token verlängern (60 Tage gültig), höchstens alle 7 Tage

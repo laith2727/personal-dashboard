@@ -43,6 +43,10 @@ const TABELLEN: Record<string, string> = {
   zeiten: "*",
   locations: "*",
   vertraege: "*",
+  social_posts: "*",
+  social_tagesstand: "*",
+  social_publikum: "*",
+  content_plan: "*",
   ki_chats: "*",
   ki_nachrichten: "*",
   instagram_insights:
