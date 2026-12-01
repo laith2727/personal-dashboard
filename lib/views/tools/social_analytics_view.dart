@@ -383,7 +383,7 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
                   getTitlesWidget: (v, _) {
                     final i = v.toInt();
                     if (i < 0 || i >= erMonat.length) return const SizedBox();
-                    return Text(DateFormat('MMM yy', 'de').format(erMonat[i].key), style: const TextStyle(fontSize: 10));
+                    return Text(DateFormat('MMM yy', 'de_DE').format(erMonat[i].key), style: const TextStyle(fontSize: 10));
                   },
                 ),
               ),

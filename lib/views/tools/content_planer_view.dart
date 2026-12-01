@@ -334,7 +334,7 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
   Widget _agenda() {
     final liste = _sortiert;
     if (liste.isEmpty) return _liste();
-    final tf = DateFormat('EEEE, d. MMMM yyyy', 'de');
+    final tf = DateFormat('EEEE, d. MMMM yyyy', 'de_DE');
     final children = <Widget>[];
     String? letzter;
     for (final i in liste) {

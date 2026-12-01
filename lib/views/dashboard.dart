@@ -1,3 +1,5 @@
+import 'dart:ui' show FontFeature;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -118,20 +120,25 @@ class _DashboardViewState extends State<DashboardView> {
     if (mounted) Navigator.pushReplacementNamed(context, '/');
   }
 
-  Widget _kpi(String label, String value, IconData icon, {Color? color}) {
+  static const _positiv = Color(0xFF4CC38A);
+  static const _negativ = Color(0xFFE5484D);
+
+  Widget _kpi(String label, String value, {Color? color}) {
     final t = Theme.of(context);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 20, color: color ?? t.colorScheme.primary),
-            const SizedBox(height: 8),
+            Text(label, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+            const SizedBox(height: 4),
             Text(value,
                 style: t.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700, color: color)),
-            Text(label, style: t.textTheme.bodySmall),
+                    fontWeight: FontWeight.w500,
+                    color: color,
+                    fontFeatures: const [FontFeature.tabularFigures()])),
           ],
         ),
       ),
@@ -141,11 +148,14 @@ class _DashboardViewState extends State<DashboardView> {
   Widget _card(String title, List<Widget> children, {String? empty}) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: Theme.of(context).textTheme.titleSmall),
+            Text(title,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant)),
             const SizedBox(height: 8),
             if (children.isEmpty)
               Text(empty ?? 'Nichts offen', style: Theme.of(context).textTheme.bodySmall)
@@ -181,11 +191,10 @@ class _DashboardViewState extends State<DashboardView> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1000),
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(24),
               children: [
-                Text('Ihr Leben auf einen Blick',
-                    style: t.textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.w700)),
+                Text(DateFormat('MMMM yyyy', 'de_DE').format(DateTime.now()),
+                    style: t.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w500)),
                 const SizedBox(height: 16),
                 if (_loading)
                   const Padding(
@@ -199,18 +208,14 @@ class _DashboardViewState extends State<DashboardView> {
                     physics: const NeverScrollableScrollPhysics(),
                     mainAxisSpacing: 8,
                     crossAxisSpacing: 8,
-                    childAspectRatio: 1.5,
+                    childAspectRatio: 2.2,
                     children: [
-                      _kpi('Einnahmen (Monat)', _money.format(_einnahmen),
-                          Icons.trending_up, color: Colors.green),
-                      _kpi('Ausgaben (Monat)', _money.format(_ausgaben),
-                          Icons.trending_down, color: Colors.redAccent),
+                      _kpi('Einnahmen (Monat)', _money.format(_einnahmen)),
+                      _kpi('Ausgaben (Monat)', _money.format(_ausgaben)),
                       _kpi('Gewinn (Monat)', _money.format(gewinn),
-                          Icons.savings_outlined,
-                          color: gewinn < 0 ? Colors.redAccent : Colors.green),
-                      _kpi('Offene Rechnungen', _money.format(_offen),
-                          Icons.hourglass_bottom),
-                      _kpi('Aktive Projekte', '$_aktiv', Icons.work_outline),
+                          color: gewinn < 0 ? _negativ : _positiv),
+                      _kpi('Offene Rechnungen', _money.format(_offen)),
+                      _kpi('Aktive Projekte', '$_aktiv'),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -246,8 +251,7 @@ class _DashboardViewState extends State<DashboardView> {
                           ListTile(
                             dense: true,
                             contentPadding: EdgeInsets.zero,
-                            leading: const Icon(Icons.warning_amber,
-                                color: Colors.orange),
+                            leading: Icon(Icons.warning_amber, color: t.colorScheme.error),
                             title: Text('Überfällig: ${d.nummer}'),
                             trailing: Text(_money.format(d.brutto)),
                           ),
@@ -267,8 +271,10 @@ class _DashboardViewState extends State<DashboardView> {
                 ],
                 for (final e in groups.entries) ...[
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-                    child: Text(e.key, style: t.textTheme.titleSmall),
+                    padding: const EdgeInsets.fromLTRB(4, 24, 4, 8),
+                    child: Text(e.key,
+                        style: t.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w500, color: t.colorScheme.onSurfaceVariant)),
                   ),
                   GridView.extent(
                     maxCrossAxisExtent: 180,
@@ -287,11 +293,11 @@ class _DashboardViewState extends State<DashboardView> {
                               _load();
                             },
                             child: Padding(
-                              padding: const EdgeInsets.all(12),
+                              padding: const EdgeInsets.all(16),
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(tile.icon, size: 30, color: t.colorScheme.primary),
+                                  Icon(tile.icon, size: 24, color: t.colorScheme.onSurfaceVariant),
                                   const SizedBox(height: 8),
                                   Text(tile.label,
                                       textAlign: TextAlign.center,

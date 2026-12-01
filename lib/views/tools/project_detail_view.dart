@@ -221,7 +221,7 @@ class _ProjectDetailViewState extends State<ProjectDetailView> {
             children: [
               Row(children: [
                 stat('Einnahmen', _money.format(_einnahmen), color: Colors.green),
-                stat('Ausgaben', _money.format(_ausgaben), color: Colors.redAccent),
+                stat('Ausgaben', _money.format(_ausgaben), color: Color(0xFFE5484D)),
               ]),
               Row(children: [
                 stat('Gewinn', _money.format(_einnahmen - _ausgaben)),
@@ -231,7 +231,7 @@ class _ProjectDetailViewState extends State<ProjectDetailView> {
                 stat('Offene Rechnungen', _money.format(_offen)),
                 stat('Budget übrig',
                     budgetRest == null ? '–' : _money.format(budgetRest),
-                    color: (budgetRest ?? 0) < 0 ? Colors.redAccent : null),
+                    color: (budgetRest ?? 0) < 0 ? Color(0xFFE5484D) : null),
               ]),
               const SizedBox(height: 16),
               Wrap(
