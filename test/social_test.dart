@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personal_dashboard/models/content_plan.dart';
 import 'package:personal_dashboard/models/social.dart';
 import 'package:personal_dashboard/services/social_analytics.dart';
 import 'package:personal_dashboard/services/social_import.dart';
 
 void main() {
+  autoProblemTests();
   test('zahl erkennt Formate', () {
     expect(SocialImport.zahl('1.234'), 1234);
     expect(SocialImport.zahl('1,234'), 1234);
@@ -51,5 +53,43 @@ void main() {
     final s = SocialAnalytics.summary([p]);
     expect(s.interaktionen, 20);
     expect(s.avgEr, 10);
+  });
+}
+
+void autoProblemTests() {
+  final jetzt = DateTime(2026, 12, 1, 12);
+  final spaeter = jetzt.add(const Duration(hours: 2));
+  String? p({
+    String plattform = 'instagram',
+    String format = 'reel',
+    String? pfad = 'u/x.mp4',
+    String? typ = 'video',
+    DateTime? geplant,
+  }) =>
+      ContentPlanItem.autoProblem(
+          plattform: plattform,
+          format: format,
+          medienPfad: pfad,
+          medienTyp: typ,
+          geplant: geplant ?? spaeter,
+          jetzt: jetzt);
+
+  test('autoProblem: gültige Fälle', () {
+    expect(p(), null);
+    expect(p(format: 'foto', typ: 'bild'), null);
+    expect(p(format: 'story', typ: 'bild'), null);
+  });
+
+  test('autoProblem: Ablehnungen', () {
+    expect(p(plattform: 'tiktok'), isNotNull);
+    expect(p(format: 'karussell'), isNotNull);
+    expect(p(pfad: null), isNotNull);
+    expect(p(typ: 'bild'), isNotNull);
+    expect(p(format: 'foto', typ: 'video'), isNotNull);
+    expect(p(geplant: jetzt.subtract(const Duration(minutes: 1))), ContentPlanItem.terminVergangen);
+    expect(
+        ContentPlanItem.autoProblem(
+            plattform: 'instagram', format: 'reel', medienPfad: 'u/x', medienTyp: 'video', geplant: null, jetzt: jetzt),
+        ContentPlanItem.terminFehlt);
   });
 }

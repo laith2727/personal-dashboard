@@ -91,21 +91,13 @@ async function inBatches<T, R>(items: T[], size: number, fn: (x: T) => Promise<R
   return out;
 }
 
-async function syncInstagram(userId: string) {
+// Liefert ein gültiges Langzeit-Token (60 Tage gültig) und verlängert es höchstens alle 7 Tage.
+async function frischerToken(userId: string): Promise<string> {
   const db = admin();
   const { data: row } = await db.from("instagram_insights")
     .select("access_token,token_erneuert_am").eq("user_id", userId).maybeSingle();
   if (!row?.access_token) throw new Error("Instagram ist nicht verbunden");
-  // Schutz vor Dauerklicks: höchstens alle 10 Minuten abrufen
-  const { data: letzter } = await db.from("social_posts").select("aktualisiert_am")
-    .eq("user_id", userId).eq("quelle", "api").order("aktualisiert_am", { ascending: false })
-    .limit(1).maybeSingle();
-  if (letzter && Date.now() - new Date(letzter.aktualisiert_am).getTime() < 600_000) {
-    throw new Error("Instagram wurde gerade erst abgerufen. Bitte warten Sie einige Minuten.");
-  }
   let token: string = row.access_token;
-
-  // Langzeit-Token verlängern (60 Tage gültig), höchstens alle 7 Tage
   const alt = row.token_erneuert_am
     ? Date.now() - new Date(row.token_erneuert_am).getTime()
     : Infinity;
@@ -122,6 +114,19 @@ async function syncInstagram(userId: string) {
     } catch (e) {
       console.error("token refresh", e);
     }
+  }
+  return token;
+}
+
+async function syncInstagram(userId: string) {
+  const db = admin();
+  const token = await frischerToken(userId);
+  // Schutz vor Dauerklicks: höchstens alle 10 Minuten abrufen
+  const { data: letzter } = await db.from("social_posts").select("aktualisiert_am")
+    .eq("user_id", userId).eq("quelle", "api").order("aktualisiert_am", { ascending: false })
+    .limit(1).maybeSingle();
+  if (letzter && Date.now() - new Date(letzter.aktualisiert_am).getTime() < 600_000) {
+    throw new Error("Instagram wurde gerade erst abgerufen. Bitte warten Sie einige Minuten.");
   }
 
   const me = await ig(`/${V}/me`, token, {
@@ -392,10 +397,7 @@ async function advance(item: any, maxWaitMs: number): Promise<{ status: string; 
     if (!item.medien_pfad || !String(item.medien_pfad).startsWith(`${item.user_id}/`)) {
       return await fehler("Es ist keine Datei hinterlegt.");
     }
-    const { data: row } = await db.from("instagram_insights")
-      .select("access_token").eq("user_id", item.user_id).maybeSingle();
-    if (!row?.access_token) return await fehler("Instagram ist nicht verbunden.");
-    const token: string = row.access_token;
+    const token = await frischerToken(item.user_id);
     const me = await ig(`/${V}/me`, token, { fields: "user_id" });
     const igId = me.user_id ?? me.id;
 
@@ -452,6 +454,9 @@ async function advance(item: any, maxWaitMs: number): Promise<{ status: string; 
       medien_typ: null,
       publish_sperre_bis: null,
     }).eq("id", item.id);
+    if (item.kalender_id) {
+      await db.from("kalender").update({ erledigt: true }).eq("id", item.kalender_id);
+    }
     // Datei wird nicht mehr gebraucht und schont den kostenlosen Speicher
     await db.storage.from(BUCKET).remove([pfad]).catch(() => {});
     return { status: "ok" };
@@ -464,13 +469,14 @@ async function advance(item: any, maxWaitMs: number): Promise<{ status: string; 
 async function publishDue() {
   const db = admin();
   const jetzt = new Date().toISOString();
-  const { data: items } = await db.from("content_plan").select("*")
+  const { data: items, error } = await db.from("content_plan").select("*")
     .or(`and(auto_veroeffentlichen.eq.true,publish_status.eq.wartet,geplant_fuer.lte.${jetzt}),publish_status.eq.verarbeitung`)
     .order("geplant_fuer", { ascending: true }).limit(10);
+  if (error) throw new Error(`Abfrage fällig: ${error.message}`);
   const start = Date.now();
   const out: Record<string, string> = {};
   for (const it of items ?? []) {
-    if (Date.now() - start > 90_000) break;
+    if (Date.now() - start > 60_000) break;
     if (it.geplant_fuer && Date.now() - new Date(it.geplant_fuer).getTime() > 24 * 3600_000 && it.publish_status === "wartet") {
       await db.from("content_plan").update({
         publish_status: "fehler",
@@ -484,6 +490,16 @@ async function publishDue() {
   return out;
 }
 
+// Entfernt Dateien ohne Planer-Eintrag (abgebrochene Uploads)
+async function medienAufraeumen() {
+  const db = admin();
+  const { data, error } = await db.rpc("verwaiste_medien");
+  if (error) throw new Error(`Aufräumen: ${error.message}`);
+  const pfade = (data ?? []).map((r: { pfad: string }) => r.pfad);
+  if (pfade.length) await db.storage.from(BUCKET).remove(pfade);
+  return { entfernt: pfade.length };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Methode nicht erlaubt" }, 405);
@@ -494,12 +510,12 @@ Deno.serve(async (req) => {
   } catch { /* leer */ }
 
   // Zeitplan-Aufruf aus der Datenbank (pg_cron), geschützt durch ein gemeinsames Geheimnis
-  if (body.action === "publish_due") {
+  if (body.action === "publish_due" || body.action === "medien_aufraeumen") {
     const { data: g } = await admin().from("app_geheim").select("wert").eq("name", "cron").maybeSingle();
     const gegeben = req.headers.get("x-cron-secret") ?? "";
     if (!g?.wert || gegeben !== g.wert) return json({ error: "Nicht erlaubt" }, 403);
     try {
-      return json(await publishDue());
+      return json(body.action === "publish_due" ? await publishDue() : await medienAufraeumen());
     } catch (e) {
       console.error(e);
       return json({ error: (e as Error).message }, 500);

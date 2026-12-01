@@ -16,7 +16,8 @@ class ContentPlanItem {
   final String? medienPfad;
   final String? medienTyp; // video | bild
   final bool autoVeroeffentlichen;
-  final String? publishStatus; // wartet | verarbeitung | ok | fehler (nur vom Server gesetzt)
+  final String?
+      publishStatus; // wartet | verarbeitung | ok | fehler (nur vom Server gesetzt)
   final String? publishFehler;
   final DateTime createdAt;
 
@@ -66,7 +67,8 @@ class ContentPlanItem {
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
-  factory ContentPlanItem.fromJson(Map<String, dynamic> json) => ContentPlanItem(
+  factory ContentPlanItem.fromJson(Map<String, dynamic> json) =>
+      ContentPlanItem(
         id: json['id'] as String? ?? '',
         userId: json['user_id'] as String? ?? '',
         titel: json['titel'] as String,
@@ -168,4 +170,29 @@ class ContentPlanItem {
         notizen: notizen,
         postUrl: postUrl,
       );
+
+  /// Leer, wenn alles für das automatische Veröffentlichen passt, sonst der Grund.
+  static String? autoProblem({
+    required String plattform,
+    required String format,
+    required String? medienPfad,
+    required String? medienTyp,
+    required DateTime? geplant,
+    required DateTime jetzt,
+  }) {
+    if (plattform != 'instagram') return 'Nur für Instagram möglich.';
+    if (!['reel', 'foto', 'story'].contains(format))
+      return 'Nur für Reel, Foto und Story möglich.';
+    if (medienPfad == null) return 'Laden Sie zuerst eine Datei hoch.';
+    if (format == 'reel' && medienTyp != 'video')
+      return 'Ein Reel braucht ein Video (MP4 oder MOV).';
+    if (format == 'foto' && medienTyp != 'bild')
+      return 'Ein Foto braucht ein JPEG-Bild.';
+    if (geplant == null) return terminFehlt;
+    if (!geplant.isAfter(jetzt)) return terminVergangen;
+    return null;
+  }
+
+  static const terminFehlt = 'Legen Sie einen Termin fest.';
+  static const terminVergangen = 'Der Termin muss in der Zukunft liegen.';
 }

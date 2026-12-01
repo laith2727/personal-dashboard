@@ -635,21 +635,14 @@ class _ContentEditViewState extends State<_ContentEditView> {
     });
   }
 
-  /// Leer, wenn alles für das automatische Veröffentlichen passt, sonst der Grund.
-  String? _autoProblem() {
-    if (_plattform != 'instagram') return 'Nur für Instagram möglich.';
-    if (!['reel', 'foto', 'story'].contains(_format))
-      return 'Nur für Reel, Foto und Story möglich.';
-    if (_medienPfad == null) return 'Laden Sie zuerst eine Datei hoch.';
-    if (_format == 'reel' && _medienTyp != 'video')
-      return 'Ein Reel braucht ein Video (MP4 oder MOV).';
-    if (_format == 'foto' && _medienTyp != 'bild')
-      return 'Ein Foto braucht ein JPEG-Bild.';
-    if (_geplant == null) return 'Legen Sie einen Termin fest.';
-    if (!_geplant!.isAfter(DateTime.now()))
-      return 'Der Termin muss in der Zukunft liegen.';
-    return null;
-  }
+  String? _autoProblem() => ContentPlanItem.autoProblem(
+        plattform: _plattform,
+        format: _format,
+        medienPfad: _medienPfad,
+        medienTyp: _medienTyp,
+        geplant: _geplant,
+        jetzt: DateTime.now(),
+      );
 
   void _msg(String t) {
     if (!mounted) return;
