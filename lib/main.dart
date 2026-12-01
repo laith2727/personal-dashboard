@@ -26,16 +26,35 @@ import 'views/tools/locations_view.dart';
 import 'views/tools/profil_view.dart';
 import 'views/tools/project_detail_view.dart';
 import 'views/tools/zeiten_view.dart';
+import 'views/neues_passwort_view.dart';
 import 'views/tools/pipeline_view.dart';
 import 'views/tools/shotlist_view.dart';
 
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 
+final navigatorKey = GlobalKey<NavigatorState>();
+
+/// Wahr, solange jemand über den Link aus der E-Mail ein neues Passwort setzen soll.
+bool passwortNeuErwartet = false;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('de_DE');
-  await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
+  // Der Link aus der E-Mail trägt die Sitzung im Adress-Fragment (type=recovery); vor dem Start merken.
+  passwortNeuErwartet = Uri.base.fragment.contains('type=recovery');
+  await Supabase.initialize(
+    url: supabaseUrl,
+    anonKey: supabaseAnonKey,
+    // Implizit: der Link funktioniert auch, wenn er in einem anderen Browser geöffnet wird.
+    authOptions: const FlutterAuthClientOptions(authFlowType: AuthFlowType.implicit),
+  );
+  Supabase.instance.client.auth.onAuthStateChange.listen((d) {
+    if (d.event == AuthChangeEvent.passwordRecovery) {
+      passwortNeuErwartet = true;
+      navigatorKey.currentState?.pushNamedAndRemoveUntil('/passwort-neu', (_) => false);
+    }
+  });
   runApp(const PersonalDashboardApp());
 }
 
@@ -49,6 +68,8 @@ class PersonalDashboardApp extends StatelessWidget {
     final path = Uri.tryParse(s.name ?? '/')?.path ?? '/';
     final Widget page;
     switch (path) {
+      case '/passwort-neu':
+        page = NeuesPasswortView(onFertig: () => passwortNeuErwartet = false);
       case '/dashboard':
         page = _guard(() => const DashboardView());
       case '/customers':
@@ -102,9 +123,11 @@ class PersonalDashboardApp extends StatelessWidget {
             ? _guard(() => ProjectDetailView(project: pr))
             : _guard(() => const PipelineView());
       default:
-        page = SupabaseService.currentUser == null
-            ? const AuthView()
-            : const DashboardView();
+        page = passwortNeuErwartet && SupabaseService.currentUser != null
+            ? NeuesPasswortView(onFertig: () => passwortNeuErwartet = false)
+            : SupabaseService.currentUser == null
+                ? const AuthView()
+                : const DashboardView();
     }
     return MaterialPageRoute(settings: s, builder: (_) => page);
   }
@@ -184,6 +207,7 @@ class PersonalDashboardApp extends StatelessWidget {
     );
     return MaterialApp(
       title: 'Personal Dashboard',
+      navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
       theme: base.copyWith(
           textTheme: GoogleFonts.instrumentSansTextTheme(base.textTheme)),

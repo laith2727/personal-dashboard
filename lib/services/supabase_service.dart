@@ -35,6 +35,13 @@ class SupabaseService {
 
   static Future<void> signOut() => _db.auth.signOut();
 
+  /// Schickt den Link zum Zurücksetzen. Die Adresse führt zurück in diese App.
+  static Future<void> sendPasswordReset(String email, String redirectTo) =>
+      _db.auth.resetPasswordForEmail(email.trim(), redirectTo: redirectTo);
+
+  static Future<void> setNewPassword(String password) =>
+      _db.auth.updateUser(UserAttributes(password: password));
+
   static Future<T> _limited<T>(Future<T> Function() f) async {
     try {
       return await f();

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:personal_dashboard/services/supabase_service.dart';
 
@@ -45,7 +46,7 @@ class _AuthViewState extends State<AuthView> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     if (!_isLogin && !_agree) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Bitte stimme Datenschutzerklärung und Nutzungsbedingungen zu')));
+          content: Text('Bitte stimmen Sie Datenschutzerklärung und Nutzungsbedingungen zu')));
       return;
     }
     setState(() => _loading = true);
@@ -74,6 +75,31 @@ class _AuthViewState extends State<AuthView> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Fehler: ${_fehlertext(e)}')),
       );
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _passwortVergessen() async {
+    final email = _email.text.trim();
+    if (_validateEmail(email) != null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Bitte tragen Sie oben Ihre E-Mail-Adresse ein.')));
+      return;
+    }
+    setState(() => _loading = true);
+    try {
+      await SupabaseService.sendPasswordReset(email, kIsWeb ? '${Uri.base.origin}/' : 'https://personaldashboard.duckdns.org/');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        duration: Duration(seconds: 10),
+        content: Text('Falls zu dieser Adresse ein Konto besteht, haben wir Ihnen eine E-Mail mit '
+            'einem Link zum Zurücksetzen geschickt. Prüfen Sie auch den Spam-Ordner.'),
+      ));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Fehler: ${_fehlertext(e)}')));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -211,7 +237,15 @@ class _AuthViewState extends State<AuthView> {
                                 )
                               : Text(_isLogin ? 'Anmelden' : 'Konto erstellen'),
                         ),
-                        const SizedBox(height: 16),
+                        if (_isLogin)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: _loading ? null : _passwortVergessen,
+                              child: const Text('Passwort vergessen?'),
+                            ),
+                          ),
+                        const SizedBox(height: 8),
                         Wrap(
                           alignment: WrapAlignment.center,
                           spacing: 16,
