@@ -3,7 +3,11 @@
 Die App fordert nur diese Rechte an: `calendar.events` (vertraulich), `gmail.send` (vertraulich), `openid`, `email`.
 Es gibt keinen Lesezugriff auf E-Mails (`gmail.readonly` wird bewusst nicht angefordert).
 
-## Begründungen für das Google-Formular (Englisch)
+## Begründung für das Google-Formular (ein Feld für beide Bereiche, maximal 1000 Zeichen)
+
+> Personal Dashboard is a free open-source web app for photographers and videographers (https://github.com/laith2727/personal-dashboard). calendar.events: users optionally connect their primary Google Calendar so shoots, meetings and deadlines stay in sync both ways. Events created in the app are pushed to Google Calendar; events from the primary calendar are shown in the app and can be updated or deleted there. A read-only scope is not enough because the app creates and edits events. gmail.send: users send business e-mails (quotes, invoices, contracts as PDF) to their own customers from the app. A message is sent only after the user reviews it and clicks send. The app never reads, lists or deletes e-mails, so only the narrow send scope is requested. Users can disconnect at any time in the app (the token is revoked). Data is used only for these features and is never shared, sold, used for ads or AI training.
+
+## Ausführliche Begründungen je Bereich (für Rückfragen von Google)
 
 **https://www.googleapis.com/auth/calendar.events**
 
