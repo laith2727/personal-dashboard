@@ -1,0 +1,390 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../models/customer.dart';
+import '../../models/dokument.dart';
+import '../../models/profil.dart';
+import '../../models/project.dart';
+import '../../models/vertrag.dart';
+import '../../services/edge_api.dart';
+import '../../services/pdf_helper.dart';
+import '../../services/supabase_service.dart';
+
+class _Vorlage {
+  final String name;
+  final String betreff;
+  final String text;
+  const _Vorlage(this.name, this.betreff, this.text);
+}
+
+const _vorlagen = [
+  _Vorlage(
+    'Anfrage beantworten',
+    'Ihre Anfrage – {projekt}',
+    '{anrede}\n\nvielen Dank für Ihre Anfrage. Gerne setze ich {projekt} für Sie um.\n\n'
+        'Damit ich Ihnen ein passendes Angebot unterbreiten kann, benötige ich noch einige '
+        'Angaben: Termin, Ort, Umfang sowie den Verwendungszweck der Aufnahmen.\n\n'
+        'Gerne besprechen wir die Details auch telefonisch. Teilen Sie mir hierfür einfach '
+        'einen passenden Zeitpunkt mit.\n\nMit freundlichen Grüßen\n{absender}',
+  ),
+  _Vorlage(
+    'Angebot senden',
+    'Angebot – {projekt}',
+    '{anrede}\n\nanbei übersende ich Ihnen mein Angebot für {projekt}.\n\n'
+        'Das Angebot ist 30 Tage gültig. Bei Rückfragen stehe ich Ihnen jederzeit gerne zur '
+        'Verfügung.\n\nMit freundlichen Grüßen\n{absender}',
+  ),
+  _Vorlage(
+    'Terminbestätigung',
+    'Terminbestätigung – {projekt}',
+    '{anrede}\n\nhiermit bestätige ich Ihnen unseren Termin für {projekt}.\n\n'
+        'Bitte denken Sie an eine Ansprechperson vor Ort, den Zugang zur Location sowie '
+        'gegebenenfalls erforderliche Genehmigungen.\n\nIch freue mich auf die '
+        'Zusammenarbeit.\n\nMit freundlichen Grüßen\n{absender}',
+  ),
+  _Vorlage(
+    'Auslieferung',
+    'Ihre Aufnahmen – {projekt}',
+    '{anrede}\n\nIhre Aufnahmen zu {projekt} sind fertig. '
+        'Über den folgenden Link erreichen Sie die Galerie:\n\n{link}\n\n'
+        'Bitte geben Sie mir Rückmeldung, ob alles Ihren Vorstellungen entspricht oder ob '
+        'Sie Änderungswünsche haben.\n\nMit freundlichen Grüßen\n{absender}',
+  ),
+  _Vorlage(
+    'Rechnung senden',
+    'Rechnung – {projekt}',
+    '{anrede}\n\nanbei erhalten Sie die Rechnung zu {projekt}. '
+        'Ich bitte Sie, den Rechnungsbetrag innerhalb von 14 Tagen auf das angegebene Konto '
+        'zu überweisen.\n\nVielen Dank für die angenehme Zusammenarbeit.\n\n'
+        'Mit freundlichen Grüßen\n{absender}',
+  ),
+  _Vorlage(
+    'Zahlungserinnerung',
+    'Zahlungserinnerung – {projekt}',
+    '{anrede}\n\nich erlaube mir, Sie freundlich an die offene Rechnung zu {projekt} zu '
+        'erinnern. Sollten Sie die Zahlung bereits veranlasst haben, betrachten Sie dieses '
+        'Schreiben bitte als gegenstandslos.\n\nBei Fragen melden Sie sich gerne bei mir.\n\n'
+        'Mit freundlichen Grüßen\n{absender}',
+  ),
+  _Vorlage(
+    'Nachfassen / Feedback',
+    'Ihr Feedback zu {projekt}',
+    '{anrede}\n\nich hoffe, Sie sind mit {projekt} zufrieden. '
+        'Über eine kurze Bewertung oder eine Empfehlung würde ich mich sehr freuen.\n\n'
+        'Sollten Sie erneut ein Projekt planen, stehe ich Ihnen gerne zur Verfügung.\n\n'
+        'Mit freundlichen Grüßen\n{absender}',
+  ),
+];
+
+class MailView extends StatefulWidget {
+  const MailView({super.key});
+
+  @override
+  State<MailView> createState() => _MailViewState();
+}
+
+class _MailViewState extends State<MailView> {
+  List<Customer> _customers = [];
+  List<Project> _projects = [];
+  Profil? _profil;
+  Customer? _kunde;
+  Project? _projekt;
+  int _v = 0;
+  List<Dokument> _dokumente = [];
+  List<Vertrag> _vertraege = [];
+  Map<String, dynamic>? _gmail;
+  Object? _anhang;
+  bool _sending = false;
+  final _betreff = TextEditingController();
+  final _text = TextEditingController();
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _betreff.dispose();
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await Future.wait([
+        SupabaseService.getCustomers(),
+        SupabaseService.getProjects(),
+        SupabaseService.getProfil(),
+        SupabaseService.getDokumente(),
+        SupabaseService.getVertraege(),
+      ]);
+      Map<String, dynamic>? gm;
+      try {
+        gm = await EdgeApi.gmailStatus();
+      } catch (_) {}
+      if (!mounted) return;
+      setState(() {
+        _customers = r[0] as List<Customer>;
+        _projects = r[1] as List<Project>;
+        _profil = r[2] as Profil;
+        _dokumente = (r[3] as List<Dokument>).reversed.toList();
+        _vertraege = (r[4] as List<Vertrag>).reversed.toList();
+        _gmail = gm;
+        _loading = false;
+      });
+      _fill();
+    } catch (e) {
+      if (mounted) setState(() => _loading = false);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Fehler: $e')));
+    }
+  }
+
+  String _sub(String s) {
+    final absender = (_profil?.inhaber?.isNotEmpty ?? false)
+        ? _profil!.inhaber!
+        : (_profil?.firmenname ?? '');
+    return s
+        .replaceAll(
+            '{anrede}',
+            _kunde == null
+                ? 'Sehr geehrte Damen und Herren,'
+                : 'Guten Tag ${_kunde!.name},')
+        .replaceAll('{projekt}', _projekt?.titel ?? 'Ihr Projekt')
+        .replaceAll('{link}', _projekt?.lieferLink ?? '[Link]')
+        .replaceAll('{absender}', absender);
+  }
+
+  void _fill() {
+    final v = _vorlagen[_v];
+    _betreff.text = _sub(v.betreff);
+    _text.text = _sub(v.text);
+    setState(() {});
+  }
+
+  void _snack(String t) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+  }
+
+  Future<void> _sendGmail({required bool draft}) async {
+    final to = _kunde?.email?.trim() ?? '';
+    if (to.isEmpty) {
+      _snack('Wähle einen Kunden mit E-Mail-Adresse');
+      return;
+    }
+    setState(() => _sending = true);
+    try {
+      String? name;
+      String? b64;
+      final a = _anhang;
+      if (a is Dokument) {
+        Customer? k;
+        for (final c in _customers) {
+          if (c.id == a.kundeId) k = c;
+        }
+        final bytes = await PdfHelper.build(a, _profil!, k ?? _kunde);
+        name = '${a.nummer}.pdf';
+        b64 = base64Encode(bytes);
+      } else if (a is Vertrag) {
+        final bytes = await PdfHelper.buildVertrag(a, _profil!, _kunde);
+        name = '${a.titel.replaceAll(RegExp(r'[^A-Za-z0-9 _-]'), '')}.pdf';
+        b64 = base64Encode(bytes);
+      }
+      await EdgeApi.gmailSend(
+        to: to,
+        subject: _betreff.text,
+        text: _text.text,
+        draft: draft,
+        attachmentName: name,
+        attachmentBase64: b64,
+      );
+      _snack(draft ? 'Entwurf in Gmail gespeichert' : 'E-Mail an $to gesendet');
+    } catch (e) {
+      _snack('$e');
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _open() async {
+    final uri = Uri(
+      scheme: 'mailto',
+      path: _kunde?.email ?? '',
+      query: 'subject=${Uri.encodeComponent(_betreff.text)}'
+          '&body=${Uri.encodeComponent(_text.text)}',
+    );
+    final ok = await launchUrl(uri);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Mail-App konnte nicht geöffnet werden')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('E-Mail-Vorlagen')),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (var i = 0; i < _vorlagen.length; i++)
+                          ChoiceChip(
+                            label: Text(_vorlagen[i].name),
+                            selected: _v == i,
+                            onSelected: (_) {
+                              _v = i;
+                              _fill();
+                            },
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<Customer?>(
+                      initialValue: _kunde,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Kunde'),
+                      items: [
+                        const DropdownMenuItem(value: null, child: Text('– ohne –')),
+                        ..._customers.map((c) => DropdownMenuItem(
+                            value: c,
+                            child: Text(c.email?.isNotEmpty == true
+                                ? '${c.name} (${c.email})'
+                                : c.name))),
+                      ],
+                      onChanged: (v) {
+                        _kunde = v;
+                        _fill();
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<Project?>(
+                      initialValue: _projekt,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Projekt'),
+                      items: [
+                        const DropdownMenuItem(value: null, child: Text('– ohne –')),
+                        ..._projects.map(
+                            (p) => DropdownMenuItem(value: p, child: Text(p.titel))),
+                      ],
+                      onChanged: (v) {
+                        _projekt = v;
+                        _fill();
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _betreff,
+                      decoration: const InputDecoration(labelText: 'Betreff'),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _text,
+                      minLines: 10,
+                      maxLines: 20,
+                      decoration: const InputDecoration(
+                          labelText: 'Text', alignLabelWithHint: true),
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<Object?>(
+                      initialValue: _anhang,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                          labelText: 'PDF anhängen (nur beim Senden über Gmail)'),
+                      items: [
+                        const DropdownMenuItem(value: null, child: Text('– kein Anhang –')),
+                        ..._dokumente.map((d) => DropdownMenuItem<Object?>(
+                            value: d,
+                            child: Text(
+                                '${d.typ == 'rechnung' ? 'Rechnung' : 'Angebot'} ${d.nummer}'))),
+                        ..._vertraege.map((v) => DropdownMenuItem<Object?>(
+                            value: v, child: Text('Vertrag: ${v.titel}'))),
+                      ],
+                      onChanged: (v) => setState(() => _anhang = v),
+                    ),
+                    const SizedBox(height: 12),
+                    if (_gmail?['connected'] == true)
+                      Text('Gmail verbunden: ${_gmail?['email'] ?? ''}',
+                          style: Theme.of(context).textTheme.bodySmall)
+                    else
+                      Row(children: [
+                        Expanded(
+                          child: Text(
+                              _gmail?['message']?.toString() ?? 'Gmail ist nicht verbunden.',
+                              style: Theme.of(context).textTheme.bodySmall),
+                        ),
+                        TextButton(
+                          onPressed: () async {
+                            try {
+                              await EdgeApi.startGoogleOAuth();
+                            } catch (e) {
+                              _snack('$e');
+                            }
+                          },
+                          child: const Text('Google verbinden'),
+                        ),
+                      ]),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        FilledButton.icon(
+                          icon: _sending
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2))
+                              : const Icon(Icons.send),
+                          label: const Text('Über Gmail senden'),
+                          onPressed: _sending || _gmail?['connected'] != true
+                              ? null
+                              : () => _sendGmail(draft: false),
+                        ),
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.drafts_outlined),
+                          label: const Text('Als Gmail-Entwurf'),
+                          onPressed: _sending || _gmail?['connected'] != true
+                              ? null
+                              : () => _sendGmail(draft: true),
+                        ),
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.mail_outline),
+                          label: const Text('In Mail-App öffnen'),
+                          onPressed: _open,
+                        ),
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.copy),
+                          label: const Text('Text kopieren'),
+                          onPressed: () async {
+                            await Clipboard.setData(ClipboardData(
+                                text: '${_betreff.text}\n\n${_text.text}'));
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Kopiert')));
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
+}

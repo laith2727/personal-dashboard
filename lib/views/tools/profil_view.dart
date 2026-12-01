@@ -1,0 +1,341 @@
+import 'package:flutter/material.dart';
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../models/profil.dart';
+import '../../services/edge_api.dart';
+import '../../services/file_export.dart';
+import '../../services/supabase_service.dart';
+
+const _functionsBase = 'https://rcpgwkucmtuzwvfvqiub.supabase.co/functions/v1/api';
+
+class ProfilView extends StatefulWidget {
+  const ProfilView({super.key});
+
+  @override
+  State<ProfilView> createState() => _ProfilViewState();
+}
+
+class _ProfilViewState extends State<ProfilView> {
+  Profil? _p;
+  String? _feedToken;
+  bool _loading = true;
+  bool _saving = false;
+  bool _klein = true;
+
+  final _c = {
+    for (final k in [
+      'firmenname',
+      'inhaber',
+      'adresse',
+      'plz_ort',
+      'steuernummer',
+      'ust_id',
+      'iban',
+      'bic',
+      'email',
+      'telefon',
+      'prefix',
+    ])
+      k: TextEditingController()
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    for (final c in _c.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _msg(String t) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+  }
+
+  Future<void> _load() async {
+    try {
+      final p = await SupabaseService.getProfil();
+      final t = await SupabaseService.getFeedToken();
+      if (!mounted) return;
+      setState(() {
+        _p = p;
+        _feedToken = t;
+        _klein = p.kleinunternehmer;
+        _c['firmenname']!.text = p.firmenname ?? '';
+        _c['inhaber']!.text = p.inhaber ?? '';
+        _c['adresse']!.text = p.adresse ?? '';
+        _c['plz_ort']!.text = p.plzOrt ?? '';
+        _c['steuernummer']!.text = p.steuernummer ?? '';
+        _c['ust_id']!.text = p.ustId ?? '';
+        _c['iban']!.text = p.iban ?? '';
+        _c['bic']!.text = p.bic ?? '';
+        _c['email']!.text = p.email ?? '';
+        _c['telefon']!.text = p.telefon ?? '';
+        _c['prefix']!.text = p.rechnungsPrefix;
+        _loading = false;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _loading = false);
+      _msg('Fehler: $e');
+    }
+  }
+
+  String? _v(String k) => _c[k]!.text.trim().isEmpty ? null : _c[k]!.text.trim();
+
+  Future<void> _save() async {
+    final p = _p;
+    if (p == null) return;
+    setState(() => _saving = true);
+    try {
+      await SupabaseService.saveProfil(Profil(
+        userId: p.userId,
+        plan: p.plan,
+        firmenname: _v('firmenname'),
+        inhaber: _v('inhaber'),
+        adresse: _v('adresse'),
+        plzOrt: _v('plz_ort'),
+        steuernummer: _v('steuernummer'),
+        ustId: _v('ust_id'),
+        iban: _v('iban'),
+        bic: _v('bic'),
+        email: _v('email'),
+        telefon: _v('telefon'),
+        kleinunternehmer: _klein,
+        rechnungsPrefix: _v('prefix') ?? 'R',
+      ));
+      _msg('Gespeichert');
+    } catch (e) {
+      _msg('Fehler: $e');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _exportData() async {
+    try {
+      final data = await EdgeApi.accountExport();
+      await FileExport.text('personal-dashboard-export.json',
+          const JsonEncoder.withIndent('  ').convert(data));
+      _msg('Export erstellt');
+    } catch (e) {
+      _msg('Export fehlgeschlagen: $e');
+    }
+  }
+
+  Future<void> _deleteAccount() async {
+    final ctrl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: const Text('Konto endgültig löschen?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                  'Alle deine Daten (Kunden, Projekte, Rechnungen, Verträge, Chats …) werden '
+                  'unwiderruflich gelöscht, Verbindungen zu Google getrennt und ein laufendes '
+                  'Abo beendet. Exportiere vorher deine Daten.'),
+              const SizedBox(height: 12),
+              TextField(
+                controller: ctrl,
+                onChanged: (_) => setD(() {}),
+                decoration: const InputDecoration(
+                    labelText: 'Zur Bestätigung LÖSCHEN eintippen'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Abbrechen')),
+            FilledButton(
+              onPressed: ctrl.text.trim() == 'LÖSCHEN' ? () => Navigator.pop(ctx, true) : null,
+              child: const Text('Endgültig löschen'),
+            ),
+          ],
+        ),
+      ),
+    );
+    ctrl.dispose();
+    if (ok != true) return;
+    try {
+      await EdgeApi.accountDelete();
+      await SupabaseService.signOut();
+      if (mounted) Navigator.pushNamedAndRemoveUntil(context, '/', (_) => false);
+    } catch (e) {
+      _msg('Löschen fehlgeschlagen: $e');
+    }
+  }
+
+  String get _feedUrl => '$_functionsBase?feed=$_feedToken';
+
+  Widget _field(String key, String label,
+          {TextInputType? type, int maxLines = 1}) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: TextField(
+          controller: _c[key],
+          keyboardType: type,
+          maxLines: maxLines,
+          decoration: InputDecoration(labelText: label),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final p = _p;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Einstellungen')),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.favorite_outline),
+                        title: const Text('Kostenlos und Open Source'),
+                        subtitle: Text(SupabaseService.currentUser?.email ?? ''),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text('Kalender-Abo (Google, Apple, Outlook)',
+                        style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    const Text(
+                        'Abonniere diesen Link in deinem Kalender. Termine, Aufgaben und '
+                        'Projekt-Deadlines erscheinen dort automatisch und aktualisieren sich '
+                        'stündlich. Der Link ist geheim: Wer ihn kennt, sieht deine Termine.'),
+                    const SizedBox(height: 8),
+                    SelectableText(_feedUrl,
+                        style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        FilledButton.tonalIcon(
+                          icon: const Icon(Icons.copy),
+                          label: const Text('Link kopieren'),
+                          onPressed: () async {
+                            await Clipboard.setData(ClipboardData(text: _feedUrl));
+                            _msg('Link kopiert');
+                          },
+                        ),
+                        FilledButton.tonalIcon(
+                          icon: const Icon(Icons.apple),
+                          label: const Text('In Apple Kalender'),
+                          onPressed: () => launchUrl(
+                              Uri.parse(_feedUrl.replaceFirst('https://', 'webcal://'))),
+                        ),
+                        FilledButton.tonalIcon(
+                          icon: const Icon(Icons.calendar_month),
+                          label: const Text('In Google Kalender'),
+                          onPressed: () => launchUrl(
+                            Uri.parse(
+                                'https://calendar.google.com/calendar/r?cid=${Uri.encodeComponent(_feedUrl.replaceFirst('https://', 'webcal://'))}'),
+                            mode: LaunchMode.externalApplication,
+                          ),
+                        ),
+                        TextButton.icon(
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Neuen Link erzeugen'),
+                          onPressed: () async {
+                            final t =
+                                await SupabaseService.getFeedToken(renew: true);
+                            setState(() => _feedToken = t);
+                            _msg('Neuer Link erzeugt, alter ungültig');
+                          },
+                        ),
+                      ],
+                    ),
+                    const Divider(height: 40),
+                    Text('Firmendaten (für Angebote & Rechnungen)',
+                        style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 12),
+                    _field('firmenname', 'Firmenname'),
+                    _field('inhaber', 'Inhaber/in'),
+                    _field('adresse', 'Straße & Hausnummer'),
+                    _field('plz_ort', 'PLZ & Ort'),
+                    _field('email', 'E-Mail', type: TextInputType.emailAddress),
+                    _field('telefon', 'Telefon', type: TextInputType.phone),
+                    _field('steuernummer', 'Steuernummer'),
+                    _field('ust_id', 'USt-IdNr.'),
+                    _field('iban', 'IBAN'),
+                    _field('bic', 'BIC'),
+                    _field('prefix', 'Rechnungs-Präfix (z. B. R)'),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Kleinunternehmer (§ 19 UStG)'),
+                      subtitle: const Text('Keine Umsatzsteuer auf Rechnungen'),
+                      value: _klein,
+                      onChanged: (v) => setState(() => _klein = v),
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: _saving ? null : _save,
+                      child: const Text('Speichern'),
+                    ),
+                    const Divider(height: 48),
+                    Text('Konto & Daten', style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    const Text(
+                        'Du kannst alle deine Daten als Datei herunterladen oder dein Konto samt '
+                        'aller Daten endgültig löschen.'),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.download),
+                          label: const Text('Daten exportieren'),
+                          onPressed: _exportData,
+                        ),
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                              foregroundColor: Theme.of(context).colorScheme.error),
+                          icon: const Icon(Icons.delete_forever_outlined),
+                          label: const Text('Konto löschen'),
+                          onPressed: _deleteAccount,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 16,
+                      children: [
+                        for (final l in const {
+                          'Impressum': '/impressum',
+                          'Datenschutz': '/datenschutz',
+                          'Nutzungsbedingungen': '/agb',
+                        }.entries)
+                          InkWell(
+                            onTap: () => Navigator.pushNamed(context, l.value),
+                            child: Text(l.key,
+                                style: Theme.of(context).textTheme.bodySmall),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
+}

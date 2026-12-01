@@ -1,0 +1,348 @@
+import 'dart:convert';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../models/calendar.dart';
+import '../models/customer.dart';
+import '../models/dokument.dart';
+import '../models/equipment.dart';
+import '../models/finanz.dart';
+import '../models/location.dart';
+import '../models/profil.dart';
+import '../models/vertrag.dart';
+import '../models/zeit.dart';
+import 'plan.dart';
+import '../models/insights.dart';
+import '../models/project.dart';
+
+class SupabaseService {
+  SupabaseService._();
+
+  static SupabaseClient get _db => Supabase.instance.client;
+
+  static User? get currentUser => _db.auth.currentUser;
+
+  static Future<void> signIn(String email, String password) async {
+    await _db.auth.signInWithPassword(email: email.trim(), password: password);
+  }
+
+  static Future<void> signUp(String email, String password) async {
+    await _db.auth.signUp(email: email.trim(), password: password);
+  }
+
+  static Future<void> signOut() => _db.auth.signOut();
+
+  static Future<T> _limited<T>(Future<T> Function() f) async {
+    try {
+      return await f();
+    } catch (e) {
+      final text = Plan.ausFehler(e);
+      if (text != null) throw Exception(text);
+      rethrow;
+    }
+  }
+
+  static String get _uid {
+    final u = currentUser;
+    if (u == null) throw Exception('Nicht angemeldet');
+    return u.id;
+  }
+
+  // Kunden
+  static Future<List<Customer>> getCustomers() async {
+    final rows = await _db.from('kunden').select().order('name');
+    return (rows as List)
+        .map((e) => Customer.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  static Future<void> saveCustomer(Customer c) async {
+    final data = {...c.toJson(), 'user_id': _uid};
+    await _limited(() async {
+      if (c.id.isEmpty) {
+        await _db.from('kunden').insert(data);
+      } else {
+        await _db.from('kunden').update(data).eq('id', c.id);
+      }
+    });
+  }
+
+  static Future<void> deleteCustomer(String id) async {
+    await _db.from('kunden').delete().eq('id', id);
+  }
+
+  // Projekte
+  static Future<List<Project>> getProjects() async {
+    final rows = await _db.from('projekte').select().order('created_at');
+    return (rows as List)
+        .map((e) => Project.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  static Map<String, dynamic> _projectPayload(Project p) {
+    final json = p.toJson();
+    json['shotlist_daten'] = jsonDecode(jsonEncode(json['shotlist_daten']));
+    return {...json, 'user_id': _uid};
+  }
+
+  static Future<Project> saveProject(Project p) async {
+    final data = _projectPayload(p);
+    final Map<String, dynamic> row;
+    if (p.id.isEmpty) {
+      row = await _limited(
+          () => _db.from('projekte').insert(data).select().single());
+    } else {
+      row = await _db
+          .from('projekte')
+          .update(data)
+          .eq('id', p.id)
+          .select()
+          .single();
+    }
+    return Project.fromJson(row);
+  }
+
+  static Future<void> updateProjectStatus(String id, ProjektStatus s) async {
+    await _db.from('projekte').update({'status': s.db}).eq('id', id);
+  }
+
+  static Future<void> saveShotlist(Project p) async {
+    await _db.from('projekte').update({
+      'shotlist_daten':
+          jsonDecode(jsonEncode(p.shotlist.map((s) => s.toJson()).toList())),
+    }).eq('id', p.id);
+  }
+
+  static Future<void> deleteProject(String id) async {
+    await _db.from('projekte').delete().eq('id', id);
+  }
+
+  // Kalender
+  static Future<List<CalendarItem>> getCalendarItems() async {
+    final rows = await _db.from('kalender').select().order('datum_zeit');
+    return (rows as List)
+        .map((e) => CalendarItem.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  static Future<void> saveCalendarItem(CalendarItem i) async {
+    final data = {...i.toJson(), 'user_id': _uid};
+    if (i.id.isEmpty) {
+      await _db.from('kalender').insert(data);
+    } else {
+      await _db.from('kalender').update(data).eq('id', i.id);
+    }
+  }
+
+  static Future<void> saveCalendarItems(List<CalendarItem> items) async {
+    if (items.isEmpty) return;
+    final uid = _uid;
+    await _db
+        .from('kalender')
+        .insert(items.map((i) => {...i.toJson(), 'user_id': uid}).toList());
+  }
+
+  static Future<void> deleteCalendarItem(String id) async {
+    await _db.from('kalender').delete().eq('id', id);
+  }
+
+  // Generische Helfer für einfache Tabellen
+  static Future<List<Map<String, dynamic>>> _rows(String table,
+      {String? orderBy, bool ascending = false}) async {
+    final q = _db.from(table).select();
+    final rows = orderBy == null
+        ? await q
+        : await q.order(orderBy, ascending: ascending);
+    return List<Map<String, dynamic>>.from(rows as List);
+  }
+
+  static Future<void> _save(
+      String table, String id, Map<String, dynamic> json) async {
+    final data = {...json, 'user_id': _uid};
+    await _limited(() async {
+      if (id.isEmpty) {
+        await _db.from(table).insert(data);
+      } else {
+        await _db.from(table).update(data).eq('id', id);
+      }
+    });
+  }
+
+  static Future<void> _delete(String table, String id) async {
+    await _db.from(table).delete().eq('id', id);
+  }
+
+  // Equipment
+  static Future<List<Equipment>> getEquipment() async =>
+      (await _rows('equipment', orderBy: 'name', ascending: true))
+          .map(Equipment.fromJson)
+          .toList();
+  static Future<void> saveEquipment(Equipment e) =>
+      _save('equipment', e.id, e.toJson());
+  static Future<void> deleteEquipment(String id) => _delete('equipment', id);
+
+  // Zeiterfassung
+  static Future<List<Zeit>> getZeiten() async =>
+      (await _rows('zeiten', orderBy: 'start')).map(Zeit.fromJson).toList();
+  static Future<void> saveZeit(Zeit z) => _save('zeiten', z.id, z.toJson());
+  static Future<void> startZeit(
+      {String? projektId, String? beschreibung, double? stundensatz}) async {
+    await _db.from('zeiten').insert({
+      'user_id': _uid,
+      'projekt_id': projektId,
+      'beschreibung': beschreibung,
+      'stundensatz': stundensatz,
+      'start': DateTime.now().toUtc().toIso8601String(),
+    });
+  }
+
+  static Future<void> stopZeit(String id) async {
+    await _db
+        .from('zeiten')
+        .update({'ende': DateTime.now().toUtc().toIso8601String()}).eq('id', id);
+  }
+
+  static Future<void> deleteZeit(String id) => _delete('zeiten', id);
+
+  // Locations
+  static Future<List<LocationItem>> getLocations() async =>
+      (await _rows('locations', orderBy: 'name', ascending: true))
+          .map(LocationItem.fromJson)
+          .toList();
+  static Future<void> saveLocation(LocationItem l) =>
+      _save('locations', l.id, l.toJson());
+  static Future<void> deleteLocation(String id) => _delete('locations', id);
+
+  // Finanzen
+  static Future<List<FinanzEintrag>> getFinanzen() async =>
+      (await _rows('finanzen', orderBy: 'datum'))
+          .map(FinanzEintrag.fromJson)
+          .toList();
+  static Future<void> saveFinanz(FinanzEintrag f) =>
+      _save('finanzen', f.id, f.toJson());
+  static Future<void> deleteFinanz(String id) => _delete('finanzen', id);
+
+  // Angebote & Rechnungen
+  static Future<List<Dokument>> getDokumente() async =>
+      (await _rows('dokumente', orderBy: 'datum'))
+          .map(Dokument.fromJson)
+          .toList();
+  static Future<void> saveDokument(Dokument d) =>
+      _save('dokumente', d.id, d.toJson());
+  static Future<void> deleteDokument(String id) => _delete('dokumente', id);
+
+  /// Nächste freie Nummer, z. B. R-2026-003 / A-2026-001.
+  static Future<String> nextDokumentNummer(String typ, String prefix) async {
+    final year = DateTime.now().year;
+    final p = typ == 'angebot' ? 'A' : (prefix.isEmpty ? 'R' : prefix);
+    final rows = await _db
+        .from('dokumente')
+        .select('nummer')
+        .eq('typ', typ)
+        .like('nummer', '$p-$year-%');
+    var max = 0;
+    for (final r in rows as List) {
+      final n = int.tryParse((r['nummer'] as String).split('-').last) ?? 0;
+      if (n > max) max = n;
+    }
+    return '$p-$year-${(max + 1).toString().padLeft(3, '0')}';
+  }
+
+  // Verträge & Releases
+  static Future<List<Vertrag>> getVertraege() async =>
+      (await _rows('vertraege', orderBy: 'created_at'))
+          .map(Vertrag.fromJson)
+          .toList();
+  static Future<void> saveVertrag(Vertrag v) => _save('vertraege', v.id, v.toJson());
+  static Future<void> deleteVertrag(String id) => _delete('vertraege', id);
+
+  // Profil & Plan
+  static Future<Profil> getProfil() async {
+    final row = await _db.from('profiles').select().maybeSingle();
+    if (row != null) return Profil.fromJson(row);
+    await _db.from('profiles').insert({'user_id': _uid});
+    return Profil(userId: _uid);
+  }
+
+  static Future<void> saveProfil(Profil p) async {
+    await _db.from('profiles').update(p.toJson()).eq('user_id', _uid);
+  }
+
+  // Google-Kalender-Status (ohne Token)
+  static Future<Map<String, dynamic>?> getGoogleStatus() async {
+    final row = await _db
+        .from('google_verbindungen')
+        .select('google_email,last_sync')
+        .maybeSingle();
+    return row;
+  }
+
+  // Kalender-Feed (ICS)
+  static Future<String> getFeedToken({bool renew = false}) async {
+    if (renew) await _db.from('kalender_feeds').delete().eq('user_id', _uid);
+    var row = await _db.from('kalender_feeds').select('token').maybeSingle();
+    row ??= await _db
+        .from('kalender_feeds')
+        .insert({'user_id': _uid})
+        .select('token')
+        .single();
+    return row['token'] as String;
+  }
+
+  // KI-Chats
+  static Future<List<Map<String, dynamic>>> getChats() async {
+    final rows = await _db
+        .from('ki_chats')
+        .select('id,titel,updated_at')
+        .order('updated_at', ascending: false);
+    return List<Map<String, dynamic>>.from(rows as List);
+  }
+
+  static Future<List<Map<String, String>>> getChatMessages(String chatId) async {
+    final rows = await _db
+        .from('ki_nachrichten')
+        .select('rolle,inhalt')
+        .eq('chat_id', chatId)
+        .order('created_at');
+    return (rows as List)
+        .map((e) => {
+              'role': e['rolle'] as String,
+              'content': e['inhalt'] as String,
+            })
+        .toList();
+  }
+
+  static Future<String> createChat(String titel) async {
+    final row = await _db
+        .from('ki_chats')
+        .insert({'titel': titel, 'user_id': _uid})
+        .select('id')
+        .single();
+    return row['id'] as String;
+  }
+
+  static Future<void> addChatMessage(
+      String chatId, String role, String content) async {
+    await _limited(() => _db.from('ki_nachrichten').insert({
+          'chat_id': chatId,
+          'user_id': _uid,
+          'rolle': role,
+          'inhalt': content,
+        }));
+    await _db
+        .from('ki_chats')
+        .update({'updated_at': DateTime.now().toUtc().toIso8601String()})
+        .eq('id', chatId);
+  }
+
+  static Future<void> deleteChat(String chatId) async {
+    await _db.from('ki_chats').delete().eq('id', chatId);
+  }
+
+  // Insights (ohne access_token via View)
+  static Future<InstagramInsights?> getInsights() async {
+    final row =
+        await _db.from('instagram_insights_public').select().maybeSingle();
+    return row == null ? null : InstagramInsights.fromJson(row);
+  }
+}

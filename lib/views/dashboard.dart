@@ -1,0 +1,314 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../models/calendar.dart';
+import '../models/dokument.dart';
+import '../models/finanz.dart';
+import '../models/project.dart';
+import '../services/supabase_service.dart';
+
+class DashboardView extends StatefulWidget {
+  const DashboardView({super.key});
+
+  @override
+  State<DashboardView> createState() => _DashboardViewState();
+}
+
+class _Tile {
+  final String route;
+  final String label;
+  final IconData icon;
+  final String group;
+  const _Tile(this.route, this.label, this.icon, this.group);
+}
+
+const _tiles = [
+  _Tile('/pipeline', 'Pipeline', Icons.view_kanban_outlined, 'Projekte'),
+  _Tile('/customers', 'Kunden', Icons.people_outline, 'Projekte'),
+  _Tile('/calendar', 'Kalender', Icons.calendar_month_outlined, 'Projekte'),
+  _Tile('/zeiten', 'Zeiterfassung', Icons.timer_outlined, 'Projekte'),
+  _Tile('/locations', 'Locations', Icons.place_outlined, 'Projekte'),
+  _Tile('/equipment', 'Equipment', Icons.photo_camera_outlined, 'Projekte'),
+  _Tile('/dokumente', 'Angebote & Rechnungen', Icons.receipt_long_outlined, 'Business'),
+  _Tile('/finanzen', 'Finanzen', Icons.account_balance_wallet_outlined, 'Business'),
+  _Tile('/vertraege', 'Verträge & Releases', Icons.draw_outlined, 'Business'),
+  _Tile('/postfach', 'Postfach (Gmail)', Icons.inbox_outlined, 'Business'),
+  _Tile('/mail', 'E-Mail-Vorlagen', Icons.mail_outline, 'Business'),
+  _Tile('/instagram', 'Instagram', Icons.insights_outlined, 'Marketing'),
+  _Tile('/ki', 'KI-Assistent', Icons.auto_awesome_outlined, 'Marketing'),
+  _Tile('/links', 'Links', Icons.link, 'Marketing'),
+  _Tile('/profil', 'Einstellungen', Icons.settings_outlined, 'Konto'),
+];
+
+class _DashboardViewState extends State<DashboardView> {
+  final _money = NumberFormat.currency(locale: 'de_DE', symbol: '€');
+  final _day = DateFormat('dd.MM.');
+  bool _loading = true;
+
+  double _einnahmen = 0, _ausgaben = 0, _offen = 0;
+  int _aktiv = 0;
+  List<CalendarItem> _heute = [];
+  List<Project> _deadlines = [];
+  List<Dokument> _ueberfaellig = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await Future.wait([
+        SupabaseService.getCalendarItems(),
+        SupabaseService.getProjects(),
+        SupabaseService.getFinanzen(),
+        SupabaseService.getDokumente(),
+      ]);
+      final kal = r[0] as List<CalendarItem>;
+      final proj = r[1] as List<Project>;
+      final fin = r[2] as List<FinanzEintrag>;
+      final dok = r[3] as List<Dokument>;
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+
+      final monat = fin.where(
+          (f) => f.datum.year == now.year && f.datum.month == now.month);
+      final offen = dok.where((d) =>
+          d.typ == 'rechnung' && (d.status == 'gesendet' || d.status == 'entwurf'));
+
+      if (!mounted) return;
+      setState(() {
+        _heute = kal
+            .where((k) =>
+                !k.erledigt &&
+                DateTime(k.datumZeit.year, k.datumZeit.month, k.datumZeit.day) ==
+                    today)
+            .toList()
+          ..sort((a, b) => a.datumZeit.compareTo(b.datumZeit));
+        _aktiv = proj.where((p) => p.status != ProjektStatus.erledigt).length;
+        _deadlines = proj
+            .where((p) =>
+                p.status != ProjektStatus.erledigt &&
+                p.deadline != null &&
+                p.deadline!.isBefore(today.add(const Duration(days: 15))))
+            .toList()
+          ..sort((a, b) => a.deadline!.compareTo(b.deadline!));
+        _einnahmen =
+            monat.where((f) => f.istEinnahme).fold(0.0, (s, f) => s + f.betrag);
+        _ausgaben =
+            monat.where((f) => !f.istEinnahme).fold(0.0, (s, f) => s + f.betrag);
+        _offen = offen.fold(0.0, (s, d) => s + d.brutto);
+        _ueberfaellig = offen
+            .where((d) => d.faelligAm != null && d.faelligAm!.isBefore(today))
+            .toList();
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Fehler: $e')));
+    }
+  }
+
+  Future<void> _logout() async {
+    await SupabaseService.signOut();
+    if (mounted) Navigator.pushReplacementNamed(context, '/');
+  }
+
+  Widget _kpi(String label, String value, IconData icon, {Color? color}) {
+    final t = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 20, color: color ?? t.colorScheme.primary),
+            const SizedBox(height: 8),
+            Text(value,
+                style: t.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700, color: color)),
+            Text(label, style: t.textTheme.bodySmall),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _card(String title, List<Widget> children, {String? empty}) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 8),
+            if (children.isEmpty)
+              Text(empty ?? 'Nichts offen', style: Theme.of(context).textTheme.bodySmall)
+            else
+              ...children,
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final groups = <String, List<_Tile>>{};
+    for (final tile in _tiles) {
+      groups.putIfAbsent(tile.group, () => []).add(tile);
+    }
+    final gewinn = _einnahmen - _ausgaben;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Personal Dashboard'),
+        actions: [
+          IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+          IconButton(
+              tooltip: 'Abmelden', onPressed: _logout, icon: const Icon(Icons.logout)),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1000),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text('Dein Leben auf einen Blick',
+                    style: t.textTheme.headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 16),
+                if (_loading)
+                  const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else ...[
+                  GridView.extent(
+                    maxCrossAxisExtent: 220,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: 1.5,
+                    children: [
+                      _kpi('Einnahmen (Monat)', _money.format(_einnahmen),
+                          Icons.trending_up, color: Colors.green),
+                      _kpi('Ausgaben (Monat)', _money.format(_ausgaben),
+                          Icons.trending_down, color: Colors.redAccent),
+                      _kpi('Gewinn (Monat)', _money.format(gewinn),
+                          Icons.savings_outlined,
+                          color: gewinn < 0 ? Colors.redAccent : Colors.green),
+                      _kpi('Offene Rechnungen', _money.format(_offen),
+                          Icons.hourglass_bottom),
+                      _kpi('Aktive Projekte', '$_aktiv', Icons.work_outline),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  LayoutBuilder(builder: (ctx, c) {
+                    final wide = c.maxWidth > 700;
+                    final heute = _card(
+                      'Heute',
+                      _heute
+                          .map((k) => ListTile(
+                                dense: true,
+                                contentPadding: EdgeInsets.zero,
+                                leading: Icon(k.typ == 'event'
+                                    ? Icons.event
+                                    : Icons.check_circle_outline),
+                                title: Text(k.titel),
+                                trailing: Text(DateFormat('HH:mm').format(k.datumZeit)),
+                              ))
+                          .toList(),
+                      empty: 'Keine Termine oder Aufgaben heute',
+                    );
+                    final warn = _card(
+                      'Deadlines & Zahlungen',
+                      [
+                        for (final p in _deadlines)
+                          ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.flag_outlined),
+                            title: Text(p.titel),
+                            trailing: Text(_day.format(p.deadline!)),
+                          ),
+                        for (final d in _ueberfaellig)
+                          ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.warning_amber,
+                                color: Colors.orange),
+                            title: Text('Überfällig: ${d.nummer}'),
+                            trailing: Text(_money.format(d.brutto)),
+                          ),
+                      ],
+                      empty: 'Keine Deadlines in den nächsten 14 Tagen',
+                    );
+                    return wide
+                        ? Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(child: heute),
+                              Expanded(child: warn),
+                            ],
+                          )
+                        : Column(children: [heute, warn]);
+                  }),
+                ],
+                for (final e in groups.entries) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+                    child: Text(e.key, style: t.textTheme.titleSmall),
+                  ),
+                  GridView.extent(
+                    maxCrossAxisExtent: 180,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: 1.25,
+                    children: [
+                      for (final tile in e.value)
+                        Card(
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () async {
+                              await Navigator.pushNamed(context, tile.route);
+                              _load();
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(tile.icon, size: 30, color: t.colorScheme.primary),
+                                  const SizedBox(height: 8),
+                                  Text(tile.label,
+                                      textAlign: TextAlign.center,
+                                      style: t.textTheme.bodyMedium),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 24),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

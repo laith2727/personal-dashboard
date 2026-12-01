@@ -1,0 +1,573 @@
+import 'dart:async';
+import 'dart:ui' show FontFeature;
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../models/project.dart';
+import '../../models/zeit.dart';
+import '../../services/supabase_service.dart';
+
+final _eur = NumberFormat.currency(locale: 'de_DE', symbol: '€');
+final _zahl = NumberFormat('#,##0.0', 'de_DE');
+final _uhr = DateFormat('HH:mm');
+final _dtFmt = DateFormat('dd.MM.yyyy HH:mm');
+
+String? _opt(TextEditingController c) {
+  final t = c.text.trim();
+  return t.isEmpty ? null : t;
+}
+
+String? _parseSatzText(String t) {
+  final s = t.trim().replaceAll(',', '.');
+  return s.isEmpty ? null : s;
+}
+
+double? _parseSatz(String t) {
+  final s = _parseSatzText(t);
+  return s == null ? null : double.tryParse(s);
+}
+
+String _satzText(double? v) => v == null ? '' : v.toStringAsFixed(2).replaceAll('.', ',');
+
+Widget _begrenzt(Widget child) => Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 900),
+        child: child,
+      ),
+    );
+
+String _hms(Duration d) {
+  String zwei(int n) => n.toString().padLeft(2, '0');
+  return '${zwei(d.inHours)}:${zwei(d.inMinutes % 60)}:${zwei(d.inSeconds % 60)}';
+}
+
+String _stunden(Duration d) => '${_zahl.format(d.inSeconds / 3600)} h';
+
+String _tagLabel(DateTime d) {
+  try {
+    return DateFormat('EEEE, dd.MM.yyyy', 'de_DE').format(d);
+  } catch (_) {
+    return DateFormat('dd.MM.yyyy').format(d);
+  }
+}
+
+Future<DateTime?> _dateTimePicker(BuildContext context, DateTime initial) async {
+  final d = await showDatePicker(
+    context: context,
+    initialDate: initial,
+    firstDate: DateTime(2000),
+    lastDate: DateTime(2100),
+  );
+  if (d == null || !context.mounted) return null;
+  final t = await showTimePicker(
+    context: context,
+    initialTime: TimeOfDay.fromDateTime(initial),
+  );
+  if (t == null) return null;
+  return DateTime(d.year, d.month, d.day, t.hour, t.minute);
+}
+
+class ZeitenView extends StatefulWidget {
+  const ZeitenView({super.key});
+
+  @override
+  State<ZeitenView> createState() => _ZeitenViewState();
+}
+
+class _ZeitenViewState extends State<ZeitenView> {
+  List<Zeit> _zeiten = [];
+  List<Project> _projekte = [];
+  bool _loading = true;
+  String? _projektId;
+  final _beschreibungCtrl = TextEditingController();
+  final _satzCtrl = TextEditingController();
+  Timer? _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    _beschreibungCtrl.dispose();
+    _satzCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final zeiten = List<Zeit>.of(await SupabaseService.getZeiten())
+        ..sort((a, b) => b.start.compareTo(a.start));
+      final projekte = await SupabaseService.getProjects();
+      if (!mounted) return;
+      setState(() {
+        _zeiten = zeiten;
+        _projekte = projekte;
+        _loading = false;
+      });
+      _syncTicker();
+    } catch (e) {
+      if (mounted) setState(() => _loading = false);
+      _showError(e);
+    }
+  }
+
+  void _showError(Object e) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Fehler: ${e.toString().replaceFirst('Exception: ', '')}')),
+    );
+  }
+
+  void _syncTicker() {
+    final laeuft = _laufend != null;
+    if (laeuft && _ticker == null) {
+      _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    } else if (!laeuft && _ticker != null) {
+      _ticker!.cancel();
+      _ticker = null;
+    }
+  }
+
+  Zeit? get _laufend {
+    for (final z in _zeiten) {
+      if (z.laeuft) return z;
+    }
+    return null;
+  }
+
+  Duration _dauerVon(Zeit z) => z.laeuft ? DateTime.now().difference(z.start) : z.dauer;
+
+  Duration get _monatDauer {
+    final now = DateTime.now();
+    var sum = Duration.zero;
+    for (final z in _zeiten) {
+      if (z.start.year == now.year && z.start.month == now.month) {
+        sum += _dauerVon(z);
+      }
+    }
+    return sum;
+  }
+
+  Map<DateTime, List<Zeit>> get _gruppen {
+    final map = <DateTime, List<Zeit>>{};
+    for (final z in _zeiten.where((z) => !z.laeuft)) {
+      final tag = DateTime(z.start.year, z.start.month, z.start.day);
+      map.putIfAbsent(tag, () => []).add(z);
+    }
+    return map;
+  }
+
+  String? _projektName(String? id) {
+    for (final p in _projekte) {
+      if (p.id == id) return p.titel;
+    }
+    return null;
+  }
+
+  Future<void> _start() async {
+    try {
+      await SupabaseService.startZeit(
+        projektId: _projektId,
+        beschreibung: _opt(_beschreibungCtrl),
+        stundensatz: _parseSatz(_satzCtrl.text),
+      );
+      _beschreibungCtrl.clear();
+      await _load();
+    } catch (e) {
+      _showError(e);
+    }
+  }
+
+  Future<void> _stop() async {
+    final laufend = _laufend;
+    if (laufend == null) return;
+    try {
+      await SupabaseService.stopZeit(laufend.id);
+      await _load();
+    } catch (e) {
+      _showError(e);
+    }
+  }
+
+  Future<void> _manuell([Zeit? z]) async {
+    final ergebnis = await showDialog<Zeit>(
+      context: context,
+      builder: (_) => _ZeitDialog(item: z, projekte: _projekte),
+    );
+    if (ergebnis == null) return;
+    try {
+      await SupabaseService.saveZeit(ergebnis);
+      await _load();
+    } catch (e) {
+      _showError(e);
+    }
+  }
+
+  Future<bool> _loeschen(Zeit z) async {
+    try {
+      await SupabaseService.deleteZeit(z.id);
+      return true;
+    } catch (e) {
+      _showError(e);
+      return false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Zeiten')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _manuell(),
+        icon: const Icon(Icons.add),
+        label: const Text('Manuell hinzufügen'),
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _begrenzt(
+              RefreshIndicator(
+                onRefresh: _load,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                  children: [
+                    Card(
+                      margin: EdgeInsets.zero,
+                      child: ListTile(
+                        leading: const Icon(Icons.schedule),
+                        title: const Text('Diesen Monat'),
+                        trailing: Text(
+                          _stunden(_monatDauer),
+                          style: theme.textTheme.titleMedium,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _timerKarte(theme, scheme),
+                    const SizedBox(height: 8),
+                    ..._listenWidgets(theme, scheme),
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
+
+  Widget _timerKarte(ThemeData theme, ColorScheme scheme) {
+    final laufend = _laufend;
+    if (laufend != null) {
+      final projekt = _projektName(laufend.projektId);
+      final b = laufend.beschreibung?.trim();
+      final info = [
+        if (projekt != null) projekt,
+        if (b != null && b.isNotEmpty) b,
+      ].join(' · ');
+      return Card(
+        margin: EdgeInsets.zero,
+        color: scheme.primaryContainer,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Timer läuft seit ${_uhr.format(laufend.start)}',
+                style: theme.textTheme.labelLarge,
+              ),
+              if (info.isNotEmpty) Text(info, style: theme.textTheme.bodyMedium),
+              const SizedBox(height: 8),
+              Text(
+                _hms(DateTime.now().difference(laufend.start)),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.displaySmall?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: _stop,
+                icon: const Icon(Icons.stop),
+                label: const Text('Stop'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Timer', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String?>(
+              initialValue: _projektId,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Projekt (optional)'),
+              items: [
+                const DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text('– kein Projekt –'),
+                ),
+                for (final p in _projekte)
+                  DropdownMenuItem<String?>(
+                    value: p.id,
+                    child: Text(p.titel, overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              onChanged: (v) => setState(() => _projektId = v),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _beschreibungCtrl,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(labelText: 'Beschreibung'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _satzCtrl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                labelText: 'Stundensatz (optional)',
+                suffixText: '€/h',
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: _start,
+              icon: const Icon(Icons.play_arrow),
+              label: const Text('Start'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _listenWidgets(ThemeData theme, ColorScheme scheme) {
+    final gruppen = _gruppen;
+    if (gruppen.isEmpty) {
+      return const [
+        Padding(
+          padding: EdgeInsets.all(24),
+          child: Text('Noch keine Zeiten erfasst.', textAlign: TextAlign.center),
+        ),
+      ];
+    }
+    final widgets = <Widget>[];
+    gruppen.forEach((tag, liste) {
+      final dauer = liste.fold<Duration>(Duration.zero, (s, z) => s + z.dauer);
+      final betrag = liste.fold<double>(0, (s, z) => s + z.betrag);
+      widgets.add(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(_tagLabel(tag), style: theme.textTheme.titleSmall),
+              ),
+              Text(
+                '${_stunden(dauer)} · ${_eur.format(betrag)}',
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      );
+      for (final z in liste) {
+        widgets.add(_eintrag(z, scheme));
+      }
+    });
+    return widgets;
+  }
+
+  Widget _eintrag(Zeit z, ColorScheme scheme) {
+    final b = z.beschreibung?.trim();
+    final projekt = _projektName(z.projektId);
+    final hatBeschreibung = b != null && b.isNotEmpty;
+    final titel = hatBeschreibung ? b : (projekt ?? 'Ohne Beschreibung');
+    final untertitel = [
+      if (projekt != null && hatBeschreibung) projekt,
+      '${_uhr.format(z.start)} – ${_uhr.format(z.ende ?? z.start)}',
+    ].join(' · ');
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Dismissible(
+        key: ValueKey(z.id),
+        direction: DismissDirection.endToStart,
+        background: Container(
+          alignment: Alignment.centerRight,
+          padding: const EdgeInsets.only(right: 20),
+          decoration: BoxDecoration(
+            color: scheme.errorContainer,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
+        ),
+        confirmDismiss: (_) => _loeschen(z),
+        onDismissed: (_) => setState(() => _zeiten.removeWhere((x) => x.id == z.id)),
+        child: Card(
+          margin: EdgeInsets.zero,
+          child: ListTile(
+            onTap: () => _manuell(z),
+            title: Text(titel, maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text(untertitel, maxLines: 2, overflow: TextOverflow.ellipsis),
+            trailing: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(_hms(z.dauer)),
+                if (z.stundensatz != null)
+                  Text(_eur.format(z.betrag), style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ZeitDialog extends StatefulWidget {
+  const _ZeitDialog({this.item, required this.projekte});
+
+  final Zeit? item;
+  final List<Project> projekte;
+
+  @override
+  State<_ZeitDialog> createState() => _ZeitDialogState();
+}
+
+class _ZeitDialogState extends State<_ZeitDialog> {
+  late final _beschreibung = TextEditingController(text: widget.item?.beschreibung ?? '');
+  late final _satz = TextEditingController(text: _satzText(widget.item?.stundensatz));
+  late DateTime _start = widget.item?.start ?? DateTime.now().subtract(const Duration(hours: 1));
+  late DateTime _ende = widget.item?.ende ?? DateTime.now();
+  late String? _projektId = widget.projekte.any((p) => p.id == widget.item?.projektId)
+      ? widget.item?.projektId
+      : null;
+  String? _fehler;
+
+  @override
+  void dispose() {
+    _beschreibung.dispose();
+    _satz.dispose();
+    super.dispose();
+  }
+
+  void _speichern() {
+    if (!_ende.isAfter(_start)) {
+      setState(() => _fehler = 'Das Ende muss nach dem Start liegen.');
+      return;
+    }
+    final base = widget.item;
+    Navigator.pop(
+      context,
+      Zeit(
+        id: base?.id ?? '',
+        userId: base?.userId ?? SupabaseService.currentUser?.id ?? '',
+        projektId: _projektId,
+        beschreibung: _opt(_beschreibung),
+        start: _start,
+        ende: _ende,
+        stundensatz: _parseSatz(_satz.text),
+        createdAt: base?.createdAt ?? DateTime.now(),
+      ),
+    );
+  }
+
+  Widget _feld(String label, DateTime wert, ValueChanged<DateTime> onChanged) {
+    return InkWell(
+      onTap: () async {
+        final d = await _dateTimePicker(context, wert);
+        if (d != null) onChanged(d);
+      },
+      child: InputDecorator(
+        decoration: InputDecoration(labelText: label),
+        child: Text(_dtFmt.format(wert)),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return AlertDialog(
+      title: Text(widget.item == null ? 'Zeit hinzufügen' : 'Zeit bearbeiten'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DropdownButtonFormField<String?>(
+              initialValue: _projektId,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Projekt'),
+              items: [
+                const DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text('– kein Projekt –'),
+                ),
+                for (final p in widget.projekte)
+                  DropdownMenuItem<String?>(
+                    value: p.id,
+                    child: Text(p.titel, overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              onChanged: (v) => setState(() => _projektId = v),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _beschreibung,
+              decoration: const InputDecoration(labelText: 'Beschreibung'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _satz,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                labelText: 'Stundensatz (optional)',
+                suffixText: '€/h',
+              ),
+            ),
+            const SizedBox(height: 12),
+            _feld('Start', _start, (d) => setState(() => _start = d)),
+            const SizedBox(height: 12),
+            _feld('Ende', _ende, (d) => setState(() => _ende = d)),
+            if (_fehler != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(_fehler!, style: TextStyle(color: scheme.error)),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Abbrechen'),
+        ),
+        FilledButton(
+          onPressed: _speichern,
+          child: const Text('Speichern'),
+        ),
+      ],
+    );
+  }
+}

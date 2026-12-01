@@ -1,0 +1,32 @@
+name: personal_dashboard
+description: Personal Dashboard – dein Leben auf einen Blick
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  supabase_flutter: ^2.8.0
+  http: ^1.2.2
+  csv: ^5.1.1
+  file_picker: ^8.1.6
+  url_launcher: ^6.3.1
+  intl: ^0.20.3
+  flutter_localizations:
+    sdk: flutter
+  google_fonts: ^6.2.1
+  share_plus: ^10.1.4
+  web: ^1.1.0
+  pdf: ^3.11.1
+  printing: ^5.13.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true

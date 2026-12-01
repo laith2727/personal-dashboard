@@ -1,0 +1,278 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:intl/intl.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+
+import '../models/customer.dart';
+import '../models/dokument.dart';
+import '../models/profil.dart';
+import '../models/vertrag.dart';
+
+class PdfHelper {
+  PdfHelper._();
+
+  static final _money = NumberFormat.currency(locale: 'de_DE', symbol: '€');
+  static final _date = DateFormat('dd.MM.yyyy');
+
+  static Future<Uint8List> build(
+      Dokument d, Profil p, Customer? kunde) async {
+    pw.ThemeData? theme;
+    try {
+      theme = pw.ThemeData.withFont(
+        base: await PdfGoogleFonts.interRegular(),
+        bold: await PdfGoogleFonts.interBold(),
+      );
+    } catch (_) {}
+
+    final doc = pw.Document(theme: theme);
+    final istRechnung = d.typ == 'rechnung';
+    final titel = istRechnung ? 'Rechnung' : 'Angebot';
+
+    final absender = [
+      if ((p.firmenname ?? '').isNotEmpty) p.firmenname!,
+      if ((p.inhaber ?? '').isNotEmpty) p.inhaber!,
+      if ((p.adresse ?? '').isNotEmpty) p.adresse!,
+      if ((p.plzOrt ?? '').isNotEmpty) p.plzOrt!,
+    ];
+    final empfaenger = [
+      if (kunde != null) ...[
+        if ((kunde.unternehmen ?? '').isNotEmpty) kunde.unternehmen!,
+        kunde.name,
+      ],
+    ];
+
+    pw.Widget cell(String t,
+            {bool bold = false, pw.TextAlign align = pw.TextAlign.left}) =>
+        pw.Padding(
+          padding: const pw.EdgeInsets.symmetric(vertical: 5, horizontal: 4),
+          child: pw.Text(t,
+              textAlign: align,
+              style: pw.TextStyle(
+                  fontSize: 10,
+                  fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal)),
+        );
+
+    doc.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(40),
+        footer: (ctx) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Divider(color: PdfColors.grey400),
+            pw.Text(
+              [
+                if ((p.steuernummer ?? '').isNotEmpty) 'Steuernr.: ${p.steuernummer}',
+                if ((p.ustId ?? '').isNotEmpty) 'USt-IdNr.: ${p.ustId}',
+                if ((p.iban ?? '').isNotEmpty) 'IBAN: ${p.iban}',
+                if ((p.bic ?? '').isNotEmpty) 'BIC: ${p.bic}',
+              ].join('  ·  '),
+              style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+            ),
+          ],
+        ),
+        build: (ctx) => [
+          pw.Row(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  for (final z in empfaenger)
+                    pw.Text(z, style: const pw.TextStyle(fontSize: 11)),
+                ],
+              ),
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.end,
+                children: [
+                  for (final z in absender)
+                    pw.Text(z, style: const pw.TextStyle(fontSize: 10)),
+                  if ((p.email ?? '').isNotEmpty)
+                    pw.Text(p.email!, style: const pw.TextStyle(fontSize: 10)),
+                  if ((p.telefon ?? '').isNotEmpty)
+                    pw.Text(p.telefon!, style: const pw.TextStyle(fontSize: 10)),
+                ],
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 36),
+          pw.Text('$titel ${d.nummer}',
+              style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 6),
+          pw.Text(
+            'Datum: ${_date.format(d.datum)}'
+            '${d.faelligAm != null ? '   ·   ${istRechnung ? 'Zahlbar bis' : 'Gültig bis'}: ${_date.format(d.faelligAm!)}' : ''}',
+            style: const pw.TextStyle(fontSize: 10),
+          ),
+          pw.SizedBox(height: 18),
+          pw.Table(
+            columnWidths: {
+              0: const pw.FlexColumnWidth(5),
+              1: const pw.FlexColumnWidth(1.2),
+              2: const pw.FlexColumnWidth(1.8),
+              3: const pw.FlexColumnWidth(1.8),
+            },
+            border: const pw.TableBorder(
+              horizontalInside: pw.BorderSide(color: PdfColors.grey300),
+              bottom: pw.BorderSide(color: PdfColors.grey500),
+            ),
+            children: [
+              pw.TableRow(
+                decoration: const pw.BoxDecoration(color: PdfColors.grey200),
+                children: [
+                  cell('Beschreibung', bold: true),
+                  cell('Menge', bold: true, align: pw.TextAlign.right),
+                  cell('Einzelpreis', bold: true, align: pw.TextAlign.right),
+                  cell('Summe', bold: true, align: pw.TextAlign.right),
+                ],
+              ),
+              for (final pos in d.positionen)
+                pw.TableRow(children: [
+                  cell(pos.beschreibung),
+                  cell(NumberFormat('#,##0.##', 'de_DE').format(pos.menge),
+                      align: pw.TextAlign.right),
+                  cell(_money.format(pos.einzelpreis), align: pw.TextAlign.right),
+                  cell(_money.format(pos.summe), align: pw.TextAlign.right),
+                ]),
+            ],
+          ),
+          pw.SizedBox(height: 12),
+          pw.Align(
+            alignment: pw.Alignment.centerRight,
+            child: pw.SizedBox(
+              width: 220,
+              child: pw.Column(
+                children: [
+                  _sumRow('Netto', _money.format(d.netto)),
+                  if (!p.kleinunternehmer && d.ustSatz > 0)
+                    _sumRow('USt ${d.ustSatz.toStringAsFixed(0)} %',
+                        _money.format(d.ust)),
+                  pw.Divider(color: PdfColors.grey500),
+                  _sumRow(
+                      'Gesamt',
+                      _money.format(
+                          p.kleinunternehmer ? d.netto : d.brutto),
+                      bold: true),
+                ],
+              ),
+            ),
+          ),
+          pw.SizedBox(height: 18),
+          if (p.kleinunternehmer)
+            pw.Text(
+              'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.',
+              style: const pw.TextStyle(fontSize: 9),
+            ),
+          if ((d.notizen ?? '').isNotEmpty) ...[
+            pw.SizedBox(height: 10),
+            pw.Text(d.notizen!, style: const pw.TextStyle(fontSize: 10)),
+          ],
+        ],
+      ),
+    );
+    return doc.save();
+  }
+
+  static Future<Uint8List> buildVertrag(Vertrag v, Profil p, Customer? kunde) async {
+    pw.ThemeData? theme;
+    try {
+      theme = pw.ThemeData.withFont(
+        base: await PdfGoogleFonts.interRegular(),
+        bold: await PdfGoogleFonts.interBold(),
+      );
+    } catch (_) {}
+    final doc = pw.Document(theme: theme);
+
+    pw.Widget sig(String? b64, String label, String? name) {
+      return pw.Expanded(
+        child: pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.SizedBox(
+              height: 60,
+              child: b64 == null
+                  ? pw.SizedBox()
+                  : pw.Image(pw.MemoryImage(base64Decode(b64)),
+                      fit: pw.BoxFit.contain, alignment: pw.Alignment.centerLeft),
+            ),
+            pw.Divider(color: PdfColors.grey600),
+            pw.Text(label, style: const pw.TextStyle(fontSize: 9)),
+            if ((name ?? '').isNotEmpty)
+              pw.Text(name!, style: const pw.TextStyle(fontSize: 9)),
+          ],
+        ),
+      );
+    }
+
+    final blocks = v.inhalt.split(RegExp(r'\n\s*\n'));
+    final ich = (p.inhaber?.isNotEmpty ?? false) ? p.inhaber : p.firmenname;
+    doc.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(48),
+        footer: (ctx) => pw.Align(
+          alignment: pw.Alignment.centerRight,
+          child: pw.Text('Seite ${ctx.pageNumber} / ${ctx.pagesCount}',
+              style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
+        ),
+        build: (ctx) => [
+          for (var i = 0; i < blocks.length; i++)
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(bottom: 10),
+              child: pw.Text(
+                blocks[i].trim(),
+                style: pw.TextStyle(
+                  fontSize: i == 0 ? 15 : 10.5,
+                  fontWeight: i == 0 ? pw.FontWeight.bold : pw.FontWeight.normal,
+                  lineSpacing: 2,
+                ),
+              ),
+            ),
+          pw.SizedBox(height: 24),
+          pw.Row(children: [
+            sig(v.unterschriftIch, 'Auftragnehmer / Fotograf', ich),
+            pw.SizedBox(width: 30),
+            sig(v.unterschriftGegenpartei, 'Vertragspartner', v.parteiName ?? kunde?.name),
+          ]),
+          if (v.unterschriebenAm != null)
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(top: 10),
+              child: pw.Text(
+                'Unterschrieben am ${DateFormat('dd.MM.yyyy, HH:mm').format(v.unterschriebenAm!)} Uhr',
+                style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+              ),
+            ),
+        ],
+      ),
+    );
+    return doc.save();
+  }
+
+  static Future<void> shareVertrag(Vertrag v, Profil p, Customer? kunde) async {
+    final bytes = await buildVertrag(v, p, kunde);
+    await Printing.sharePdf(
+        bytes: bytes, filename: '${v.titel.replaceAll(RegExp(r'[^A-Za-z0-9äöüÄÖÜß _-]'), '')}.pdf');
+  }
+
+  static pw.Widget _sumRow(String l, String v, {bool bold = false}) {
+    final st = pw.TextStyle(
+        fontSize: 11,
+        fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal);
+    return pw.Padding(
+      padding: const pw.EdgeInsets.symmetric(vertical: 2),
+      child: pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+        children: [pw.Text(l, style: st), pw.Text(v, style: st)],
+      ),
+    );
+  }
+
+  static Future<void> share(Dokument d, Profil p, Customer? kunde) async {
+    final bytes = await build(d, p, kunde);
+    await Printing.sharePdf(bytes: bytes, filename: '${d.nummer}.pdf');
+  }
+}

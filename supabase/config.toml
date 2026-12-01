@@ -1,0 +1,8 @@
+[functions.api]
+verify_jwt = false
+
+[functions.gmail]
+verify_jwt = false
+
+[functions.account]
+verify_jwt = false
