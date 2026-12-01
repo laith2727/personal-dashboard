@@ -139,7 +139,7 @@ class _PostfachViewState extends State<PostfachView> {
                     else if (_kunde != null && _messages.isEmpty)
                       const Text('Keine E-Mails mit diesem Kunden gefunden.')
                     else if (_kunde == null)
-                      const Text('Wähle einen Kunden, um die Korrespondenz zu sehen.'),
+                      const Text('Wählen Sie einen Kunden, um die Korrespondenz zu sehen.'),
                     for (final m in _messages)
                       Card(
                         child: ListTile(

@@ -226,7 +226,7 @@ class _KiAssistantViewState extends State<KiAssistantView> {
                     child: Padding(
                       padding: EdgeInsets.all(24),
                       child: Text(
-                          'Frag z. B.: „Wie kann ich meine Reichweite steigern?“',
+                          'Fragen Sie z. B.: „Wie kann ich meine Reichweite steigern?“',
                           textAlign: TextAlign.center),
                     ),
                   )

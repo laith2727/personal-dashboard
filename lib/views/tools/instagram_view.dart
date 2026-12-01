@@ -123,7 +123,7 @@ class _InstagramViewState extends State<InstagramView> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Verbinde dein Meta-Konto, um Follower, Reichweite und Interaktionen zu sehen.',
+                  'Verbinden Sie Ihr Meta-Konto, um Follower, Reichweite und Interaktionen zu sehen.',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium,
                 ),

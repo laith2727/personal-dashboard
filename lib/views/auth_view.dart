@@ -62,7 +62,7 @@ class _AuthViewState extends State<AuthView> {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             duration: Duration(seconds: 8),
             content: Text(
-                'Fast geschafft: Wir haben dir eine E-Mail geschickt. Bestätige den Link darin und melde dich dann an.'),
+                'Fast geschafft: Wir haben Ihnen eine E-Mail geschickt. Bestätigen Sie den Link darin und melden Sie sich dann an.'),
           ));
           return;
         }
@@ -108,7 +108,7 @@ class _AuthViewState extends State<AuthView> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'dein Leben auf einen Blick',
+                          'Ihr Leben auf einen Blick',
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyMedium,
                         ),

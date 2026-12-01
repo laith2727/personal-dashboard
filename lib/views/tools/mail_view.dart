@@ -176,7 +176,7 @@ class _MailViewState extends State<MailView> {
   Future<void> _sendGmail({required bool draft}) async {
     final to = _kunde?.email?.trim() ?? '';
     if (to.isEmpty) {
-      _snack('Wähle einen Kunden mit E-Mail-Adresse');
+      _snack('Wählen Sie einen Kunden mit E-Mail-Adresse');
       return;
     }
     setState(() => _sending = true);

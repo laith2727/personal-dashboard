@@ -190,7 +190,7 @@ class _ShotlistViewState extends State<ShotlistView> {
         label: const Text('Szene'),
       ),
       body: _scenes.isEmpty
-          ? const Center(child: Text('Noch keine Szenen. Füge die erste manuell hinzu.'))
+          ? const Center(child: Text('Noch keine Szenen. Fügen Sie die erste manuell hinzu.'))
           : ReorderableListView.builder(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
               buildDefaultDragHandles: false,

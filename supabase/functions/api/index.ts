@@ -164,7 +164,8 @@ async function aiChat(body: any) {
   }
   const ctx = body.context;
   const system = "Du bist ein hilfreicher Social-Media-Coach für Foto- und " +
-    "Videografen. Antworte auf Deutsch, konkret und knapp. Schreibe reinen " +
+    "Videografen. Antworte auf Deutsch, konkret und knapp und sprich den Nutzer " +
+    "förmlich mit \"Sie\" an. Schreibe reinen " +
     "Text ohne Markdown: keine Sternchen, keine Tabellen, keine Formeln, " +
     "keine Überschriften mit #. Für Listen nutze Zeilen mit '- ' oder Nummern. " +
     "Nenne nur die gegebenen Zahlen und rechne keine eigenen Kennzahlen aus." +

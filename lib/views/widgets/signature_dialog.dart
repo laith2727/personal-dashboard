@@ -68,7 +68,7 @@ class _SignatureDialogState extends State<_SignatureDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Unterschreibe mit dem Finger oder der Maus.'),
+            const Text('Unterschreiben Sie mit dem Finger oder der Maus.'),
             const SizedBox(height: 12),
             AspectRatio(
               aspectRatio: 2.4,

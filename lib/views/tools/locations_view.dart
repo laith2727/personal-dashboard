@@ -170,7 +170,7 @@ class _LocationsViewState extends State<LocationsView> {
               children: [
                 Text(
                   _items.isEmpty
-                      ? 'Noch keine Orte. Tippe auf „Ort“, um den ersten anzulegen.'
+                      ? 'Noch keine Orte. Tippen Sie auf „Ort“, um den ersten anzulegen.'
                       : 'Keine Treffer.',
                   textAlign: TextAlign.center,
                 ),

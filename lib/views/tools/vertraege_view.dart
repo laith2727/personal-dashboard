@@ -109,7 +109,7 @@ class _VertraegeViewState extends State<VertraegeView> {
       builder: (ctx) => AlertDialog(
         title: Text('„${v.titel}“ löschen?'),
         content: v.status == 'unterschrieben'
-            ? const Text('Der Vertrag ist unterschrieben. Lade vorher das PDF herunter.')
+            ? const Text('Der Vertrag ist unterschrieben. Laden Sie vorher das PDF herunter.')
             : null,
         actions: [
           TextButton(
@@ -296,7 +296,7 @@ class _VertragEditViewState extends State<VertragEditView> {
 
   Future<void> _sign({required bool gegenpartei}) async {
     if (_inhalt.text.trim().isEmpty) {
-      _msg('Erzeuge zuerst den Vertragstext');
+      _msg('Erzeugen Sie zuerst den Vertragstext');
       return;
     }
     final b64 = await showSignatureDialog(
@@ -392,7 +392,7 @@ class _VertragEditViewState extends State<VertragEditView> {
                   padding: EdgeInsets.all(12),
                   child: Text(
                     'Hinweis: Die Vorlagen sind allgemeine Muster und keine Rechtsberatung. '
-                    'Lass sie vor dem regelmäßigen Einsatz anwaltlich prüfen und passe sie an deinen Fall an.',
+                    'Lassen Sie sie vor dem regelmäßigen Einsatz anwaltlich prüfen und passen Sie sie an Ihren Fall an.',
                     style: TextStyle(fontSize: 12),
                   ),
                 ),

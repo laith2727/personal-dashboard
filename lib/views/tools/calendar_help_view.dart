@@ -5,16 +5,16 @@ class CalendarHelpView extends StatelessWidget {
   const CalendarHelpView({super.key});
 
   static const _google = [
-    'Öffne Google Kalender im Browser und klicke auf das Zahnrad, dann auf „Einstellungen“.',
-    'Wähle „Importieren & Exportieren“ und klicke auf „Exportieren“. Du erhältst eine ZIP-Datei mit ICS-Dateien.',
+    'Öffnen Sie Google Kalender im Browser und klicken Sie auf das Zahnrad, dann auf „Einstellungen“.',
+    'Wählen Sie „Importieren & Exportieren“ und klicken Sie auf „Exportieren“. Sie erhalten eine ZIP-Datei mit ICS-Dateien.',
     'Alternativ über Google Takeout (takeout.google.com): nur „Kalender“ auswählen und exportieren. Auch dort kommt ICS heraus.',
-    'Google liefert ICS, nicht CSV. Wandle die Datei in einer Tabellenkalkulation oder mit einem Konverter in CSV um.',
+    'Google liefert ICS, nicht CSV. Wandeln Sie die Datei in einer Tabellenkalkulation oder mit einem Konverter in CSV um.',
   ];
 
   static const _outlook = [
-    'Öffne Outlook und klicke auf „Datei“, dann „Öffnen & Exportieren“ und „Importieren/Exportieren“.',
-    'Wähle „In Datei exportieren“ und anschließend „Durch Trennzeichen getrennte Werte“ (CSV).',
-    'Wähle den Kalender als Quelle aus und speichere die Datei.',
+    'Öffnen Sie Outlook und klicken Sie auf „Datei“, dann „Öffnen & Exportieren“ und „Importieren/Exportieren“.',
+    'Wählen Sie „In Datei exportieren“ und anschließend „Durch Trennzeichen getrennte Werte“ (CSV).',
+    'Wählen Sie den Kalender als Quelle aus und speichern Sie die Datei.',
   ];
 
   static const _spalten = [

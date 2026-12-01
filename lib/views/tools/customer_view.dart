@@ -132,7 +132,7 @@ class _CustomerViewState extends State<CustomerView> {
               children: [
                 Text(
                   _customers.isEmpty
-                      ? 'Noch keine Kunden. Tippe auf „Neu“, um den ersten anzulegen.'
+                      ? 'Noch keine Kunden. Tippen Sie auf „Neu“, um den ersten anzulegen.'
                       : 'Keine Treffer für „$_query“.',
                   textAlign: TextAlign.center,
                 ),

@@ -476,7 +476,7 @@ class _FinanzenViewState extends State<FinanzenView>
                       children: [
                         Text(
                           _eintraege.isEmpty
-                              ? 'Noch keine Buchungen. Tippe auf „Buchung“, um die erste anzulegen.'
+                              ? 'Noch keine Buchungen. Tippen Sie auf „Buchung“, um die erste anzulegen.'
                               : 'Keine Buchungen für diesen Filter.',
                           textAlign: TextAlign.center,
                         ),

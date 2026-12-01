@@ -199,7 +199,7 @@ class _EquipmentViewState extends State<EquipmentView> {
               children: [
                 Text(
                   _items.isEmpty
-                      ? 'Noch keine Geräte. Tippe auf „Gerät“, um das erste anzulegen.'
+                      ? 'Noch keine Geräte. Tippen Sie auf „Gerät“, um das erste anzulegen.'
                       : 'Keine Treffer.',
                   textAlign: TextAlign.center,
                 ),

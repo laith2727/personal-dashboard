@@ -143,9 +143,9 @@ class _ProfilViewState extends State<ProfilView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                  'Alle deine Daten (Kunden, Projekte, Rechnungen, Verträge, Chats …) werden '
-                  'unwiderruflich gelöscht, Verbindungen zu Google getrennt und ein laufendes '
-                  'Abo beendet. Exportiere vorher deine Daten.'),
+                  'Alle Ihre Daten (Kunden, Projekte, Rechnungen, Verträge, Chats …) werden '
+                  'unwiderruflich gelöscht und Verbindungen zu Google getrennt. '
+                  'Exportieren Sie vorher Ihre Daten.'),
               const SizedBox(height: 12),
               TextField(
                 controller: ctrl,
@@ -217,9 +217,9 @@ class _ProfilViewState extends State<ProfilView> {
                         style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 8),
                     const Text(
-                        'Abonniere diesen Link in deinem Kalender. Termine, Aufgaben und '
+                        'Abonnieren Sie diesen Link in Ihrem Kalender. Termine, Aufgaben und '
                         'Projekt-Deadlines erscheinen dort automatisch und aktualisieren sich '
-                        'stündlich. Der Link ist geheim: Wer ihn kennt, sieht deine Termine.'),
+                        'stündlich. Der Link ist geheim: Wer ihn kennt, sieht Ihre Termine.'),
                     const SizedBox(height: 8),
                     SelectableText(_feedUrl,
                         style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
@@ -294,7 +294,7 @@ class _ProfilViewState extends State<ProfilView> {
                     Text('Konto & Daten', style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 8),
                     const Text(
-                        'Du kannst alle deine Daten als Datei herunterladen oder dein Konto samt '
+                        'Sie können alle Ihre Daten als Datei herunterladen oder Ihr Konto samt '
                         'aller Daten endgültig löschen.'),
                     const SizedBox(height: 12),
                     Wrap(

@@ -182,7 +182,7 @@ class _DashboardViewState extends State<DashboardView> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Text('Dein Leben auf einen Blick',
+                Text('Ihr Leben auf einen Blick',
                     style: t.textTheme.headlineSmall
                         ?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 16),
