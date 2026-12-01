@@ -412,7 +412,7 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
                           PopupMenuItem<String>(
                               value: 'status:${e.key}', child: Text(e.value)),
                       const PopupMenuDivider(),
-                      const PopupMenuItem<String>(value: 'kalender', child: Text(item.kalenderId == null ? 'In Kalender eintragen' : 'Kalender abgleichen')),
+                      PopupMenuItem<String>(value: 'kalender', child: Text(item.kalenderId == null ? 'In Kalender eintragen' : 'Kalender abgleichen')),
                       const PopupMenuItem<String>(value: 'duplizieren', child: Text('Duplizieren')),
                       PopupMenuItem<String>(
                         value: 'loeschen',
