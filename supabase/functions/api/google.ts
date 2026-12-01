@@ -139,6 +139,8 @@ export async function sync(userId: string) {
       await db.from("kalender")
         .update({ google_event_id: ev.id, google_updated: ev.updated })
         .eq("id", r.id);
+      r.google_event_id = ev.id;
+      r.google_updated = ev.updated;
       pushed++;
     } else if (
       r.google_updated &&
@@ -157,6 +159,7 @@ export async function sync(userId: string) {
       }
       if (!res.ok) throw new Error(ev.error?.message ?? "Google-Fehler beim Ändern");
       await db.from("kalender").update({ google_updated: ev.updated }).eq("id", r.id);
+      r.google_updated = ev.updated;
       pushed++;
     }
   }
@@ -237,9 +240,16 @@ export async function sync(userId: string) {
   } while (pageToken);
 
   if (inserts.length) {
-    const { error: e } = await db.from("kalender").insert(inserts);
-    if (e) throw e;
-    pulled += inserts.length;
+    const { data: known } = await db.from("kalender").select("google_event_id")
+      .eq("user_id", userId)
+      .in("google_event_id", inserts.map((i) => i.google_event_id as string));
+    const have = new Set((known ?? []).map((k) => k.google_event_id));
+    const fresh = inserts.filter((i) => !have.has(i.google_event_id as string));
+    if (fresh.length) {
+      const { error: e } = await db.from("kalender").insert(fresh);
+      if (e) throw e;
+      pulled += fresh.length;
+    }
   }
 
   await db.from("google_verbindungen")

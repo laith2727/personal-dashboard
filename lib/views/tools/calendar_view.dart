@@ -46,6 +46,7 @@ class _CalendarViewState extends State<CalendarView> {
       }
     } catch (e) {
       _msg('Google-Sync fehlgeschlagen: $e');
+      await _load();
       try {
         _google = await SupabaseService.getGoogleStatus();
       } catch (_) {}
