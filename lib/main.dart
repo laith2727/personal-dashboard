@@ -5,6 +5,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'models/project.dart';
+import 'services/recovery.dart';
 import 'services/supabase_service.dart';
 import 'views/auth_view.dart';
 import 'views/legal/legal_views.dart';
@@ -49,6 +50,12 @@ Future<void> main() async {
     // Implizit: der Link funktioniert auch, wenn er in einem anderen Browser geöffnet wird.
     authOptions: const FlutterAuthClientOptions(authFlowType: AuthFlowType.implicit),
   );
+  final sitzung = Supabase.instance.client.auth.currentSession;
+  if (sitzung != null &&
+      istRecoverySitzung(sitzung.accessToken,
+          Supabase.instance.client.auth.currentUser?.recoverySentAt, DateTime.now())) {
+    passwortNeuErwartet = true;
+  }
   Supabase.instance.client.auth.onAuthStateChange.listen((d) {
     if (d.event == AuthChangeEvent.passwordRecovery) {
       passwortNeuErwartet = true;

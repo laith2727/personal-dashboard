@@ -1,10 +1,37 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personal_dashboard/models/content_plan.dart';
 import 'package:personal_dashboard/models/social.dart';
+import 'package:personal_dashboard/services/recovery.dart';
 import 'package:personal_dashboard/services/social_analytics.dart';
 import 'package:personal_dashboard/services/social_import.dart';
 
+String _jwt(Map<String, dynamic> payload) {
+  String b(Object o) => base64Url.encode(utf8.encode(jsonEncode(o))).replaceAll('=', '');
+  return '${b({'alg': 'none'})}.${b(payload)}.sig';
+}
+
+void recoveryTests() {
+  final jetzt = DateTime.utc(2026, 12, 1, 12);
+  final iat = jetzt.millisecondsSinceEpoch ~/ 1000 - 10;
+  test('Recovery-Sitzung wird erkannt', () {
+    final t = _jwt({'iat': iat, 'amr': [{'method': 'otp', 'timestamp': iat}]});
+    expect(istRecoverySitzung(t, '2026-12-01T11:59:00Z', jetzt), true);
+  });
+  test('Normale Anmeldung, alte Sitzung oder fehlender Reset sind keine Recovery', () {
+    final pw = _jwt({'iat': iat, 'amr': [{'method': 'password'}]});
+    final alt = _jwt({'iat': iat - 600, 'amr': [{'method': 'otp'}]});
+    final otp = _jwt({'iat': iat, 'amr': [{'method': 'otp'}]});
+    expect(istRecoverySitzung(pw, '2026-12-01T11:59:00Z', jetzt), false);
+    expect(istRecoverySitzung(alt, '2026-12-01T11:59:00Z', jetzt), false);
+    expect(istRecoverySitzung(otp, null, jetzt), false);
+    expect(istRecoverySitzung('kaputt', 'x', jetzt), false);
+  });
+}
+
 void main() {
+  recoveryTests();
   autoProblemTests();
   test('zahl erkennt Formate', () {
     expect(SocialImport.zahl('1.234'), 1234);
