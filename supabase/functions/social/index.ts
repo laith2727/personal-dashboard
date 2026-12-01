@@ -437,10 +437,14 @@ async function advance(item: any, maxWaitMs: number): Promise<{ status: string; 
     }
 
     const pub = await igPost(`/${V}/${igId}/media_publish`, token, { creation_id: container! });
+    // Der Link ist direkt nach dem Veröffentlichen manchmal noch nicht abrufbar: bis zu 3 Versuche
     let link: string | null = null;
-    try {
-      link = (await ig(`/${V}/${pub.id}`, token, { fields: "permalink" })).permalink ?? null;
-    } catch { /* Link ist optional */ }
+    for (let i = 0; i < 3 && !link; i++) {
+      if (i) await wait(2000);
+      try {
+        link = (await ig(`/${V}/${pub.id}`, token, { fields: "permalink" })).permalink ?? null;
+      } catch { /* Link ist optional */ }
+    }
     const pfad = item.medien_pfad as string;
     await db.from("content_plan").update({
       publish_status: "ok",
