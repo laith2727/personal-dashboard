@@ -149,7 +149,9 @@ class _MailViewState extends State<MailView> {
   String _sub(String s) {
     final absender = (_profil?.inhaber?.isNotEmpty ?? false)
         ? _profil!.inhaber!
-        : (_profil?.firmenname ?? '');
+        : ((_profil?.firmenname?.isNotEmpty ?? false)
+            ? _profil!.firmenname!
+            : '[Ihr Name – bitte unter Einstellungen eintragen]');
     return s
         .replaceAll(
             '{anrede}',

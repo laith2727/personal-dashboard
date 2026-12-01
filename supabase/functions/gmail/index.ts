@@ -125,7 +125,15 @@ async function gmail(path: string, access: string, init: RequestInit = {}) {
     },
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error?.message ?? `Gmail-Fehler ${res.status}`);
+  if (!res.ok) {
+    const msg = String(data.error?.message ?? "");
+    if (res.status === 400 && /precondition/i.test(msg)) {
+      throw new Error(
+        "Dieses Google-Konto hat kein Gmail-Postfach. Trennen Sie Google im Kalender und verbinden Sie ein Konto mit Gmail.",
+      );
+    }
+    throw new Error(msg || `Gmail-Fehler ${res.status}`);
+  }
   return data;
 }
 
