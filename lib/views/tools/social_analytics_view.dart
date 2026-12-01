@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../config/betrieb.dart';
 import '../../models/social.dart';
 import '../../services/edge_api.dart';
 import '../../services/social_analytics.dart';
@@ -20,7 +21,8 @@ String _n(num? v) {
   return NumberFormat.decimalPattern('de').format(v.round());
 }
 
-String _p(double? v) => v == null ? '–' : '${v.toStringAsFixed(1).replaceAll('.', ',')} %';
+String _p(double? v) =>
+    v == null ? '–' : '${v.toStringAsFixed(1).replaceAll('.', ',')} %';
 
 class SocialAnalyticsView extends StatefulWidget {
   const SocialAnalyticsView({super.key});
@@ -91,7 +93,8 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
     setState(() => _busy = true);
     try {
       final r = await EdgeApi.instagramSync();
-      _snack('Instagram aktualisiert: ${r['beitraege']} Beiträge, ${r['tage']} Tage.');
+      _snack(
+          'Instagram aktualisiert: ${r['beitraege']} Beiträge, ${r['tage']} Tage.');
       await _laden();
     } catch (e) {
       _snack('Synchronisierung fehlgeschlagen: $e');
@@ -110,7 +113,8 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
     if (bytes == null) return;
     setState(() => _busy = true);
     try {
-      final posts = SocialImport.parse(utf8.decode(bytes, allowMalformed: true), _importPlattform);
+      final posts = SocialImport.parse(
+          utf8.decode(bytes, allowMalformed: true), _importPlattform);
       await SupabaseService.saveSocialPosts(posts);
       _snack('${posts.length} Beiträge importiert.');
       await _laden();
@@ -123,13 +127,16 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
     }
   }
 
-  Future<void> _loeschen({String? plattform, String? quelle, required String was}) async {
+  Future<void> _loeschen(
+      {String? plattform, String? quelle, required String was}) async {
     if (!await confirmDelete(context, '$was löschen?',
-        hint: 'Die Beiträge werden dauerhaft entfernt. Ein späterer Import oder Abgleich stellt sie wieder her.')) {
+        hint:
+            'Die Beiträge werden dauerhaft entfernt. Ein späterer Import oder Abgleich stellt sie wieder her.')) {
       return;
     }
     try {
-      await SupabaseService.deleteSocialPosts(plattform: plattform, quelle: quelle);
+      await SupabaseService.deleteSocialPosts(
+          plattform: plattform, quelle: quelle);
       await _laden();
     } catch (e) {
       _snack('Löschen fehlgeschlagen: $e');
@@ -137,8 +144,8 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
   }
 
   Future<void> _manuell() async {
-    final neu = await Navigator.of(context)
-        .push<SocialPost>(MaterialPageRoute(builder: (_) => const _ManuellView()));
+    final neu = await Navigator.of(context).push<SocialPost>(
+        MaterialPageRoute(builder: (_) => const _ManuellView()));
     if (neu == null) return;
     try {
       await SupabaseService.saveSocialPosts([neu]);
@@ -156,7 +163,10 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
         appBar: AppBar(
           title: const Text('Social-Analyse'),
           actions: [
-            IconButton(tooltip: 'Aktualisieren', onPressed: _laden, icon: const Icon(Icons.refresh)),
+            IconButton(
+                tooltip: 'Aktualisieren',
+                onPressed: _laden,
+                icon: const Icon(Icons.refresh)),
           ],
           bottom: const TabBar(isScrollable: true, tabs: [
             Tab(text: 'Übersicht'),
@@ -195,28 +205,32 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
 
   Widget _filter() => Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-        child: Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          SegmentedButton<String>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: 'alle', label: Text('Alle')),
-              ButtonSegment(value: 'instagram', label: Text('Instagram')),
-              ButtonSegment(value: 'tiktok', label: Text('TikTok')),
-            ],
-            selected: {_plattform},
-            onSelectionChanged: (s) => setState(() => _plattform = s.first),
-          ),
-          DropdownButton<int>(
-            value: _tageFilter,
-            items: const [
-              DropdownMenuItem(value: 30, child: Text('30 Tage')),
-              DropdownMenuItem(value: 90, child: Text('90 Tage')),
-              DropdownMenuItem(value: 365, child: Text('12 Monate')),
-              DropdownMenuItem(value: 0, child: Text('Gesamt')),
-            ],
-            onChanged: (v) => setState(() => _tageFilter = v ?? 90),
-          ),
-        ]),
+        child: Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SegmentedButton<String>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: 'alle', label: Text('Alle')),
+                  ButtonSegment(value: 'instagram', label: Text('Instagram')),
+                  ButtonSegment(value: 'tiktok', label: Text('TikTok')),
+                ],
+                selected: {_plattform},
+                onSelectionChanged: (s) => setState(() => _plattform = s.first),
+              ),
+              DropdownButton<int>(
+                value: _tageFilter,
+                items: const [
+                  DropdownMenuItem(value: 30, child: Text('30 Tage')),
+                  DropdownMenuItem(value: 90, child: Text('90 Tage')),
+                  DropdownMenuItem(value: 365, child: Text('12 Monate')),
+                  DropdownMenuItem(value: 0, child: Text('Gesamt')),
+                ],
+                onChanged: (v) => setState(() => _tageFilter = v ?? 90),
+              ),
+            ]),
       );
 
   Widget _leer() => const Center(
@@ -235,11 +249,13 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
           padding: const EdgeInsets.all(12),
           child: SizedBox(
             width: 130,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(label, style: Theme.of(context).textTheme.labelMedium),
               const SizedBox(height: 4),
               Text(wert, style: Theme.of(context).textTheme.headlineSmall),
-              if (hinweis != null) Text(hinweis, style: Theme.of(context).textTheme.bodySmall),
+              if (hinweis != null)
+                Text(hinweis, style: Theme.of(context).textTheme.bodySmall),
             ]),
           ),
         ),
@@ -256,7 +272,9 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
     if (p.isEmpty && _tage.isEmpty) return _leer();
     final s = SocialAnalytics.summary(p);
     final scheme = Theme.of(context).colorScheme;
-    final ig = _tage.where((t) => t.plattform == 'instagram' && t.follower != null).toList();
+    final ig = _tage
+        .where((t) => t.plattform == 'instagram' && t.follower != null)
+        .toList();
     final wochen = SocialAnalytics.postsPerWeek(p, weeks: 12);
     final erMonat = SocialAnalytics.erPerMonth(p);
     final zuwachs = ig.fold<int>(0, (a, t) => a + (t.followerZuwachs ?? 0));
@@ -268,21 +286,27 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
         _kpi('Reichweite', _n(s.reach)),
         _kpi('Interaktionen', _n(s.interaktionen)),
         _kpi('Ø Engagement', _p(s.avgEr), hinweis: 'Median ${_p(s.medianEr)}'),
-        if (ig.isNotEmpty) _kpi('Follower', _n(ig.last.follower), hinweis: '${zuwachs >= 0 ? '+' : ''}$zuwachs in ${ig.length} Tagen'),
+        if (ig.isNotEmpty)
+          _kpi('Follower', _n(ig.last.follower),
+              hinweis:
+                  '${zuwachs >= 0 ? '+' : ''}$zuwachs in ${ig.length} Tagen'),
       ]),
       _titel('Empfehlungen'),
       Card(
         child: Padding(
           padding: const EdgeInsets.all(12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             for (final e in SocialAnalytics.empfehlungen(_posts))
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Icon(Icons.lightbulb_outline, size: 18),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(e)),
-                ]),
+                child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.lightbulb_outline, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(e)),
+                    ]),
               ),
           ]),
         ),
@@ -313,17 +337,22 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
                 sideTitles: SideTitles(
                   showTitles: true,
                   reservedSize: 44,
-                  getTitlesWidget: (v, _) => Text(_n(v), style: const TextStyle(fontSize: 10)),
+                  getTitlesWidget: (v, _) =>
+                      Text(_n(v), style: const TextStyle(fontSize: 10)),
                 ),
               ),
             ),
             lineBarsData: [
               LineChartBarData(
-                spots: [for (var i = 0; i < ig.length; i++) FlSpot(i.toDouble(), ig[i].follower!.toDouble())],
+                spots: [
+                  for (var i = 0; i < ig.length; i++)
+                    FlSpot(i.toDouble(), ig[i].follower!.toDouble())
+                ],
                 isCurved: true,
                 color: scheme.primary,
                 dotData: const FlDotData(show: false),
-                belowBarData: BarAreaData(show: true, color: scheme.primary.withOpacity(.12)),
+                belowBarData: BarAreaData(
+                    show: true, color: scheme.primary.withOpacity(.12)),
               ),
             ],
           )),
@@ -338,7 +367,9 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
           titlesData: FlTitlesData(
             topTitles: const AxisTitles(),
             rightTitles: const AxisTitles(),
-            leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 26, interval: 1)),
+            leftTitles: const AxisTitles(
+                sideTitles: SideTitles(
+                    showTitles: true, reservedSize: 26, interval: 1)),
             bottomTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
@@ -346,7 +377,8 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
                 getTitlesWidget: (v, _) {
                   final i = v.toInt();
                   if (i < 0 || i >= wochen.length) return const SizedBox();
-                  return Text(DateFormat('d.M.').format(wochen[i].key), style: const TextStyle(fontSize: 10));
+                  return Text(DateFormat('d.M.').format(wochen[i].key),
+                      style: const TextStyle(fontSize: 10));
                 },
               ),
             ),
@@ -354,7 +386,10 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
           barGroups: [
             for (var i = 0; i < wochen.length; i++)
               BarChartGroupData(x: i, barRods: [
-                BarChartRodData(toY: wochen[i].value.toDouble(), color: scheme.primary, width: 12),
+                BarChartRodData(
+                    toY: wochen[i].value.toDouble(),
+                    color: scheme.primary,
+                    width: 12),
               ]),
           ],
         )),
@@ -373,7 +408,8 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
                 sideTitles: SideTitles(
                   showTitles: true,
                   reservedSize: 40,
-                  getTitlesWidget: (v, _) => Text('${v.toStringAsFixed(0)} %', style: const TextStyle(fontSize: 10)),
+                  getTitlesWidget: (v, _) => Text('${v.toStringAsFixed(0)} %',
+                      style: const TextStyle(fontSize: 10)),
                 ),
               ),
               bottomTitles: AxisTitles(
@@ -383,14 +419,19 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
                   getTitlesWidget: (v, _) {
                     final i = v.toInt();
                     if (i < 0 || i >= erMonat.length) return const SizedBox();
-                    return Text(DateFormat('MMM yy', 'de_DE').format(erMonat[i].key), style: const TextStyle(fontSize: 10));
+                    return Text(
+                        DateFormat('MMM yy', 'de_DE').format(erMonat[i].key),
+                        style: const TextStyle(fontSize: 10));
                   },
                 ),
               ),
             ),
             lineBarsData: [
               LineChartBarData(
-                spots: [for (var i = 0; i < erMonat.length; i++) FlSpot(i.toDouble(), erMonat[i].value)],
+                spots: [
+                  for (var i = 0; i < erMonat.length; i++)
+                    FlSpot(i.toDouble(), erMonat[i].value)
+                ],
                 isCurved: true,
                 color: scheme.tertiary,
               ),
@@ -422,7 +463,10 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
         const Text('Sortiert nach: '),
         DropdownButton<String>(
           value: _sort,
-          items: [for (final e in sortOpts.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+          items: [
+            for (final e in sortOpts.entries)
+              DropdownMenuItem(value: e.key, child: Text(e.value))
+          ],
           onChanged: (v) => setState(() => _sort = v ?? 'er'),
         ),
       ]),
@@ -449,23 +493,28 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
             trailing: PopupMenuButton<String>(
               onSelected: (v) async {
                 if (v == 'open' && x.url != null) {
-                  await launchUrl(Uri.parse(x.url!), mode: LaunchMode.externalApplication);
+                  await launchUrl(Uri.parse(x.url!),
+                      mode: LaunchMode.externalApplication);
                 }
                 if (v == 'edit') {
                   final neu = await Navigator.of(context).push<SocialPost>(
-                      MaterialPageRoute(builder: (_) => _ManuellView(vorlage: x)));
+                      MaterialPageRoute(
+                          builder: (_) => _ManuellView(vorlage: x)));
                   if (neu != null && mounted) {
                     await SupabaseService.saveSocialPosts([neu]);
                     await _laden();
                   }
                 }
-                if (v == 'del' && mounted && await confirmDelete(context, 'Beitrag löschen?')) {
+                if (v == 'del' &&
+                    mounted &&
+                    await confirmDelete(context, 'Beitrag löschen?')) {
                   await SupabaseService.deleteSocialPost(x.id);
                   await _laden();
                 }
               },
               itemBuilder: (_) => [
-                if (x.url != null) const PopupMenuItem(value: 'open', child: Text('Öffnen')),
+                if (x.url != null)
+                  const PopupMenuItem(value: 'open', child: Text('Öffnen')),
                 const PopupMenuItem(value: 'edit', child: Text('Bearbeiten')),
                 const PopupMenuItem(value: 'del', child: Text('Löschen')),
               ],
@@ -481,11 +530,16 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
     final p = _posts.where((x) => x.hatKennzahlen).toList();
     if (p.length < 3) return _leer();
     final map = SocialAnalytics.heatmap(p);
-    final maxScore = map.values.expand((m) => m.values).fold<double>(0, (a, s) => s.score > a ? s.score : a);
+    final maxScore = map.values
+        .expand((m) => m.values)
+        .fold<double>(0, (a, s) => s.score > a ? s.score : a);
     final scheme = Theme.of(context).colorScheme;
-    final einheit = SocialAnalytics.heatmapNutztEr(p) ? 'Ø Engagement-Rate' : 'Ø Interaktionen';
+    final einheit = SocialAnalytics.heatmapNutztEr(p)
+        ? 'Ø Engagement-Rate'
+        : 'Ø Interaktionen';
     return ListView(padding: const EdgeInsets.all(12), children: [
-      Text('Wann funktionieren Ihre Beiträge am besten? Bewertung: $einheit je Zeitfenster.',
+      Text(
+          'Wann funktionieren Ihre Beiträge am besten? Bewertung: $einheit je Zeitfenster.',
           style: Theme.of(context).textTheme.bodyMedium),
       _titel('Beste Zeitfenster'),
       for (final s in SocialAnalytics.topSlots(p))
@@ -493,13 +547,17 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
           dense: true,
           leading: const Icon(Icons.schedule),
           title: Text(s.label),
-          subtitle: Text('${s.anzahl} Beiträge · Ø ${s.score.toStringAsFixed(1).replaceAll('.', ',')}'),
+          subtitle: Text(
+              '${s.anzahl} Beiträge · Ø ${s.score.toStringAsFixed(1).replaceAll('.', ',')}'),
         ),
       _titel('Heatmap (Wochentag × Uhrzeit)'),
       Row(children: [
         const SizedBox(width: 34),
         for (var b = 0; b < 8; b++)
-          Expanded(child: Center(child: Text('${b * 3}', style: const TextStyle(fontSize: 10)))),
+          Expanded(
+              child: Center(
+                  child:
+                      Text('${b * 3}', style: const TextStyle(fontSize: 10)))),
       ]),
       for (var d = 1; d <= 7; d++)
         Row(children: [
@@ -516,11 +574,13 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
                   decoration: BoxDecoration(
                     color: map[d]?[b] == null || maxScore == 0
                         ? scheme.surfaceContainerHighest.withOpacity(.4)
-                        : scheme.primary.withOpacity(.15 + .85 * (map[d]![b]!.score / maxScore)),
+                        : scheme.primary.withOpacity(
+                            .15 + .85 * (map[d]![b]!.score / maxScore)),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Center(
-                    child: Text(map[d]?[b] == null ? '' : '${map[d]![b]!.anzahl}',
+                    child: Text(
+                        map[d]?[b] == null ? '' : '${map[d]![b]!.anzahl}',
                         style: const TextStyle(fontSize: 10)),
                   ),
                 ),
@@ -528,7 +588,8 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
             ),
         ]),
       const SizedBox(height: 8),
-      Text('Zahl in der Zelle = Anzahl der Beiträge. Zellen mit nur einem Beitrag sind wenig aussagekräftig.',
+      Text(
+          'Zahl in der Zelle = Anzahl der Beiträge. Zellen mit nur einem Beitrag sind wenig aussagekräftig.',
           style: Theme.of(context).textTheme.bodySmall),
     ]);
   }
@@ -542,24 +603,34 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
     final hc = SocialAnalytics.byHashtagCount(p);
     final cl = SocialAnalytics.byCaptionLength(p);
     final nutzeEr = SocialAnalytics.heatmapNutztEr(p);
-    String f(double? v) => v == null ? '–' : (nutzeEr ? _p(v) : v.toStringAsFixed(0));
-    final maxEr = formate.fold<double>(0, (a, e) => (e.avgEr ?? 0) > a ? e.avgEr! : a);
+    String f(double? v) =>
+        v == null ? '–' : (nutzeEr ? _p(v) : v.toStringAsFixed(0));
+    final maxEr =
+        formate.fold<double>(0, (a, e) => (e.avgEr ?? 0) > a ? e.avgEr! : a);
     return ListView(padding: const EdgeInsets.all(12), children: [
       _titel('Formate im Vergleich'),
       for (final e in formate)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${SocialPost.typLabels[e.typ] ?? e.typ} · ${e.anzahl} Beiträge · '
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+                '${SocialPost.typLabels[e.typ] ?? e.typ} · ${e.anzahl} Beiträge · '
                 'Ø ER ${_p(e.avgEr)} · Ø Reichweite ${_n(e.avgReach)} · Ø Aufrufe ${_n(e.avgViews)}'),
             const SizedBox(height: 4),
-            LinearProgressIndicator(value: maxEr == 0 ? 0 : (e.avgEr ?? 0) / maxEr, minHeight: 8),
+            LinearProgressIndicator(
+                value: maxEr == 0 ? 0 : (e.avgEr ?? 0) / maxEr, minHeight: 8),
           ]),
         ),
       _titel('Anzahl Hashtags'),
-      for (final e in hc.entries) ListTile(dense: true, title: Text('${e.key} Hashtags'), trailing: Text(f(e.value))),
+      for (final e in hc.entries)
+        ListTile(
+            dense: true,
+            title: Text('${e.key} Hashtags'),
+            trailing: Text(f(e.value))),
       _titel('Textlänge'),
-      for (final e in cl.entries) ListTile(dense: true, title: Text(e.key), trailing: Text(f(e.value))),
+      for (final e in cl.entries)
+        ListTile(dense: true, title: Text(e.key), trailing: Text(f(e.value))),
       _titel('Stärkste Hashtags (mind. 2 Verwendungen)'),
       if (tags.isEmpty) const Text('Noch zu wenige wiederholte Hashtags.'),
       for (final t in tags)
@@ -575,7 +646,9 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
 
   // ---------- Publikum ----------
   Widget _publikumTab() {
-    final pub = _publikum.where((x) => _plattform == 'alle' || x.plattform == _plattform).toList();
+    final pub = _publikum
+        .where((x) => _plattform == 'alle' || x.plattform == _plattform)
+        .toList();
     if (pub.isEmpty) {
       return const Center(
         child: Padding(
@@ -588,57 +661,75 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
         ),
       );
     }
-    const arten = {'land': 'Länder', 'stadt': 'Städte', 'alter': 'Altersgruppen', 'geschlecht': 'Geschlecht'};
+    const arten = {
+      'land': 'Länder',
+      'stadt': 'Städte',
+      'alter': 'Altersgruppen',
+      'geschlecht': 'Geschlecht'
+    };
     return ListView(padding: const EdgeInsets.all(12), children: [
-      for (final a in arten.entries) ...() {
-        final l = pub.where((x) => x.art == a.key).toList()..sort((x, y) => y.wert.compareTo(x.wert));
-        if (l.isEmpty) return <Widget>[];
-        final summe = l.fold<double>(0, (s, x) => s + x.wert);
-        return <Widget>[
-          _titel(a.value),
-          for (final x in l.take(10))
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${x.schluessel} · ${_p(summe == 0 ? null : x.wert / summe * 100)}'),
-                LinearProgressIndicator(value: summe == 0 ? 0 : x.wert / summe, minHeight: 6),
-              ]),
-            ),
-        ];
-      }(),
+      for (final a in arten.entries)
+        ...() {
+          final l = pub.where((x) => x.art == a.key).toList()
+            ..sort((x, y) => y.wert.compareTo(x.wert));
+          if (l.isEmpty) return <Widget>[];
+          final summe = l.fold<double>(0, (s, x) => s + x.wert);
+          return <Widget>[
+            _titel(a.value),
+            for (final x in l.take(10))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                          '${x.schluessel} · ${_p(summe == 0 ? null : x.wert / summe * 100)}'),
+                      LinearProgressIndicator(
+                          value: summe == 0 ? 0 : x.wert / summe, minHeight: 6),
+                    ]),
+              ),
+          ];
+        }(),
     ]);
   }
 
   // ---------- Daten ----------
   Widget _daten() {
     final anz = {
-      for (final k in SocialPost.plattformLabels.keys) k: _alle.where((x) => x.plattform == k).length,
+      for (final k in SocialPost.plattformLabels.keys)
+        k: _alle.where((x) => x.plattform == k).length,
     };
     return ListView(padding: const EdgeInsets.all(12), children: [
-      _titel('Instagram'),
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Ruft Ihre Beiträge, Kennzahlen, den 30-Tage-Verlauf und die Zielgruppe ab. '
-                'Voraussetzung: Instagram ist im Bereich „Instagram“ verbunden (Business- oder Creator-Konto).'),
-            const SizedBox(height: 8),
-            FilledButton.icon(
-              onPressed: _busy ? null : _sync,
-              icon: const Icon(Icons.sync),
-              label: Text(_busy ? 'Bitte warten …' : 'Jetzt synchronisieren'),
-            ),
-            const SizedBox(height: 4),
-            Text('${anz['instagram']} Instagram-Beiträge gespeichert'),
-          ]),
+      if (!Betrieb.lokal) ...[
+        _titel('Instagram'),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text(
+                  'Ruft Ihre Beiträge, Kennzahlen, den 30-Tage-Verlauf und die Zielgruppe ab. '
+                  'Voraussetzung: Instagram ist im Bereich „Instagram“ verbunden (Business- oder Creator-Konto).'),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: _busy ? null : _sync,
+                icon: const Icon(Icons.sync),
+                label: Text(_busy ? 'Bitte warten …' : 'Jetzt synchronisieren'),
+              ),
+              const SizedBox(height: 4),
+              Text('${anz['instagram']} Instagram-Beiträge gespeichert'),
+            ]),
+          ),
         ),
-      ),
+      ],
       _titel('TikTok und weitere: Datei importieren'),
       Card(
         child: Padding(
           padding: const EdgeInsets.all(12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('TikTok bietet keine freie Schnittstelle. Laden Sie in TikTok Studio unter '
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text(
+                'TikTok bietet keine freie Schnittstelle. Laden Sie in TikTok Studio unter '
                 '„Analysen“ den Export als CSV herunter und wählen Sie ihn hier aus. '
                 'Erkannt werden deutsche und englische Spaltennamen (Datum, Titel, Aufrufe, Likes, Kommentare, Shares, Speicherungen). '
                 'Auch CSV-Exporte anderer Plattformen sowie JSON-Dateien funktionieren.'),
@@ -650,7 +741,8 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
                   for (final e in SocialPost.plattformLabels.entries)
                     DropdownMenuItem(value: e.key, child: Text(e.value)),
                 ],
-                onChanged: (v) => setState(() => _importPlattform = v ?? 'tiktok'),
+                onChanged: (v) =>
+                    setState(() => _importPlattform = v ?? 'tiktok'),
               ),
               const SizedBox(width: 12),
               FilledButton.icon(
@@ -667,13 +759,16 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
       _titel('Daten verwalten'),
       Wrap(spacing: 8, runSpacing: 8, children: [
         OutlinedButton(
-            onPressed: () => _loeschen(quelle: 'import', was: 'Importierte Beiträge'),
+            onPressed: () =>
+                _loeschen(quelle: 'import', was: 'Importierte Beiträge'),
             child: const Text('Importierte Beiträge löschen')),
         OutlinedButton(
-            onPressed: () => _loeschen(plattform: 'instagram', was: 'Instagram-Beiträge'),
+            onPressed: () =>
+                _loeschen(plattform: 'instagram', was: 'Instagram-Beiträge'),
             child: const Text('Instagram-Beiträge löschen')),
         OutlinedButton(
-            onPressed: () => _loeschen(plattform: 'tiktok', was: 'TikTok-Beiträge'),
+            onPressed: () =>
+                _loeschen(plattform: 'tiktok', was: 'TikTok-Beiträge'),
             child: const Text('TikTok-Beiträge löschen')),
       ]),
     ]);
@@ -693,7 +788,8 @@ class _ManuellViewState extends State<_ManuellView> {
   late String _plattform = widget.vorlage?.plattform ?? 'instagram';
   late String _typ = widget.vorlage?.typ ?? 'reel';
   late DateTime _datum = widget.vorlage?.veroeffentlichtAm ?? DateTime.now();
-  late final _caption = TextEditingController(text: widget.vorlage?.caption ?? '');
+  late final _caption =
+      TextEditingController(text: widget.vorlage?.caption ?? '');
   late final _url = TextEditingController(text: widget.vorlage?.url ?? '');
   final Map<String, TextEditingController> _z = {};
 
@@ -709,7 +805,8 @@ class _ManuellViewState extends State<_ManuellView> {
       'shares': v?.shares,
       'saves': v?.saves,
     };
-    init.forEach((k, val) => _z[k] = TextEditingController(text: val?.toString() ?? ''));
+    init.forEach(
+        (k, val) => _z[k] = TextEditingController(text: val?.toString() ?? ''));
   }
 
   @override
@@ -726,10 +823,15 @@ class _ManuellViewState extends State<_ManuellView> {
 
   Future<void> _datumWaehlen() async {
     final d = await showDatePicker(
-        context: context, initialDate: _datum, firstDate: DateTime(2015), lastDate: DateTime.now().add(const Duration(days: 1)));
+        context: context,
+        initialDate: _datum,
+        firstDate: DateTime(2015),
+        lastDate: DateTime.now().add(const Duration(days: 1)));
     if (d == null || !mounted) return;
-    final t = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_datum));
-    setState(() => _datum = DateTime(d.year, d.month, d.day, t?.hour ?? _datum.hour, t?.minute ?? _datum.minute));
+    final t = await showTimePicker(
+        context: context, initialTime: TimeOfDay.fromDateTime(_datum));
+    setState(() => _datum = DateTime(d.year, d.month, d.day,
+        t?.hour ?? _datum.hour, t?.minute ?? _datum.minute));
   }
 
   void _speichern() {
@@ -773,21 +875,32 @@ class _ManuellViewState extends State<_ManuellView> {
     };
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.vorlage == null ? 'Beitrag anlegen' : 'Beitrag bearbeiten'),
-        actions: [TextButton(onPressed: _speichern, child: const Text('Speichern'))],
+        title: Text(
+            widget.vorlage == null ? 'Beitrag anlegen' : 'Beitrag bearbeiten'),
+        actions: [
+          TextButton(onPressed: _speichern, child: const Text('Speichern'))
+        ],
       ),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         DropdownButtonFormField<String>(
           initialValue: _plattform,
-          decoration: const InputDecoration(labelText: 'Plattform', border: OutlineInputBorder()),
-          items: [for (final e in SocialPost.plattformLabels.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+          decoration: const InputDecoration(
+              labelText: 'Plattform', border: OutlineInputBorder()),
+          items: [
+            for (final e in SocialPost.plattformLabels.entries)
+              DropdownMenuItem(value: e.key, child: Text(e.value))
+          ],
           onChanged: (v) => setState(() => _plattform = v ?? _plattform),
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           initialValue: _typ,
-          decoration: const InputDecoration(labelText: 'Format', border: OutlineInputBorder()),
-          items: [for (final e in SocialPost.typLabels.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+          decoration: const InputDecoration(
+              labelText: 'Format', border: OutlineInputBorder()),
+          items: [
+            for (final e in SocialPost.typLabels.entries)
+              DropdownMenuItem(value: e.key, child: Text(e.value))
+          ],
           onChanged: (v) => setState(() => _typ = v ?? _typ),
         ),
         const SizedBox(height: 12),
@@ -802,10 +915,15 @@ class _ManuellViewState extends State<_ManuellView> {
           controller: _caption,
           minLines: 2,
           maxLines: 6,
-          decoration: const InputDecoration(labelText: 'Text / Titel (Hashtags werden erkannt)', border: OutlineInputBorder()),
+          decoration: const InputDecoration(
+              labelText: 'Text / Titel (Hashtags werden erkannt)',
+              border: OutlineInputBorder()),
         ),
         const SizedBox(height: 12),
-        TextField(controller: _url, decoration: const InputDecoration(labelText: 'Link', border: OutlineInputBorder())),
+        TextField(
+            controller: _url,
+            decoration: const InputDecoration(
+                labelText: 'Link', border: OutlineInputBorder())),
         const SizedBox(height: 12),
         for (final e in labels.entries)
           Padding(
@@ -813,7 +931,8 @@ class _ManuellViewState extends State<_ManuellView> {
             child: TextField(
               controller: _z[e.key],
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: e.value, border: const OutlineInputBorder()),
+              decoration: InputDecoration(
+                  labelText: e.value, border: const OutlineInputBorder()),
             ),
           ),
       ]),

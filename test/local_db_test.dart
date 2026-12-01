@@ -1,0 +1,78 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:personal_dashboard/models/customer.dart';
+import 'package:personal_dashboard/services/local_db.dart';
+
+class _Mem implements LocalPersistence {
+  String? data;
+  @override
+  Future<String?> load() async => data;
+  @override
+  Future<void> save(String json) async => data = json;
+}
+
+void main() {
+  test('insert, select, update, delete wie bei Supabase', () async {
+    final db = LocalDb(_Mem());
+    final neu = await db.from('kunden').insert({'name': 'B', 'user_id': 'u'}).select().single();
+    await db.from('kunden').insert({'name': 'A', 'user_id': 'u'});
+    expect(neu['id'], isNotEmpty);
+    expect(neu['created_at'], isNotNull);
+
+    final liste = await db.from('kunden').select().order('name');
+    expect((liste as List).map((e) => e['name']), ['A', 'B']);
+
+    await db.from('kunden').update({'name': 'C'}).eq('id', neu['id']);
+    final c = await db.from('kunden').select().eq('id', neu['id']).maybeSingle();
+    expect(c['name'], 'C');
+    expect(c['updated_at'], isNotNull);
+
+    await db.from('kunden').delete().eq('id', neu['id']);
+    expect(await db.from('kunden').select().eq('id', neu['id']).maybeSingle(), null);
+    expect((await db.from('kunden').select() as List).length, 1);
+  });
+
+  test('upsert über Schlüsselspalten, like, range, single-Fehler', () async {
+    final db = LocalDb(_Mem());
+    await db.from('p').upsert([
+      {'user_id': 'u', 'k': '1', 'v': 1},
+      {'user_id': 'u', 'k': '2', 'v': 2},
+    ], onConflict: 'user_id,k');
+    await db.from('p').upsert({'user_id': 'u', 'k': '1', 'v': 9}, onConflict: 'user_id,k');
+    final alle = await db.from('p').select().order('k') as List;
+    expect(alle.length, 2);
+    expect(alle.first['v'], 9);
+
+    await db.from('d').insert({'nummer': 'R-2026-001'});
+    await db.from('d').insert({'nummer': 'A-2026-001'});
+    expect((await db.from('d').select().like('nummer', 'R-2026-%') as List).length, 1);
+
+    for (var i = 0; i < 5; i++) {
+      await db.from('r').insert({'n': i});
+    }
+    final seite = await db.from('r').select().order('n', ascending: false).range(1, 2) as List;
+    expect(seite.map((e) => e['n']), [3, 2]);
+
+    expect(() async => await db.from('r').select().eq('n', 99).single(), throwsException);
+  });
+
+  test('Stand wird gespeichert und wieder geladen; Rückgaben sind Kopien', () async {
+    final mem = _Mem();
+    final db = LocalDb(mem);
+    final row = await db.from('kunden').insert({'name': 'X'}).select().single();
+    row['name'] = 'verändert';
+    final wieder = LocalDb(mem);
+    final liste = await wieder.from('kunden').select() as List;
+    expect(liste.single['name'], 'X');
+    await wieder.deleteAll();
+    expect(await LocalDb(mem).from('kunden').select(), isEmpty);
+  });
+
+  test('Modelle laufen durch den lokalen Speicher', () async {
+    final db = LocalDb(_Mem());
+    final c = Customer(name: 'Muster GmbH', email: 'a@b.de');
+    await db.from('kunden').insert({...c.toJson(), 'user_id': 'lokal'});
+    final rows = await db.from('kunden').select() as List;
+    final back = Customer.fromJson(Map<String, dynamic>.from(rows.single));
+    expect(back.name, 'Muster GmbH');
+  });
+}

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../config/betrieb.dart';
 import '../../models/customer.dart';
 import '../../models/dokument.dart';
 import '../../models/profil.dart';
@@ -223,8 +224,8 @@ class _MailViewState extends State<MailView> {
     );
     final ok = await launchUrl(uri);
     if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Mail-App konnte nicht geöffnet werden')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Mail-App konnte nicht geöffnet werden')));
     }
   }
 
@@ -261,7 +262,8 @@ class _MailViewState extends State<MailView> {
                       isExpanded: true,
                       decoration: const InputDecoration(labelText: 'Kunde'),
                       items: [
-                        const DropdownMenuItem(value: null, child: Text('– ohne –')),
+                        const DropdownMenuItem(
+                            value: null, child: Text('– ohne –')),
                         ..._customers.map((c) => DropdownMenuItem(
                             value: c,
                             child: Text(c.email?.isNotEmpty == true
@@ -279,9 +281,10 @@ class _MailViewState extends State<MailView> {
                       isExpanded: true,
                       decoration: const InputDecoration(labelText: 'Projekt'),
                       items: [
-                        const DropdownMenuItem(value: null, child: Text('– ohne –')),
-                        ..._projects.map(
-                            (p) => DropdownMenuItem(value: p, child: Text(p.titel))),
+                        const DropdownMenuItem(
+                            value: null, child: Text('– ohne –')),
+                        ..._projects.map((p) =>
+                            DropdownMenuItem(value: p, child: Text(p.titel))),
                       ],
                       onChanged: (v) {
                         _projekt = v;
@@ -306,9 +309,11 @@ class _MailViewState extends State<MailView> {
                       initialValue: _anhang,
                       isExpanded: true,
                       decoration: const InputDecoration(
-                          labelText: 'PDF anhängen (nur beim Senden über Gmail)'),
+                          labelText:
+                              'PDF anhängen (nur beim Senden über Gmail)'),
                       items: [
-                        const DropdownMenuItem(value: null, child: Text('– kein Anhang –')),
+                        const DropdownMenuItem(
+                            value: null, child: Text('– kein Anhang –')),
                         ..._dokumente.map((d) => DropdownMenuItem<Object?>(
                             value: d,
                             child: Text(
@@ -319,14 +324,17 @@ class _MailViewState extends State<MailView> {
                       onChanged: (v) => setState(() => _anhang = v),
                     ),
                     const SizedBox(height: 12),
-                    if (_gmail?['connected'] == true)
+                    if (Betrieb.lokal)
+                      const SizedBox.shrink()
+                    else if (_gmail?['connected'] == true)
                       Text('Gmail verbunden: ${_gmail?['email'] ?? ''}',
                           style: Theme.of(context).textTheme.bodySmall)
                     else
                       Row(children: [
                         Expanded(
                           child: Text(
-                              _gmail?['message']?.toString() ?? 'Gmail ist nicht verbunden.',
+                              _gmail?['message']?.toString() ??
+                                  'Gmail ist nicht verbunden.',
                               style: Theme.of(context).textTheme.bodySmall),
                         ),
                         TextButton(
@@ -345,18 +353,20 @@ class _MailViewState extends State<MailView> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        FilledButton.icon(
-                          icon: _sending
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(strokeWidth: 2))
-                              : const Icon(Icons.send),
-                          label: const Text('Über Gmail senden'),
-                          onPressed: _sending || _gmail?['connected'] != true
-                              ? null
-                              : _sendGmail,
-                        ),
+                        if (!Betrieb.lokal)
+                          FilledButton.icon(
+                            icon: _sending
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2))
+                                : const Icon(Icons.send),
+                            label: const Text('Über Gmail senden'),
+                            onPressed: _sending || _gmail?['connected'] != true
+                                ? null
+                                : _sendGmail,
+                          ),
                         OutlinedButton.icon(
                           icon: const Icon(Icons.mail_outline),
                           label: const Text('In Mail-App öffnen'),

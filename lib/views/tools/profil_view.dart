@@ -4,13 +4,16 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../config/betrieb.dart';
 import '../../models/profil.dart';
 import '../../services/edge_api.dart';
+import '../../services/local_db.dart';
 import '../../services/file_export.dart';
 import '../../services/supabase_service.dart';
 import '../neues_passwort_view.dart';
 
-const _functionsBase = '${String.fromEnvironment('SUPABASE_URL')}/functions/v1/api';
+const _functionsBase =
+    '${String.fromEnvironment('SUPABASE_URL')}/functions/v1/api';
 
 class ProfilView extends StatefulWidget {
   const ProfilView({super.key});
@@ -65,7 +68,7 @@ class _ProfilViewState extends State<ProfilView> {
   Future<void> _load() async {
     try {
       final p = await SupabaseService.getProfil();
-      final t = await SupabaseService.getFeedToken();
+      final t = Betrieb.lokal ? '' : await SupabaseService.getFeedToken();
       if (!mounted) return;
       setState(() {
         _p = p;
@@ -90,7 +93,8 @@ class _ProfilViewState extends State<ProfilView> {
     }
   }
 
-  String? _v(String k) => _c[k]!.text.trim().isEmpty ? null : _c[k]!.text.trim();
+  String? _v(String k) =>
+      _c[k]!.text.trim().isEmpty ? null : _c[k]!.text.trim();
 
   Future<void> _save() async {
     final p = _p;
@@ -123,9 +127,11 @@ class _ProfilViewState extends State<ProfilView> {
 
   Future<void> _exportData() async {
     try {
-      final data = await EdgeApi.accountExport();
-      await FileExport.text('personal-dashboard-export.json',
-          const JsonEncoder.withIndent('  ').convert(data));
+      final text = Betrieb.lokal
+          ? await LocalDb.instance.exportJson()
+          : const JsonEncoder.withIndent('  ')
+              .convert(await EdgeApi.accountExport());
+      await FileExport.text('personal-dashboard-export.json', text);
       _msg('Export erstellt');
     } catch (e) {
       _msg('Export fehlgeschlagen: $e');
@@ -161,7 +167,9 @@ class _ProfilViewState extends State<ProfilView> {
                 onPressed: () => Navigator.pop(ctx, false),
                 child: const Text('Abbrechen')),
             FilledButton(
-              onPressed: ctrl.text.trim() == 'LÖSCHEN' ? () => Navigator.pop(ctx, true) : null,
+              onPressed: ctrl.text.trim() == 'LÖSCHEN'
+                  ? () => Navigator.pop(ctx, true)
+                  : null,
               child: const Text('Endgültig löschen'),
             ),
           ],
@@ -171,9 +179,14 @@ class _ProfilViewState extends State<ProfilView> {
     ctrl.dispose();
     if (ok != true) return;
     try {
-      await EdgeApi.accountDelete();
+      if (Betrieb.lokal) {
+        await LocalDb.instance.deleteAll();
+      } else {
+        await EdgeApi.accountDelete();
+      }
       await SupabaseService.signOut();
-      if (mounted) Navigator.pushNamedAndRemoveUntil(context, '/', (_) => false);
+      if (mounted)
+        Navigator.pushNamedAndRemoveUntil(context, '/', (_) => false);
     } catch (e) {
       _msg('Löschen fehlgeschlagen: $e');
     }
@@ -209,60 +222,65 @@ class _ProfilViewState extends State<ProfilView> {
                       child: ListTile(
                         leading: const Icon(Icons.favorite_outline),
                         title: const Text('Kostenlos und Open Source'),
-                        subtitle: Text(SupabaseService.currentUser?.email ?? ''),
+                        subtitle:
+                            Text(SupabaseService.currentUser?.email ?? ''),
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    Text('Kalender-Abo (Google, Apple, Outlook)',
-                        style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: 8),
-                    const Text(
-                        'Abonnieren Sie diesen Link in Ihrem Kalender. Termine, Aufgaben und '
-                        'Projekt-Deadlines erscheinen dort automatisch und aktualisieren sich '
-                        'stündlich. Der Link ist geheim: Wer ihn kennt, sieht Ihre Termine.'),
-                    const SizedBox(height: 8),
-                    SelectableText(_feedUrl,
-                        style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        FilledButton.tonalIcon(
-                          icon: const Icon(Icons.copy),
-                          label: const Text('Link kopieren'),
-                          onPressed: () async {
-                            await Clipboard.setData(ClipboardData(text: _feedUrl));
-                            _msg('Link kopiert');
-                          },
-                        ),
-                        FilledButton.tonalIcon(
-                          icon: const Icon(Icons.apple),
-                          label: const Text('In Apple Kalender'),
-                          onPressed: () => launchUrl(
-                              Uri.parse(_feedUrl.replaceFirst('https://', 'webcal://'))),
-                        ),
-                        FilledButton.tonalIcon(
-                          icon: const Icon(Icons.calendar_month),
-                          label: const Text('In Google Kalender'),
-                          onPressed: () => launchUrl(
-                            Uri.parse(
-                                'https://calendar.google.com/calendar/r?cid=${Uri.encodeComponent(_feedUrl.replaceFirst('https://', 'webcal://'))}'),
-                            mode: LaunchMode.externalApplication,
+                    if (!Betrieb.lokal) ...[
+                      const SizedBox(height: 16),
+                      Text('Kalender-Abo (Google, Apple, Outlook)',
+                          style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 8),
+                      const Text(
+                          'Abonnieren Sie diesen Link in Ihrem Kalender. Termine, Aufgaben und '
+                          'Projekt-Deadlines erscheinen dort automatisch und aktualisieren sich '
+                          'stündlich. Der Link ist geheim: Wer ihn kennt, sieht Ihre Termine.'),
+                      const SizedBox(height: 8),
+                      SelectableText(_feedUrl,
+                          style: const TextStyle(
+                              fontFamily: 'monospace', fontSize: 12)),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          FilledButton.tonalIcon(
+                            icon: const Icon(Icons.copy),
+                            label: const Text('Link kopieren'),
+                            onPressed: () async {
+                              await Clipboard.setData(
+                                  ClipboardData(text: _feedUrl));
+                              _msg('Link kopiert');
+                            },
                           ),
-                        ),
-                        TextButton.icon(
-                          icon: const Icon(Icons.refresh),
-                          label: const Text('Neuen Link erzeugen'),
-                          onPressed: () async {
-                            final t =
-                                await SupabaseService.getFeedToken(renew: true);
-                            setState(() => _feedToken = t);
-                            _msg('Neuer Link erzeugt, alter ungültig');
-                          },
-                        ),
-                      ],
-                    ),
+                          FilledButton.tonalIcon(
+                            icon: const Icon(Icons.apple),
+                            label: const Text('In Apple Kalender'),
+                            onPressed: () => launchUrl(Uri.parse(_feedUrl
+                                .replaceFirst('https://', 'webcal://'))),
+                          ),
+                          FilledButton.tonalIcon(
+                            icon: const Icon(Icons.calendar_month),
+                            label: const Text('In Google Kalender'),
+                            onPressed: () => launchUrl(
+                              Uri.parse(
+                                  'https://calendar.google.com/calendar/r?cid=${Uri.encodeComponent(_feedUrl.replaceFirst('https://', 'webcal://'))}'),
+                              mode: LaunchMode.externalApplication,
+                            ),
+                          ),
+                          TextButton.icon(
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('Neuen Link erzeugen'),
+                            onPressed: () async {
+                              final t = await SupabaseService.getFeedToken(
+                                  renew: true);
+                              setState(() => _feedToken = t);
+                              _msg('Neuer Link erzeugt, alter ungültig');
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
                     const Divider(height: 40),
                     Text('Firmendaten (für Angebote & Rechnungen)',
                         style: Theme.of(context).textTheme.titleMedium),
@@ -291,7 +309,8 @@ class _ProfilViewState extends State<ProfilView> {
                       child: const Text('Speichern'),
                     ),
                     const Divider(height: 48),
-                    Text('Konto & Daten', style: Theme.of(context).textTheme.titleMedium),
+                    Text('Konto & Daten',
+                        style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 8),
                     const Text(
                         'Sie können alle Ihre Daten als Datei herunterladen oder Ihr Konto samt '
@@ -306,7 +325,9 @@ class _ProfilViewState extends State<ProfilView> {
                           label: const Text('Passwort ändern'),
                           onPressed: () => Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (_) => NeuesPasswortView(onFertig: () {})),
+                            MaterialPageRoute(
+                                builder: (_) =>
+                                    NeuesPasswortView(onFertig: () {})),
                           ),
                         ),
                         OutlinedButton.icon(
@@ -316,9 +337,12 @@ class _ProfilViewState extends State<ProfilView> {
                         ),
                         OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
-                              foregroundColor: Theme.of(context).colorScheme.error),
+                              foregroundColor:
+                                  Theme.of(context).colorScheme.error),
                           icon: const Icon(Icons.delete_forever_outlined),
-                          label: const Text('Konto löschen'),
+                          label: Text(Betrieb.lokal
+                              ? 'Alle Daten löschen'
+                              : 'Konto löschen'),
                           onPressed: _deleteAccount,
                         ),
                       ],

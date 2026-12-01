@@ -1,0 +1,61 @@
+name: Release (Desktop)
+
+# Baut die lokale Version (ohne Server) für macOS und Windows.
+# Start: Tag "v1.0.0" pushen, oder von Hand unter Actions (dann nur als Artefakt, ohne Release).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter config --enable-macos-desktop
+      - run: flutter pub get
+      - run: flutter test
+      # Ohne SUPABASE_URL läuft die App im lokalen Modus
+      - run: flutter build macos --release
+      - name: Verpacken
+        run: |
+          cd build/macos/Build/Products/Release
+          ditto -c -k --sequesterRsrc --keepParent personal_dashboard.app "$GITHUB_WORKSPACE/Personal-Dashboard-macOS.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Personal-Dashboard-macOS
+          path: Personal-Dashboard-macOS.zip
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: Personal-Dashboard-macOS.zip
+          generate_release_notes: true
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter config --enable-windows-desktop
+      - run: flutter pub get
+      - run: flutter build windows --release
+      - name: Verpacken
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath Personal-Dashboard-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Personal-Dashboard-Windows
+          path: Personal-Dashboard-Windows.zip
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: Personal-Dashboard-Windows.zip
+          generate_release_notes: true

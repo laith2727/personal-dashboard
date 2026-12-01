@@ -1,0 +1,247 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'local_persistence_stub.dart'
+    if (dart.library.io) 'local_persistence_io.dart' as persist;
+
+/// Speichert den Gesamtstand (Tabellen mit Zeilen) als JSON.
+abstract class LocalPersistence {
+  Future<String?> load();
+  Future<void> save(String json);
+}
+
+/// Kleiner lokaler Ersatz für die Supabase-Abfragen, die die App nutzt
+/// (select, insert, update, delete, upsert mit eq, like, order, range, single, maybeSingle).
+/// Zeilen liegen als JSON-Objekte je Tabelle; für eine Person mit einigen tausend Einträgen reicht das.
+/// shortcut: gesamter Stand im Speicher und als eine Datei, bei sehr großen Datenmengen auf SQLite umstellen.
+class LocalDb {
+  LocalDb(this._persistence);
+
+  static LocalDb? _instance;
+  static LocalDb get instance => _instance ??= LocalDb(persist.createPersistence());
+
+  final LocalPersistence _persistence;
+  Map<String, List<Map<String, dynamic>>> _tables = {};
+  bool _loaded = false;
+  Future<void> _writeQueue = Future.value();
+
+  Future<void> ensureLoaded() async {
+    if (_loaded) return;
+    final raw = await _persistence.load();
+    if (raw != null && raw.trim().isNotEmpty) {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      _tables = {
+        for (final e in decoded.entries)
+          e.key: [for (final r in e.value as List) Map<String, dynamic>.from(r as Map)]
+      };
+    }
+    _loaded = true;
+  }
+
+  Future<void> _flush() {
+    final json = jsonEncode(_tables);
+    _writeQueue = _writeQueue.then((_) => _persistence.save(json));
+    return _writeQueue;
+  }
+
+  /// Gesamten Stand als Text, zum Sichern.
+  Future<String> exportJson() async {
+    await ensureLoaded();
+    return const JsonEncoder.withIndent('  ').convert({
+      'exportiert_am': DateTime.now().toIso8601String(),
+      ..._tables,
+    });
+  }
+
+  Future<void> deleteAll() async {
+    _tables = {};
+    _loaded = true;
+    await _flush();
+  }
+
+  LocalTable from(String table) => LocalTable(this, table);
+
+  static String newId() {
+    final r = Random.secure();
+    final b = List<int>.generate(16, (_) => r.nextInt(256));
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    String h(int i) => b[i].toRadixString(16).padLeft(2, '0');
+    return '${h(0)}${h(1)}${h(2)}${h(3)}-${h(4)}${h(5)}-${h(6)}${h(7)}-${h(8)}${h(9)}-${h(10)}${h(11)}${h(12)}${h(13)}${h(14)}${h(15)}';
+  }
+}
+
+class LocalTable {
+  LocalTable(this._db, this._name);
+  final LocalDb _db;
+  final String _name;
+
+  LocalQuery select([String columns = '*']) => LocalQuery(_db, _name, 'select')..returnRows = true;
+  LocalQuery insert(Object data) => LocalQuery(_db, _name, 'insert')..data = data;
+  LocalQuery update(Map<String, dynamic> data) => LocalQuery(_db, _name, 'update')..data = data;
+  LocalQuery delete() => LocalQuery(_db, _name, 'delete');
+  LocalQuery upsert(Object data, {String? onConflict}) =>
+      LocalQuery(_db, _name, 'upsert')
+        ..data = data
+        ..conflict = onConflict?.split(',').map((e) => e.trim()).toList();
+}
+
+/// Verhält sich wie ein Future, damit `await _db.from(…).select().eq(…)` unverändert funktioniert.
+class LocalQuery implements Future<dynamic> {
+  LocalQuery(this._db, this._table, this._op);
+
+  final LocalDb _db;
+  final String _table;
+  final String _op;
+  Object? data;
+  List<String>? conflict;
+  bool returnRows = false;
+  bool _single = false;
+  bool _maybe = false;
+  final _filters = <bool Function(Map<String, dynamic>)>[];
+  String? _orderBy;
+  bool _asc = true;
+  int? _from;
+  int? _to;
+  Future<dynamic>? _result;
+
+  LocalQuery eq(String col, Object? value) {
+    _filters.add((r) => r[col] == value);
+    return this;
+  }
+
+  LocalQuery like(String col, String pattern) {
+    final re = RegExp('^${RegExp.escape(pattern).replaceAll('%', '.*').replaceAll('_', '.')}\$', dotAll: true);
+    _filters.add((r) => r[col] is String && re.hasMatch(r[col] as String));
+    return this;
+  }
+
+  LocalQuery order(String col, {bool ascending = true}) {
+    _orderBy = col;
+    _asc = ascending;
+    return this;
+  }
+
+  LocalQuery range(int from, int to) {
+    _from = from;
+    _to = to;
+    return this;
+  }
+
+  LocalQuery select([String columns = '*']) {
+    returnRows = true;
+    return this;
+  }
+
+  LocalQuery single() {
+    _single = true;
+    returnRows = true;
+    return this;
+  }
+
+  LocalQuery maybeSingle() {
+    _maybe = true;
+    returnRows = true;
+    return this;
+  }
+
+  static int _cmp(dynamic a, dynamic b) {
+    if (a == null && b == null) return 0;
+    if (a == null) return 1; // NULL zuletzt, wie in Postgres
+    if (b == null) return -1;
+    if (a is num && b is num) return a.compareTo(b);
+    return a.toString().compareTo(b.toString());
+  }
+
+  List<Map<String, dynamic>> _matching(List<Map<String, dynamic>> rows) =>
+      rows.where((r) => _filters.every((f) => f(r))).toList();
+
+  Future<dynamic> _run() async {
+    await _db.ensureLoaded();
+    final rows = _db._tables.putIfAbsent(_table, () => []);
+    final now = DateTime.now().toUtc().toIso8601String();
+    var out = <Map<String, dynamic>>[];
+
+    Map<String, dynamic> neu(Map<String, dynamic> d) => {
+          'id': LocalDb.newId(),
+          'created_at': now,
+          ...jsonDecode(jsonEncode(d)) as Map<String, dynamic>,
+        };
+
+    switch (_op) {
+      case 'select':
+        out = _matching(rows);
+      case 'insert':
+        final list = data is List ? (data as List).cast<Map<String, dynamic>>() : [data as Map<String, dynamic>];
+        for (final d in list) {
+          final r = neu(d);
+          rows.add(r);
+          out.add(r);
+        }
+        await _db._flush();
+      case 'upsert':
+        final list = data is List ? (data as List).cast<Map<String, dynamic>>() : [data as Map<String, dynamic>];
+        for (final d in list) {
+          final key = conflict ?? ['id'];
+          final i = d.containsKey(key.first)
+              ? rows.indexWhere((r) => key.every((k) => r[k] == d[k]))
+              : -1;
+          if (i >= 0) {
+            rows[i] = {...rows[i], ...jsonDecode(jsonEncode(d)) as Map<String, dynamic>, 'updated_at': now};
+            out.add(rows[i]);
+          } else {
+            final r = neu(d);
+            rows.add(r);
+            out.add(r);
+          }
+        }
+        await _db._flush();
+      case 'update':
+        for (final r in _matching(rows)) {
+          r
+            ..addAll(jsonDecode(jsonEncode(data)) as Map<String, dynamic>)
+            ..['updated_at'] = now;
+          out.add(r);
+        }
+        await _db._flush();
+      case 'delete':
+        final weg = _matching(rows);
+        rows.removeWhere(weg.contains);
+        out = weg;
+        await _db._flush();
+    }
+
+    if (_orderBy != null) {
+      out.sort((a, b) => _asc ? _cmp(a[_orderBy], b[_orderBy]) : _cmp(b[_orderBy], a[_orderBy]));
+    }
+    if (_from != null) {
+      out = out.skip(_from!).take(_to! - _from! + 1).toList();
+    }
+    // Kopien zurückgeben, damit Aufrufer den Speicher nicht versehentlich ändern
+    out = [for (final r in out) jsonDecode(jsonEncode(r)) as Map<String, dynamic>];
+
+    if (_single) {
+      if (out.length != 1) throw Exception('Erwartet war genau ein Eintrag, gefunden: ${out.length}');
+      return out.first;
+    }
+    if (_maybe) return out.isEmpty ? null : out.first;
+    return returnRows ? out : null;
+  }
+
+  Future<dynamic> get _future => _result ??= _run();
+
+  @override
+  Stream<dynamic> asStream() => _future.asStream();
+  @override
+  Future<dynamic> catchError(Function onError, {bool Function(Object error)? test}) =>
+      _future.catchError(onError, test: test);
+  @override
+  Future<R> then<R>(FutureOr<R> Function(dynamic value) onValue, {Function? onError}) =>
+      _future.then(onValue, onError: onError);
+  @override
+  Future<dynamic> timeout(Duration timeLimit, {FutureOr<dynamic> Function()? onTimeout}) =>
+      _future.timeout(timeLimit, onTimeout: onTimeout);
+  @override
+  Future<dynamic> whenComplete(FutureOr<void> Function() action) => _future.whenComplete(action);
+}

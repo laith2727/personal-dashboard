@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../config/betrieb.dart';
 import '../../models/content_plan.dart';
 import '../../models/customer.dart';
 import '../../models/project.dart';
@@ -763,6 +764,7 @@ class _ContentEditViewState extends State<_ContentEditView> {
   }
 
   Widget _veroeffentlichung() {
+    if (Betrieb.lokal) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final item = widget.item;
     final status = item?.publishStatus;

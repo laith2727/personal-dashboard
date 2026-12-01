@@ -5,6 +5,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'models/project.dart';
+import 'config/betrieb.dart';
 import 'services/recovery.dart';
 import 'services/supabase_service.dart';
 import 'views/auth_view.dart';
@@ -39,9 +40,7 @@ final navigatorKey = GlobalKey<NavigatorState>();
 /// Wahr, solange jemand über den Link aus der E-Mail ein neues Passwort setzen soll.
 bool passwortNeuErwartet = false;
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await initializeDateFormatting('de_DE');
+Future<void> _verbindeSupabase() async {
   // Der Link aus der E-Mail trägt die Sitzung im Adress-Fragment (type=recovery); vor dem Start merken.
   passwortNeuErwartet = Uri.base.fragment.contains('type=recovery');
   await Supabase.initialize(
@@ -62,6 +61,12 @@ Future<void> main() async {
       navigatorKey.currentState?.pushNamedAndRemoveUntil('/passwort-neu', (_) => false);
     }
   });
+}
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting('de_DE');
+  if (!Betrieb.lokal) await _verbindeSupabase();
   runApp(const PersonalDashboardApp());
 }
 

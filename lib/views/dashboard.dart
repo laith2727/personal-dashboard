@@ -3,6 +3,7 @@ import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../config/betrieb.dart';
 import '../models/calendar.dart';
 import '../models/dokument.dart';
 import '../models/finanz.dart';
@@ -23,6 +24,9 @@ class _Tile {
   final String group;
   const _Tile(this.route, this.label, this.icon, this.group);
 }
+
+/// Brauchen einen Server (Instagram-Anmeldung, KI-Dienst) und gibt es in der lokalen Version nicht.
+const _nurOnline = {'/instagram', '/ki'};
 
 const _tiles = [
   _Tile('/pipeline', 'Pipeline', Icons.view_kanban_outlined, 'Projekte'),
@@ -172,6 +176,7 @@ class _DashboardViewState extends State<DashboardView> {
     final t = Theme.of(context);
     final groups = <String, List<_Tile>>{};
     for (final tile in _tiles) {
+      if (Betrieb.lokal && _nurOnline.contains(tile.route)) continue;
       groups.putIfAbsent(tile.group, () => []).add(tile);
     }
     final gewinn = _einnahmen - _ausgaben;
@@ -181,8 +186,9 @@ class _DashboardViewState extends State<DashboardView> {
         title: const Text('Personal Dashboard'),
         actions: [
           IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
-          IconButton(
-              tooltip: 'Abmelden', onPressed: _logout, icon: const Icon(Icons.logout)),
+          if (!Betrieb.lokal)
+            IconButton(
+                tooltip: 'Abmelden', onPressed: _logout, icon: const Icon(Icons.logout)),
         ],
       ),
       body: RefreshIndicator(
@@ -202,13 +208,16 @@ class _DashboardViewState extends State<DashboardView> {
                     child: Center(child: CircularProgressIndicator()),
                   )
                 else ...[
-                  GridView.extent(
-                    maxCrossAxisExtent: 220,
+                  GridView(
+                    // feste Höhe: das Seitenverhältnis ließ die Karten auf schmalen Fenstern überlaufen
+                    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: 220,
+                      mainAxisExtent: 88,
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                    ),
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                    childAspectRatio: 2.2,
                     children: [
                       _kpi('Einnahmen (Monat)', _money.format(_einnahmen)),
                       _kpi('Ausgaben (Monat)', _money.format(_ausgaben)),

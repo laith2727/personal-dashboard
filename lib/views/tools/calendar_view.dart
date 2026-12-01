@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../config/betrieb.dart';
 import '../../models/calendar.dart';
 import '../../models/customer.dart';
 import '../../models/project.dart';
@@ -48,7 +49,8 @@ class _CalendarViewState extends State<CalendarView> {
       await _load();
       _google = await SupabaseService.getGoogleStatus();
       if (!silent) {
-        _msg('Sync fertig: ${r['pushed']} gesendet, ${r['pulled']} geholt, ${r['deleted']} gelöscht');
+        _msg(
+            'Sync fertig: ${r['pushed']} gesendet, ${r['pulled']} geholt, ${r['deleted']} gelöscht');
       }
     } catch (e) {
       _msg('Google-Sync fehlgeschlagen: $e');
@@ -162,11 +164,16 @@ class _CalendarViewState extends State<CalendarView> {
       builder: (ctx) => AlertDialog(
         title: Text('„${i.titel}“ löschen?'),
         content: i.googleEventId != null
-            ? const Text('Der verknüpfte Termin in Google Kalender wird ebenfalls gelöscht.')
+            ? const Text(
+                'Der verknüpfte Termin in Google Kalender wird ebenfalls gelöscht.')
             : null,
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Abbrechen')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Löschen')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Abbrechen')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Löschen')),
         ],
       ),
     );
@@ -270,22 +277,29 @@ class _CalendarViewState extends State<CalendarView> {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2)),
             ),
-          PopupMenuButton<String>(
-            tooltip: 'Google Kalender',
-            icon: Icon(_google == null ? Icons.cloud_off_outlined : Icons.cloud_done_outlined),
-            onSelected: _googleMenu,
-            itemBuilder: (_) => [
-              if (_google == null)
-                const PopupMenuItem(value: 'connect', child: Text('Mit Google verbinden'))
-              else ...[
-                PopupMenuItem(
-                    enabled: false,
-                    child: Text('Verbunden: ${_google!['google_email'] ?? 'Google'}')),
-                const PopupMenuItem(value: 'sync', child: Text('Jetzt synchronisieren')),
-                const PopupMenuItem(value: 'disconnect', child: Text('Trennen')),
+          if (!Betrieb.lokal)
+            PopupMenuButton<String>(
+              tooltip: 'Google Kalender',
+              icon: Icon(_google == null
+                  ? Icons.cloud_off_outlined
+                  : Icons.cloud_done_outlined),
+              onSelected: _googleMenu,
+              itemBuilder: (_) => [
+                if (_google == null)
+                  const PopupMenuItem(
+                      value: 'connect', child: Text('Mit Google verbinden'))
+                else ...[
+                  PopupMenuItem(
+                      enabled: false,
+                      child: Text(
+                          'Verbunden: ${_google!['google_email'] ?? 'Google'}')),
+                  const PopupMenuItem(
+                      value: 'sync', child: Text('Jetzt synchronisieren')),
+                  const PopupMenuItem(
+                      value: 'disconnect', child: Text('Trennen')),
+                ],
               ],
-            ],
-          ),
+            ),
           IconButton(
             tooltip: 'So geht’s',
             icon: const Icon(Icons.info_outline),
@@ -321,7 +335,8 @@ class _CalendarViewState extends State<CalendarView> {
                         selected: _filter == e.key,
                         onSelected: (_) => setState(() => _filter = e.key),
                       ),
-                    FilledButton.tonal(onPressed: _import, child: const Text('📥 CSV Import')),
+                    FilledButton.tonal(
+                        onPressed: _import, child: const Text('📥 CSV Import')),
                     FilledButton.tonal(
                         onPressed: _items.isEmpty ? null : _export,
                         child: const Text('📤 CSV Export')),
@@ -339,26 +354,32 @@ class _CalendarViewState extends State<CalendarView> {
                                 Center(child: Text('Keine Einträge')),
                               ])
                             : ListView(
-                                padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
+                                padding:
+                                    const EdgeInsets.fromLTRB(12, 0, 12, 96),
                                 children: [
                                   for (final d in days) ...[
                                     Padding(
-                                      padding: const EdgeInsets.fromLTRB(4, 14, 4, 4),
+                                      padding: const EdgeInsets.fromLTRB(
+                                          4, 14, 4, 4),
                                       child: Row(
                                         children: [
                                           Text(_safeFmt(dayFmt, d),
-                                              style: Theme.of(context).textTheme.titleSmall),
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .titleSmall),
                                           if (d == todayKey) ...[
                                             const SizedBox(width: 8),
                                             const Chip(
                                               label: Text('Heute'),
-                                              visualDensity: VisualDensity.compact,
+                                              visualDensity:
+                                                  VisualDensity.compact,
                                             ),
                                           ],
                                           const Spacer(),
                                           IconButton(
                                             tooltip: 'Eintrag an diesem Tag',
-                                            icon: const Icon(Icons.add, size: 20),
+                                            icon:
+                                                const Icon(Icons.add, size: 20),
                                             onPressed: () => _edit(null, d),
                                           ),
                                         ],
@@ -409,7 +430,9 @@ class _CalendarViewState extends State<CalendarView> {
             if (i.googleEventId != null)
               const Padding(
                 padding: EdgeInsets.only(right: 4),
-                child: Tooltip(message: 'Mit Google Kalender verknüpft', child: Icon(Icons.sync, size: 16)),
+                child: Tooltip(
+                    message: 'Mit Google Kalender verknüpft',
+                    child: Icon(Icons.sync, size: 16)),
               ),
             PopupMenuButton<String>(
               tooltip: 'Mehr',

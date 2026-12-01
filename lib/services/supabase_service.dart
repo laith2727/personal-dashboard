@@ -14,6 +14,8 @@ import '../models/profil.dart';
 import '../models/social.dart';
 import '../models/vertrag.dart';
 import '../models/zeit.dart';
+import '../config/betrieb.dart';
+import 'local_db.dart';
 import 'plan.dart';
 import '../models/insights.dart';
 import '../models/project.dart';
@@ -21,26 +23,38 @@ import '../models/project.dart';
 class SupabaseService {
   SupabaseService._();
 
-  static SupabaseClient get _db => Supabase.instance.client;
+  /// Online: Supabase. Lokal (Desktop-Version): Datei auf dem eigenen Rechner mit denselben Abfragen.
+  static dynamic get _db => Betrieb.lokal ? LocalDb.instance : Supabase.instance.client;
 
-  static User? get currentUser => _db.auth.currentUser;
+  static final User _lokalerNutzer = User(
+    id: 'lokal',
+    appMetadata: const {},
+    userMetadata: const {},
+    aud: 'lokal',
+    createdAt: DateTime.utc(2026).toIso8601String(),
+  );
+
+  static User? get currentUser =>
+      Betrieb.lokal ? _lokalerNutzer : Supabase.instance.client.auth.currentUser;
 
   static Future<void> signIn(String email, String password) async {
-    await _db.auth.signInWithPassword(email: email.trim(), password: password);
+    await Supabase.instance.client.auth.signInWithPassword(email: email.trim(), password: password);
   }
 
   static Future<void> signUp(String email, String password) async {
-    await _db.auth.signUp(email: email.trim(), password: password);
+    await Supabase.instance.client.auth.signUp(email: email.trim(), password: password);
   }
 
-  static Future<void> signOut() => _db.auth.signOut();
+  static Future<void> signOut() async {
+    if (!Betrieb.lokal) await Supabase.instance.client.auth.signOut();
+  }
 
   /// Schickt den Link zum Zurücksetzen. Die Adresse führt zurück in diese App.
   static Future<void> sendPasswordReset(String email, String redirectTo) =>
-      _db.auth.resetPasswordForEmail(email.trim(), redirectTo: redirectTo);
+      Supabase.instance.client.auth.resetPasswordForEmail(email.trim(), redirectTo: redirectTo);
 
   static Future<void> setNewPassword(String password) =>
-      _db.auth.updateUser(UserAttributes(password: password));
+      Supabase.instance.client.auth.updateUser(UserAttributes(password: password));
 
   static Future<T> _limited<T>(Future<T> Function() f) async {
     try {
@@ -276,6 +290,9 @@ class SupabaseService {
 
   /// Lädt eine Datei in den eigenen Medienordner und liefert den Pfad.
   static Future<String> uploadMedium(String name, List<int> bytes, String mime) async {
+    if (Betrieb.lokal) {
+      throw Exception('Das Hochladen für die automatische Veröffentlichung gibt es nur in der Online-Version.');
+    }
     final ext = name.contains('.') ? name.split('.').last.toLowerCase() : 'bin';
     final pfad = '$_uid/${DateTime.now().millisecondsSinceEpoch}.$ext';
     await _db.storage
@@ -285,6 +302,7 @@ class SupabaseService {
   }
 
   static Future<void> removeMedium(String pfad) async {
+    if (Betrieb.lokal) return;
     try {
       await _db.storage.from(_medienBucket).remove([pfad]);
     } catch (_) {

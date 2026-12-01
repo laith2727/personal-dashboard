@@ -2,6 +2,8 @@
 
 Kostenloses Open-Source-Dashboard für **Foto- und Videografen**: Kunden, Projekte, Shotlists, Kalender, Angebote und Rechnungen, Verträge und Releases, Finanzen, Zeiten, Equipment, Locations, E-Mail-Vorlagen und ein KI-Assistent in einer App (Web und Android, gebaut mit Flutter und Supabase).
 
+**Neu: [Lokale Version für Mac und Windows](docs/LOKAL.md)** – ohne Konto und ohne Server, die Daten bleiben auf Ihrem Rechner.
+
 *English: a free, open-source all-in-one dashboard for photographers and videographers (Flutter + Supabase). Self-hostable. AGPL-3.0.*
 
 ## Funktionen

@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../config/betrieb.dart';
 import '../models/insights.dart';
 
 class EdgeApi {
@@ -8,6 +9,9 @@ class EdgeApi {
 
   static Future<Map<String, dynamic>> _invoke(
       String function, Map<String, dynamic> body) async {
+    if (Betrieb.lokal) {
+      throw Exception('Diese Funktion gibt es nur in der Online-Version.');
+    }
     try {
       final res = await Supabase.instance.client.functions
           .invoke(function, method: HttpMethod.post, body: body);
