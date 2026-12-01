@@ -194,7 +194,6 @@ class _ProfilViewState extends State<ProfilView> {
 
   @override
   Widget build(BuildContext context) {
-    final p = _p;
     return Scaffold(
       appBar: AppBar(title: const Text('Einstellungen')),
       body: _loading
