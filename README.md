@@ -38,7 +38,7 @@ Voraussetzungen: [Flutter](https://flutter.dev), [Supabase CLI](https://supabase
 
    Die Weiterleitungs-URI für Google und Instagram ist `https://<ref>.supabase.co/functions/v1/api`.
 4. **Auth** (Supabase-Dashboard): Site URL und Redirect URL auf deine App-URL setzen, „Confirm email“ und „Leaked password protection“ aktivieren und für viele Nutzer einen eigenen SMTP-Dienst eintragen.
-5. **Betreiberdaten:** `lib/config/betreiber.dart` ausfüllen (Impressum und Datenschutz zeigen diese Angaben). Ohne echte Angaben zeigen die Rechtsseiten eine Warnung.
+5. **Betreiberdaten:** Impressum und Datenschutz zeigen die Angaben, die du beim Bauen übergibst (`--dart-define=BETREIBER_NAME=…`, `BETREIBER_ANSCHRIFT`, `BETREIBER_EMAIL`, siehe `lib/config/betreiber.dart`). Ohne Angaben zeigen die Rechtsseiten eine Warnung.
 6. **Bauen und hosten:**
    ```bash
    flutter build web --release \

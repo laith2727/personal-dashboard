@@ -55,3 +55,4 @@ app.*.map.json
 *.keystore
 android/key.properties
 android/local.properties
+deploy.local.sh
