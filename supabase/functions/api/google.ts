@@ -114,18 +114,21 @@ export async function sync(userId: string) {
   const base = eventsUrl(conn.calendar_id ?? "primary");
 
   const { data: rows, error } = await db.from("kalender")
-    .select("id,typ,titel,datum_zeit,google_event_id,google_updated,updated_at")
+    .select("id,typ,titel,datum_zeit,erledigt,google_event_id,google_updated,updated_at")
     .eq("user_id", userId);
   if (error) throw error;
   const local = rows ?? [];
 
   let pushed = 0, pulled = 0, deleted = 0;
 
-  // 1) lokal -> Google (nur Termine, keine Aufgaben)
-  for (const r of local.filter((x) => x.typ === "event")) {
+  // 1) lokal -> Google (Aufgaben als Termin mit Präfix „☐ “ bzw. „✓ “)
+  for (const r of local) {
     const start = new Date(r.datum_zeit);
+    const summary = r.typ === "task"
+      ? `${r.erledigt ? "✓" : "☐"} ${r.titel}`
+      : r.titel;
     const body = JSON.stringify({
-      summary: r.titel,
+      summary,
       start: { dateTime: start.toISOString() },
       end: { dateTime: new Date(start.getTime() + 3600_000).toISOString() },
     });
@@ -192,8 +195,16 @@ export async function sync(userId: string) {
       }
       const startRaw = ev.start?.dateTime ?? (ev.start?.date ? `${ev.start.date}T00:00:00Z` : null);
       if (!startRaw) continue;
-      const titel = ev.summary ?? "(ohne Titel)";
+      let titel = ev.summary ?? "(ohne Titel)";
       const datum = new Date(startRaw).toISOString();
+      let erledigt: boolean | undefined;
+      if (existing?.typ === "task") {
+        const m = /^([✓☐])\s*(.*)$/s.exec(titel);
+        if (m) {
+          erledigt = m[1] === "✓";
+          titel = m[2];
+        }
+      }
       if (existing) {
         const googleNewer = !existing.google_updated ||
           new Date(ev.updated).getTime() > new Date(existing.google_updated).getTime();
@@ -202,7 +213,12 @@ export async function sync(userId: string) {
             new Date(existing.google_updated).getTime() + 2000;
         if (googleNewer && !localNewer) {
           await db.from("kalender")
-            .update({ titel, datum_zeit: datum, google_updated: ev.updated })
+            .update({
+              titel,
+              datum_zeit: datum,
+              google_updated: ev.updated,
+              ...(erledigt === undefined ? {} : { erledigt }),
+            })
             .eq("id", existing.id);
           pulled++;
         }
