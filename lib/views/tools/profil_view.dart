@@ -8,6 +8,7 @@ import '../../models/profil.dart';
 import '../../services/edge_api.dart';
 import '../../services/file_export.dart';
 import '../../services/supabase_service.dart';
+import '../neues_passwort_view.dart';
 
 const _functionsBase = 'https://rcpgwkucmtuzwvfvqiub.supabase.co/functions/v1/api';
 
@@ -300,6 +301,14 @@ class _ProfilViewState extends State<ProfilView> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.lock_reset),
+                          label: const Text('Passwort ändern'),
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => NeuesPasswortView(onFertig: () {})),
+                          ),
+                        ),
                         OutlinedButton.icon(
                           icon: const Icon(Icons.download),
                           label: const Text('Daten exportieren'),
