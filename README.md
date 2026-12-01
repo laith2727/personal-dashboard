@@ -20,7 +20,7 @@ Kostenloses Open-Source-Dashboard für **Foto- und Videografen**: Kunden, Projek
 
 Voraussetzungen: [Flutter](https://flutter.dev), [Supabase CLI](https://supabase.com/docs/guides/cli), ein kostenloses Supabase-Projekt.
 
-> **Eigene Installation:** Die Migrationen `0006` und `0007` richten Zeitplan-Jobs (pg_cron) ein, die auf die Adresse *unseres* Projekts zeigen. Ersetzen Sie dort `rcpgwkucmtuzwvfvqiub` durch Ihre Projekt-ID, bevor Sie sie ausführen.
+> **Eigene Installation:** Ausführliche Anleitung in [docs/SELBST_HOSTEN.md](docs/SELBST_HOSTEN.md). Im Repository stehen keine Zugangsdaten.
 
 1. **Datenbank:** `supabase link --project-ref <ref>` und `supabase db push`, oder den Inhalt von `supabase/migrations/0001_init.sql` im SQL-Editor ausführen.
 2. **Edge Functions:**

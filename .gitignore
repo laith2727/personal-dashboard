@@ -56,3 +56,6 @@ app.*.map.json
 android/key.properties
 android/local.properties
 deploy.local.sh
+
+# Lokale Supabase-CLI-Verknüpfung (Projekt- und Organisations-IDs)
+supabase/.temp/

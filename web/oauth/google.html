@@ -13,7 +13,7 @@
     var out = new URLSearchParams();
     ['code', 'state', 'error'].forEach(function (k) { if (p.get(k)) out.set(k, p.get(k)); });
     window.location.replace(
-      'https://rcpgwkucmtuzwvfvqiub.supabase.co/functions/v1/api?' + out.toString());
+      '{{SUPABASE_URL}}/functions/v1/api?' + out.toString());
   </script>
 </body>
 </html>

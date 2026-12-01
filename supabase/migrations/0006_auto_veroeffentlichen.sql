@@ -23,6 +23,11 @@ revoke all on app_geheim from anon, authenticated;
 insert into app_geheim (name, wert) values ('cron', encode(extensions.gen_random_bytes(32), 'hex'))
   on conflict (name) do nothing;
 
+-- Adresse der Edge Functions dieses Projekts (für den Zeitplan). Eigene Installation: vor dem Zeitplan anpassen, z. B.
+--   update app_geheim set wert = 'https://<PROJEKT>.supabase.co/functions/v1' where name = 'functions_url';
+insert into app_geheim (name, wert) values ('functions_url', 'https://<PROJEKT>.supabase.co/functions/v1')
+  on conflict (name) do nothing;
+
 -- Status wird zurückgesetzt, wenn Nutzer Schalter, Termin oder Medium ändern (bereits Veröffentlichtes nie).
 create or replace function public.content_plan_publish_reset() returns trigger
 language plpgsql set search_path = public as $$
@@ -68,7 +73,7 @@ select cron.unschedule('instagram-veroeffentlichen')
   where exists (select 1 from cron.job where jobname = 'instagram-veroeffentlichen');
 select cron.schedule('instagram-veroeffentlichen', '*/5 * * * *', $job$
   select net.http_post(
-    url := 'https://rcpgwkucmtuzwvfvqiub.supabase.co/functions/v1/social',
+    url := (select wert from public.app_geheim where name = 'functions_url') || '/social',
     headers := jsonb_build_object('Content-Type', 'application/json',
       'x-cron-secret', (select wert from public.app_geheim where name = 'cron')),
     body := '{"action":"publish_due"}'::jsonb,

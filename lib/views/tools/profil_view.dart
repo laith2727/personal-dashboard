@@ -10,7 +10,7 @@ import '../../services/file_export.dart';
 import '../../services/supabase_service.dart';
 import '../neues_passwort_view.dart';
 
-const _functionsBase = 'https://rcpgwkucmtuzwvfvqiub.supabase.co/functions/v1/api';
+const _functionsBase = '${String.fromEnvironment('SUPABASE_URL')}/functions/v1/api';
 
 class ProfilView extends StatefulWidget {
   const ProfilView({super.key});

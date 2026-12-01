@@ -36,6 +36,7 @@ jobs:
           BETREIBER_NAME: ${{ vars.BETREIBER_NAME }}
           BETREIBER_ANSCHRIFT: ${{ vars.BETREIBER_ANSCHRIFT }}
           BETREIBER_EMAIL: ${{ vars.BETREIBER_EMAIL }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
         run: tools/fill_legal.sh
       - uses: actions/upload-pages-artifact@v3
         with:

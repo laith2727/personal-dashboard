@@ -22,10 +22,9 @@ revoke execute on function public.verwaiste_medien() from public, anon, authenti
 
 select cron.unschedule('medien-aufraeumen')
   where exists (select 1 from cron.job where jobname = 'medien-aufraeumen');
--- Die Adresse zeigt auf dieses Projekt; bei einer eigenen Installation anpassen.
 select cron.schedule('medien-aufraeumen', '15 3 * * *', $job$
   select net.http_post(
-    url := 'https://rcpgwkucmtuzwvfvqiub.supabase.co/functions/v1/social',
+    url := (select wert from public.app_geheim where name = 'functions_url') || '/social',
     headers := jsonb_build_object('Content-Type', 'application/json',
       'x-cron-secret', (select wert from public.app_geheim where name = 'cron')),
     body := '{"action":"medien_aufraeumen"}'::jsonb,

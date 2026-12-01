@@ -4,7 +4,7 @@ import * as google from "./google.ts";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const IG_APP_ID = Deno.env.get("IG_APP_ID") ?? "1640924420864156";
+const IG_APP_ID = Deno.env.get("IG_APP_ID") ?? "";
 const IG_APP_SECRET = Deno.env.get("IG_APP_SECRET")!;
 const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY")!;
 const GROQ_MODEL = Deno.env.get("GROQ_MODEL") ?? "llama-3.3-70b-versatile";
