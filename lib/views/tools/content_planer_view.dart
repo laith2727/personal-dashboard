@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../models/calendar.dart';
 import '../../models/content_plan.dart';
 import '../../models/customer.dart';
 import '../../models/project.dart';
+import '../../services/social_analytics.dart';
 import '../../services/supabase_service.dart';
 import '../widgets/confirm.dart';
 
@@ -37,7 +39,7 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
   List<Project> _projekte = [];
   List<Customer> _kunden = [];
   bool _loading = true;
-  bool _listenAnsicht = false;
+  String _ansicht = 'board'; // board | liste | agenda
   String? _filterPlattform;
 
   @override
@@ -157,6 +159,8 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
   void _menuAktion(ContentPlanItem item, String aktion) {
     if (aktion == 'bearbeiten') {
       _oeffnen(item);
+    } else if (aktion == 'kalender') {
+      _inKalender(item);
     } else if (aktion == 'duplizieren') {
       _duplizieren(item);
     } else if (aktion == 'loeschen') {
@@ -182,19 +186,27 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                    child: SegmentedButton<bool>(
+                    child: SegmentedButton<String>(
                       segments: const [
                         ButtonSegment(
-                            value: false, label: Text('Board'), icon: Icon(Icons.view_week_outlined)),
+                            value: 'board', label: Text('Board'), icon: Icon(Icons.view_week_outlined)),
                         ButtonSegment(
-                            value: true, label: Text('Liste'), icon: Icon(Icons.view_list_outlined)),
+                            value: 'liste', label: Text('Liste'), icon: Icon(Icons.view_list_outlined)),
+                        ButtonSegment(
+                            value: 'agenda', label: Text('Agenda'), icon: Icon(Icons.today_outlined)),
                       ],
-                      selected: {_listenAnsicht},
-                      onSelectionChanged: (s) => setState(() => _listenAnsicht = s.first),
+                      selected: {_ansicht},
+                      onSelectionChanged: (s) => setState(() => _ansicht = s.first),
                     ),
                   ),
-                  if (_listenAnsicht) _filterChips(),
-                  Expanded(child: _listenAnsicht ? _liste() : _board()),
+                  _filterChips(),
+                  Expanded(
+                    child: switch (_ansicht) {
+                      'liste' => _liste(),
+                      'agenda' => _agenda(),
+                      _ => _board(),
+                    },
+                  ),
                 ],
               ),
             ),
@@ -248,7 +260,9 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
 
   Widget _spalte(String status, String label) {
     final theme = Theme.of(context);
-    final liste = _items.where((i) => i.status == status).toList();
+    final liste = _items
+        .where((i) => i.status == status && (_filterPlattform == null || i.plattform == _filterPlattform))
+        .toList();
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
@@ -314,6 +328,58 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
     );
   }
 
+  Widget _agenda() {
+    final liste = _sortiert;
+    if (liste.isEmpty) return _liste();
+    final tf = DateFormat('EEEE, d. MMMM yyyy', 'de');
+    final children = <Widget>[];
+    String? letzter;
+    for (final i in liste) {
+      final kopf = i.geplantFuer == null ? 'Ohne Termin' : tf.format(i.geplantFuer!);
+      if (kopf != letzter) {
+        children.add(Padding(
+          padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
+          child: Text(kopf, style: Theme.of(context).textTheme.titleSmall),
+        ));
+        letzter = kopf;
+      }
+      children.add(Padding(padding: const EdgeInsets.only(bottom: 8), child: _karte(i)));
+    }
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+        children: children,
+      ),
+    );
+  }
+
+  bool _ueberfaellig(ContentPlanItem i) =>
+      i.geplantFuer != null && i.status != 'veroeffentlicht' && i.geplantFuer!.isBefore(DateTime.now());
+
+  Future<void> _inKalender(ContentPlanItem item) async {
+    final d = item.geplantFuer;
+    if (d == null) {
+      _msg('Bitte zuerst ein Datum festlegen.');
+      return;
+    }
+    try {
+      await SupabaseService.saveCalendarItem(CalendarItem(
+        typ: 'task',
+        titel: 'Posten: ${item.titel}',
+        datumZeit: d,
+        projektId: item.projektId,
+        kundeId: item.kundeId,
+        notizen: '${ContentPlanItem.plattformLabels[item.plattform] ?? item.plattform}, '
+            '${ContentPlanItem.formatLabels[item.format] ?? item.format}',
+      ));
+      _msg('Im Kalender eingetragen');
+    } catch (e) {
+      _showError(e);
+    }
+  }
+
   Widget _karte(ContentPlanItem item) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -355,6 +421,7 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
                           PopupMenuItem<String>(
                               value: 'status:${e.key}', child: Text(e.value)),
                       const PopupMenuDivider(),
+                      const PopupMenuItem<String>(value: 'kalender', child: Text('In Kalender eintragen')),
                       const PopupMenuItem<String>(value: 'duplizieren', child: Text('Duplizieren')),
                       PopupMenuItem<String>(
                         value: 'loeschen',
@@ -383,9 +450,14 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
                   padding: const EdgeInsets.only(top: 4),
                   child: Row(
                     children: [
-                      Icon(Icons.schedule, size: 16, color: scheme.primary),
+                      Icon(Icons.schedule,
+                          size: 16, color: _ueberfaellig(item) ? scheme.error : scheme.primary),
                       const SizedBox(width: 4),
-                      Text(_kurzFmt.format(item.geplantFuer!), style: theme.textTheme.bodySmall),
+                      Text(
+                        _kurzFmt.format(item.geplantFuer!) + (_ueberfaellig(item) ? ' · überfällig' : ''),
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(color: _ueberfaellig(item) ? scheme.error : null),
+                      ),
                     ],
                   ),
                 ),
@@ -458,6 +530,28 @@ class _ContentEditViewState extends State<_ContentEditView> {
     if (!mounted) return;
     setState(() => _geplant = DateTime(
         d.year, d.month, d.day, t?.hour ?? basis.hour, t?.minute ?? basis.minute));
+  }
+
+  Future<void> _besteZeit() async {
+    try {
+      final alle = await SupabaseService.getSocialPosts();
+      final p = alle.where((x) => x.plattform == _plattform && x.hatKennzahlen).toList();
+      if (p.length < 5) {
+        _msg('Für einen Vorschlag brauchen wir mindestens 5 ausgewertete Beiträge auf dieser Plattform.');
+        return;
+      }
+      final slot = SocialAnalytics.topSlots(p, n: 1).first;
+      final jetzt = DateTime.now();
+      var tag = DateTime(jetzt.year, jetzt.month, jetzt.day, slot.block * 3 + 1);
+      while (tag.weekday != slot.wochentag || tag.isBefore(jetzt)) {
+        tag = tag.add(const Duration(days: 1));
+      }
+      if (!mounted) return;
+      setState(() => _geplant = tag);
+      _msg('Vorschlag: ${slot.label}');
+    } catch (e) {
+      _msg('Fehler: ${e.toString().replaceFirst('Exception: ', '')}');
+    }
   }
 
   Future<void> _speichern() async {
@@ -579,6 +673,11 @@ class _ContentEditViewState extends State<_ContentEditView> {
                         ? 'Datum und Uhrzeit wählen'
                         : 'Geplant: ${_datumFmt.format(_geplant!)} Uhr'),
                     onPressed: _datumWaehlen,
+                  ),
+                  TextButton.icon(
+                    icon: const Icon(Icons.auto_awesome_outlined),
+                    label: const Text('Beste Zeit vorschlagen'),
+                    onPressed: _besteZeit,
                   ),
                   if (_geplant != null)
                     IconButton(
