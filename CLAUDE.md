@@ -1,0 +1,30 @@
+# Personal Dashboard
+
+Kostenloses Open-Source-Dashboard (AGPL-3.0) für Foto- und Videografen. Flutter (Web und Android) mit Supabase. Es ist ein öffentliches Produkt: Jeder darf sich registrieren, also immer für fremde Nutzer bauen, nie nur für den Betreiber.
+
+## Befehle
+- `flutter analyze` (keine Fehler oder Warnungen; Hinweise zu `material.dart` und `withOpacity` sind bekannt)
+- `flutter test`
+- `./deploy.local.sh` baut und veröffentlicht auf Cloudflare (lokal, nicht im Repo). Ein Push auf `main` deployt zusätzlich über GitHub Pages (`personaldashboard.duckdns.org`).
+- Edge Function deployen: `supabase functions deploy <name> --project-ref rcpgwkucmtuzwvfvqiub --no-verify-jwt --use-api --yes` (Funktionen: api, gmail, account, social)
+- Der Browser cached die Web-Dateien 10 Minuten; zum Prüfen `main.dart.js` mit `cache: 'reload'` neu laden.
+
+## Regeln
+- Alle Texte für Nutzer in der Sie-Form, deutsch, ohne Ausrufezeichen.
+- Alles, was angelegt wird, muss bearbeitbar und löschbar sein (Löschen mit `confirmDelete`).
+- Datumsformate nur mit Locale `'de_DE'`; initialisiert ist nur diese.
+- Neue Tabellen: RLS mit `user_id = auth.uid()`, Datei in `supabase/migrations/` (fortlaufend nummeriert), Tabelle in `supabase/functions/account/index.ts` (Export) aufnehmen. Live-Änderungen per MCP immer auch als Migrationsdatei ins Repo.
+- Supabase-Abfragen liefern höchstens 1000 Zeilen; bei großen Tabellen seitenweise laden.
+- Niemals `supabase config push` ausführen (überschreibt die Auth-Konfiguration).
+- Secrets nur über `supabase secrets set --env-file` aus einer temporären Datei, danach löschen; nie in Ausgaben oder Commits.
+- Design: graphitfarbene Flächen, Bernstein (`0xFFE8A33D`) als einziger Akzent, Gewichte 400 und 500, Abstände auf dem 4er-Raster. Farben kommen aus dem Theme in `lib/main.dart`.
+
+## Aufbau
+- `lib/main.dart`: Theme und Routen (`onGenerateRoute`); Kacheln des Dashboards in `lib/views/dashboard.dart`
+- `lib/services/supabase_service.dart` (Datenbank), `edge_api.dart` (Edge Functions)
+- `lib/views/tools/`: eine Ansicht je Werkzeug; `lib/models/`: Datenmodelle
+- `supabase/functions/`: Edge Functions (Deno), Anmeldung wird in der Funktion selbst geprüft
+- `docs/`: Google-Verifizierung, Roadmap
+
+## Offen (Stand 2026-12-01)
+Demo-Video für die Google-Prüfung (`docs/GOOGLE_VERIFICATION.md`), Meta-Freigabe für fremde Instagram-Konten, Site-URL in Supabase-Auth auf die neue Domain.

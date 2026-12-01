@@ -135,7 +135,8 @@ class PersonalDashboardApp extends StatelessWidget {
       surfaceContainerHigh: Color(0xFF232325),
       surfaceContainerHighest: Color(0xFF232325),
     );
-    final control = RoundedRectangleBorder(borderRadius: BorderRadius.circular(10));
+    final control =
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(10));
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
@@ -146,7 +147,10 @@ class PersonalDashboardApp extends StatelessWidget {
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: Color(0xFFEDEDED)),
+        titleTextStyle: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w500,
+            color: Color(0xFFEDEDED)),
       ),
       cardTheme: CardThemeData(
         color: scheme.surfaceContainerLow,
@@ -157,9 +161,11 @@ class PersonalDashboardApp extends StatelessWidget {
           side: const BorderSide(color: hairline),
         ),
       ),
-      filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(shape: control)),
+      filledButtonTheme:
+          FilledButtonThemeData(style: FilledButton.styleFrom(shape: control)),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(shape: control, side: const BorderSide(color: Color(0x1FEDEDED))),
+        style: OutlinedButton.styleFrom(
+            shape: control, side: const BorderSide(color: Color(0x1FEDEDED))),
       ),
       inputDecorationTheme: InputDecorationTheme(
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -173,12 +179,14 @@ class PersonalDashboardApp extends StatelessWidget {
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
-      snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, shape: control),
+      snackBarTheme: SnackBarThemeData(
+          behavior: SnackBarBehavior.floating, shape: control),
     );
     return MaterialApp(
       title: 'Personal Dashboard',
       debugShowCheckedModeBanner: false,
-      theme: base.copyWith(textTheme: GoogleFonts.instrumentSansTextTheme(base.textTheme)),
+      theme: base.copyWith(
+          textTheme: GoogleFonts.instrumentSansTextTheme(base.textTheme)),
       locale: const Locale('de', 'DE'),
       supportedLocales: const [Locale('de', 'DE')],
       localizationsDelegates: const [
