@@ -49,7 +49,7 @@ Voraussetzungen: [Flutter](https://flutter.dev), [Supabase CLI](https://supabase
 
 ## Hinweise für den öffentlichen Betrieb
 
-- **Google-Zugang für fremde Nutzer** braucht eine verifizierte OAuth-App (eigene Domain, Datenschutzerklärung, Prüfung durch Google). Im Testmodus sind nur eingetragene Testnutzer möglich. Der Gmail-Lesezugriff (`gmail.readonly`) gilt als „eingeschränkt“ und erfordert eine kostenpflichtige Sicherheitsprüfung; wer das vermeiden will, entfernt ihn aus `supabase/functions/api/google.ts` und blendet das Postfach aus.
+- **Google-Zugang für fremde Nutzer** braucht eine verifizierte OAuth-App (eigene Domain, Datenschutzerklärung, Prüfung durch Google). Im Testmodus sind nur eingetragene Testnutzer möglich. Es werden nur die Rechte `calendar.events` und `gmail.send` angefordert (kein Lesezugriff auf Mails), damit keine kostenpflichtige Sicherheitsprüfung nötig ist.
 - **Instagram** funktioniert für fremde Nutzer erst nach der Meta-App-Prüfung.
 - Der KI-Assistent teilt sich einen API-Key; Tageslimits pro Nutzer stehen in der Tabelle `plan_limits`.
 - Vertragsvorlagen und Rechtstexte sind **Muster und keine Rechtsberatung**.

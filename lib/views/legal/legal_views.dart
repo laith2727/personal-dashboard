@@ -132,8 +132,7 @@ class DatenschutzView extends StatelessWidget {
                 'Google API Services User Data Policy, einschließlich der Anforderungen zur '
                 'eingeschränkten Nutzung (Limited Use). Wir nutzen Kalenderdaten ausschließlich, um '
                 'Termine zwischen der App und Ihrem Google-Kalender abzugleichen, und Gmail '
-                'ausschließlich, um E-Mails in Ihrem Auftrag zu senden bzw. die Korrespondenz mit '
-                'einem von Ihnen gewählten Kunden anzuzeigen. Wir verwenden diese Daten nicht für '
+                'ausschließlich, um E-Mails in Ihrem Auftrag zu senden. Wir verwenden diese Daten nicht für '
                 'Werbung, verkaufen sie nicht und trainieren damit keine KI-Modelle. Instagram-Daten '
                 'verwenden wir nur, um Ihnen Ihre eigenen Kennzahlen anzuzeigen.',
           ),

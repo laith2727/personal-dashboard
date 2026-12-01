@@ -148,7 +148,6 @@ Deno.serve(async (req) => {
         return json({
           connected: true,
           email: t.email,
-          read: t.scopes.includes("gmail.readonly"),
         });
       } catch (e) {
         if (e instanceof NeedsReconnect) {
@@ -182,38 +181,6 @@ Deno.serve(async (req) => {
         body: JSON.stringify({ raw }),
       });
       return json({ ok: true, id: m.id, threadId: m.threadId });
-    }
-
-    if (body.action === "messages") {
-      const email = String(body.email ?? "").trim();
-      if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)) {
-        return json({ error: "Ungültige Adresse" }, 400);
-      }
-      const t = await token(user.id, "gmail.readonly");
-      const q = encodeURIComponent(`from:${email} OR to:${email}`);
-      const list = await gmail(`messages?q=${q}&maxResults=15`, t.access);
-      const items = await Promise.all(
-        (list.messages ?? []).map(async (m: any) => {
-          const d = await gmail(
-            `messages/${m.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Date`,
-            t.access,
-          );
-          const h = (n: string) =>
-            (d.payload?.headers ?? []).find((x: any) =>
-              x.name.toLowerCase() === n.toLowerCase()
-            )?.value ?? "";
-          return {
-            id: d.id,
-            threadId: d.threadId,
-            from: h("From"),
-            to: h("To"),
-            subject: h("Subject"),
-            date: h("Date"),
-            snippet: d.snippet ?? "",
-          };
-        }),
-      );
-      return json({ messages: items });
     }
 
     return json({ error: "Unbekannte Aktion" }, 400);

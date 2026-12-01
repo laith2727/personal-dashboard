@@ -32,7 +32,6 @@ const _tiles = [
   _Tile('/dokumente', 'Angebote & Rechnungen', Icons.receipt_long_outlined, 'Business'),
   _Tile('/finanzen', 'Finanzen', Icons.account_balance_wallet_outlined, 'Business'),
   _Tile('/vertraege', 'Verträge & Releases', Icons.draw_outlined, 'Business'),
-  _Tile('/postfach', 'Postfach (Gmail)', Icons.inbox_outlined, 'Business'),
   _Tile('/mail', 'E-Mail-Vorlagen', Icons.mail_outline, 'Business'),
   _Tile('/instagram', 'Instagram', Icons.insights_outlined, 'Marketing'),
   _Tile('/ki', 'KI-Assistent', Icons.auto_awesome_outlined, 'Marketing'),

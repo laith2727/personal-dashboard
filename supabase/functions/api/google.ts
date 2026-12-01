@@ -23,7 +23,7 @@ export function authUrl(state: string): string {
     client_id: CLIENT_ID,
     redirect_uri: GOOGLE_CALLBACK,
     response_type: "code",
-    scope: "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.readonly openid email",
+    scope: "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.send openid email",
     access_type: "offline",
     prompt: "consent",
     state,

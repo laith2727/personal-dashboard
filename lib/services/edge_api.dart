@@ -65,11 +65,6 @@ class EdgeApi {
     });
   }
 
-  static Future<List<Map<String, dynamic>>> gmailMessages(String email) async {
-    final d = await _invoke('gmail', {'action': 'messages', 'email': email});
-    return List<Map<String, dynamic>>.from((d['messages'] as List?) ?? []);
-  }
-
   static Future<void> startGoogleOAuth() async {
     final data = await _call({'action': 'google_oauth_start'});
     final url = data['url'] as String?;

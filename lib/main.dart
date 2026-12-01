@@ -16,7 +16,6 @@ import 'views/tools/instagram_view.dart';
 import 'views/tools/ki_assistant_view.dart';
 import 'views/tools/links_view.dart';
 import 'views/tools/mail_view.dart';
-import 'views/tools/postfach_view.dart';
 import 'views/tools/vertraege_view.dart';
 import 'views/tools/dokumente_view.dart';
 import 'views/tools/equipment_view.dart';
@@ -85,8 +84,6 @@ class PersonalDashboardApp extends StatelessWidget {
         page = _guard(() => const FinanzenView());
       case '/dokumente':
         page = _guard(() => const DokumenteView());
-      case '/postfach':
-        page = _guard(() => const PostfachView());
       case '/mail':
         page = _guard(() => const MailView());
       case '/vertraege':
