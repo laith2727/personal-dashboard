@@ -119,6 +119,8 @@ class PersonalDashboardApp extends StatelessWidget {
       onPrimaryContainer: Color(0xFFF3D9A8),
       secondary: Color(0xFFB8B2A6),
       onSecondary: Color(0xFF141415),
+      secondaryContainer: Color(0xFF2A2A2C),
+      onSecondaryContainer: Color(0xFFEDEDED),
       tertiary: Color(0xFF7FB7A4),
       onTertiary: Color(0xFF0F1A16),
       error: Color(0xFFE5484D),
