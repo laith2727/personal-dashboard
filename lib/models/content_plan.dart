@@ -12,6 +12,7 @@ class ContentPlanItem {
   final String? kundeId;
   final String? notizen;
   final String? postUrl;
+  final String? kalenderId;
   final DateTime createdAt;
 
   static const Map<String, String> plattformLabels = {
@@ -51,6 +52,7 @@ class ContentPlanItem {
     this.kundeId,
     this.notizen,
     this.postUrl,
+    this.kalenderId,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
@@ -70,6 +72,7 @@ class ContentPlanItem {
         kundeId: json['kunde_id'] as String?,
         notizen: json['notizen'] as String?,
         postUrl: json['post_url'] as String?,
+        kalenderId: json['kalender_id'] as String?,
         createdAt: json['created_at'] == null
             ? null
             : DateTime.parse(json['created_at'] as String).toLocal(),
@@ -88,6 +91,7 @@ class ContentPlanItem {
         'kunde_id': kundeId,
         'notizen': notizen,
         'post_url': postUrl,
+        'kalender_id': kalenderId,
       };
 
   ContentPlanItem copyWith({
@@ -104,6 +108,7 @@ class ContentPlanItem {
     String? kundeId,
     String? notizen,
     String? postUrl,
+    String? kalenderId,
     DateTime? createdAt,
   }) =>
       ContentPlanItem(
@@ -120,6 +125,21 @@ class ContentPlanItem {
         kundeId: kundeId ?? this.kundeId,
         notizen: notizen ?? this.notizen,
         postUrl: postUrl ?? this.postUrl,
+        kalenderId: kalenderId ?? this.kalenderId,
         createdAt: createdAt ?? this.createdAt,
+      );
+
+  ContentPlanItem withoutKalender() => ContentPlanItem(
+        titel: titel,
+        plattform: plattform,
+        format: format,
+        status: status,
+        geplantFuer: geplantFuer,
+        caption: caption,
+        hashtags: hashtags,
+        projektId: projektId,
+        kundeId: kundeId,
+        notizen: notizen,
+        postUrl: postUrl,
       );
 }

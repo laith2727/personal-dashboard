@@ -304,6 +304,31 @@ class SupabaseService {
   static Future<List<SocialPublikum>> getSocialPublikum() async =>
       (await _rows('social_publikum')).map(SocialPublikum.fromJson).toList();
 
+  /// Legt den Kalender-Eintrag zum Planer-Eintrag an oder gleicht den verknüpften ab.
+  static Future<void> planInKalender(ContentPlanItem c) async {
+    final d = c.geplantFuer;
+    if (d == null) throw Exception('Bitte zuerst ein Datum festlegen.');
+    final daten = {
+      'titel': 'Posten: ${c.titel}',
+      'datum_zeit': d.toUtc().toIso8601String(),
+      'projekt_id': c.projektId,
+      'kunde_id': c.kundeId,
+      'erledigt': c.status == 'veroeffentlicht',
+      'notizen': '${ContentPlanItem.plattformLabels[c.plattform] ?? c.plattform}, '
+          '${ContentPlanItem.formatLabels[c.format] ?? c.format}',
+    };
+    if (c.kalenderId != null) {
+      final r = await _db.from('kalender').update(daten).eq('id', c.kalenderId!).select('id');
+      if ((r as List).isNotEmpty) return;
+    }
+    final neu = await _db
+        .from('kalender')
+        .insert({...daten, 'typ': 'task', 'ganztaegig': false, 'user_id': _uid})
+        .select('id')
+        .single();
+    await _db.from('content_plan').update({'kalender_id': neu['id']}).eq('id', c.id);
+  }
+
   // Verträge & Releases
   static Future<List<Vertrag>> getVertraege() async =>
       (await _rows('vertraege', orderBy: 'created_at'))

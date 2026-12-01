@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../models/calendar.dart';
 import '../../models/content_plan.dart';
 import '../../models/customer.dart';
 import '../../models/project.dart';
@@ -121,7 +120,11 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
 
   Future<void> _statusSetzen(ContentPlanItem item, String status) async {
     try {
-      await SupabaseService.saveContentPlan(item.copyWith(status: status));
+      final neu = item.copyWith(status: status);
+      await SupabaseService.saveContentPlan(neu);
+      if (neu.kalenderId != null && neu.geplantFuer != null) {
+        await SupabaseService.planInKalender(neu);
+      }
       await _load();
     } catch (e) {
       _showError(e);
@@ -131,7 +134,7 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
   Future<void> _duplizieren(ContentPlanItem item) async {
     try {
       await SupabaseService.saveContentPlan(
-        item.copyWith(id: '', titel: '${item.titel} (Kopie)', createdAt: DateTime.now()),
+        item.copyWith(id: '', titel: '${item.titel} (Kopie)', createdAt: DateTime.now()).withoutKalender(),
       );
       await _load();
       _msg('Eintrag dupliziert');
@@ -359,22 +362,10 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
       i.geplantFuer != null && i.status != 'veroeffentlicht' && i.geplantFuer!.isBefore(DateTime.now());
 
   Future<void> _inKalender(ContentPlanItem item) async {
-    final d = item.geplantFuer;
-    if (d == null) {
-      _msg('Bitte zuerst ein Datum festlegen.');
-      return;
-    }
     try {
-      await SupabaseService.saveCalendarItem(CalendarItem(
-        typ: 'task',
-        titel: 'Posten: ${item.titel}',
-        datumZeit: d,
-        projektId: item.projektId,
-        kundeId: item.kundeId,
-        notizen: '${ContentPlanItem.plattformLabels[item.plattform] ?? item.plattform}, '
-            '${ContentPlanItem.formatLabels[item.format] ?? item.format}',
-      ));
-      _msg('Im Kalender eingetragen');
+      await SupabaseService.planInKalender(item);
+      _msg(item.kalenderId == null ? 'Im Kalender eingetragen' : 'Kalender-Eintrag aktualisiert');
+      await _load();
     } catch (e) {
       _showError(e);
     }
@@ -421,7 +412,7 @@ class _ContentPlanerViewState extends State<ContentPlanerView> {
                           PopupMenuItem<String>(
                               value: 'status:${e.key}', child: Text(e.value)),
                       const PopupMenuDivider(),
-                      const PopupMenuItem<String>(value: 'kalender', child: Text('In Kalender eintragen')),
+                      const PopupMenuItem<String>(value: 'kalender', child: Text(item.kalenderId == null ? 'In Kalender eintragen' : 'Kalender abgleichen')),
                       const PopupMenuItem<String>(value: 'duplizieren', child: Text('Duplizieren')),
                       PopupMenuItem<String>(
                         value: 'loeschen',
@@ -563,7 +554,7 @@ class _ContentEditViewState extends State<_ContentEditView> {
     setState(() => _saving = true);
     try {
       final base = widget.item;
-      await SupabaseService.saveContentPlan(ContentPlanItem(
+      final neu = ContentPlanItem(
         id: base?.id ?? '',
         userId: base?.userId ?? SupabaseService.currentUser?.id ?? '',
         titel: titel,
@@ -577,8 +568,13 @@ class _ContentEditViewState extends State<_ContentEditView> {
         kundeId: _kundeId,
         notizen: _opt(_notizen),
         postUrl: _opt(_url),
+        kalenderId: base?.kalenderId,
         createdAt: base?.createdAt,
-      ));
+      );
+      await SupabaseService.saveContentPlan(neu);
+      if (neu.kalenderId != null && neu.geplantFuer != null) {
+        await SupabaseService.planInKalender(neu);
+      }
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) setState(() => _saving = false);
