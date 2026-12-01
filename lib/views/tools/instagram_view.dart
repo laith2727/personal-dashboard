@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/confirm.dart';
 import 'package:intl/intl.dart';
 import 'package:personal_dashboard/models/insights.dart';
 import 'package:personal_dashboard/services/edge_api.dart';
@@ -20,6 +21,23 @@ class _InstagramViewState extends State<InstagramView> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  Future<void> _disconnect() async {
+    if (!await confirmDelete(context, 'Instagram-Verbindung trennen?',
+        hint: 'Gespeicherte Kennzahlen und der Zugriffs-Token werden gelöscht. '
+            'Sie können sich jederzeit neu verbinden.')) {
+      return;
+    }
+    try {
+      await SupabaseService.disconnectInstagram();
+      if (mounted) setState(() => _insights = null);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Fehler: $e')));
+      }
+    }
   }
 
   Future<void> _load() async {
@@ -65,6 +83,12 @@ class _InstagramViewState extends State<InstagramView> {
             tooltip: 'Aktualisieren',
             onPressed: _load,
           ),
+          if (_insights != null)
+            IconButton(
+              icon: const Icon(Icons.link_off),
+              tooltip: 'Verbindung trennen',
+              onPressed: _disconnect,
+            ),
         ],
       ),
       body: Center(

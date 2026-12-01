@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/insights.dart';
 import '../../services/edge_api.dart';
 import '../../services/supabase_service.dart';
+import '../widgets/confirm.dart';
 
 class KiAssistantView extends StatefulWidget {
   const KiAssistantView({super.key});
@@ -56,6 +57,31 @@ class _KiAssistantViewState extends State<KiAssistantView> {
         _chatId = null;
         _msgs.clear();
       });
+
+  Future<void> _renameChat(String id, String alt) async {
+    final ctrl = TextEditingController(text: alt);
+    final neu = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Chat umbenennen'),
+        content: TextField(controller: ctrl, autofocus: true),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Abbrechen')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+              child: const Text('Speichern')),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (neu == null || neu.isEmpty) return;
+    try {
+      await SupabaseService.renameChat(id, neu);
+      await _loadChats();
+    } catch (e) {
+      _snack('Umbenennen fehlgeschlagen: $e');
+    }
+  }
 
   Future<void> _deleteChat(String id) async {
     try {
@@ -195,9 +221,20 @@ class _KiAssistantViewState extends State<KiAssistantView> {
                               Navigator.pop(ctx);
                               _openChat(id);
                             },
-                            trailing: IconButton(
-                              icon: const Icon(Icons.delete_outline),
-                              onPressed: () => _deleteChat(id),
+                            trailing: PopupMenuButton<String>(
+                              tooltip: 'Mehr',
+                              onSelected: (v) async {
+                                if (v == 'rename') await _renameChat(id, c['titel'] as String);
+                                if (v == 'del' &&
+                                    await confirmDelete(context, 'Chat löschen?',
+                                        hint: 'Alle Nachrichten dieses Chats werden gelöscht.')) {
+                                  await _deleteChat(id);
+                                }
+                              },
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(value: 'rename', child: Text('Umbenennen')),
+                                PopupMenuItem(value: 'del', child: Text('Löschen')),
+                              ],
                             ),
                           );
                         },

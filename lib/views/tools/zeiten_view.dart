@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../models/project.dart';
 import '../../models/zeit.dart';
 import '../../services/supabase_service.dart';
+import '../widgets/confirm.dart';
 
 final _eur = NumberFormat.currency(locale: 'de_DE', symbol: '€');
 final _zahl = NumberFormat('#,##0.0', 'de_DE');
@@ -428,13 +429,34 @@ class _ZeitenViewState extends State<ZeitenView> {
             onTap: () => _manuell(z),
             title: Text(titel, maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Text(untertitel, maxLines: 2, overflow: TextOverflow.ellipsis),
-            trailing: Column(
+            trailing: Row(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(_hms(z.dauer)),
-                if (z.stundensatz != null)
-                  Text(_eur.format(z.betrag), style: Theme.of(context).textTheme.bodySmall),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(_hms(z.dauer)),
+                    if (z.stundensatz != null)
+                      Text(_eur.format(z.betrag),
+                          style: Theme.of(context).textTheme.bodySmall),
+                  ],
+                ),
+                PopupMenuButton<String>(
+                  tooltip: 'Mehr',
+                  onSelected: (v) async {
+                    if (v == 'edit') _manuell(z);
+                    if (v == 'del' && await confirmDelete(context, 'Zeiteintrag löschen?')) {
+                      if (await _loeschen(z) && mounted) {
+                        setState(() => _zeiten.removeWhere((x) => x.id == z.id));
+                      }
+                    }
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'edit', child: Text('Bearbeiten')),
+                    PopupMenuItem(value: 'del', child: Text('Löschen')),
+                  ],
+                ),
               ],
             ),
           ),

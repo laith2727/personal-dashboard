@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/calendar.dart';
+import '../../models/customer.dart';
+import '../../models/project.dart';
 import '../../services/csv_helper.dart';
 import '../../services/edge_api.dart';
 import '../../services/supabase_service.dart';
+import 'calendar_edit_view.dart';
 
 class CalendarView extends StatefulWidget {
   const CalendarView({super.key});
@@ -15,9 +18,12 @@ class CalendarView extends StatefulWidget {
 
 class _CalendarViewState extends State<CalendarView> {
   List<CalendarItem> _items = [];
+  List<Customer> _customers = [];
+  List<Project> _projects = [];
   bool _loading = true;
   Map<String, dynamic>? _google;
   bool _syncing = false;
+  String _filter = 'alle'; // alle | termine | aufgaben | offen
 
   @override
   void initState() {
@@ -77,8 +83,18 @@ class _CalendarViewState extends State<CalendarView> {
 
   Future<void> _load() async {
     try {
-      final r = await SupabaseService.getCalendarItems();
-      if (mounted) setState(() => _items = r);
+      final r = await Future.wait([
+        SupabaseService.getCalendarItems(),
+        SupabaseService.getCustomers(),
+        SupabaseService.getProjects(),
+      ]);
+      if (mounted) {
+        setState(() {
+          _items = r[0] as List<CalendarItem>;
+          _customers = r[1] as List<Customer>;
+          _projects = r[2] as List<Project>;
+        });
+      }
     } catch (e) {
       _msg('Fehler: $e');
     } finally {
@@ -110,76 +126,23 @@ class _CalendarViewState extends State<CalendarView> {
     }
   }
 
-  Future<void> _edit([CalendarItem? existing]) async {
-    final titel = TextEditingController(text: existing?.titel ?? '');
-    var typ = existing?.typ ?? 'task';
-    var date = existing?.datumZeit ?? DateTime.now();
-
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: Text(existing == null ? 'Neuer Eintrag' : 'Eintrag bearbeiten'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'task', label: Text('Aufgabe'), icon: Icon(Icons.check_circle_outline)),
-                  ButtonSegment(value: 'event', label: Text('Termin'), icon: Icon(Icons.event)),
-                ],
-                selected: {typ},
-                onSelectionChanged: (s) => setD(() => typ = s.first),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: titel,
-                autofocus: true,
-                decoration: const InputDecoration(labelText: 'Titel'),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.schedule),
-                label: Text(DateFormat('dd.MM.yyyy HH:mm').format(date)),
-                onPressed: () async {
-                  final d = await showDatePicker(
-                    context: ctx,
-                    initialDate: date,
-                    firstDate: DateTime(2000),
-                    lastDate: DateTime(2100),
-                  );
-                  if (d == null || !ctx.mounted) return;
-                  final t = await showTimePicker(
-                      context: ctx, initialTime: TimeOfDay.fromDateTime(date));
-                  if (t == null) return;
-                  setD(() => date = DateTime(d.year, d.month, d.day, t.hour, t.minute));
-                },
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Abbrechen')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Speichern')),
-          ],
+  Future<void> _edit([CalendarItem? existing, DateTime? date]) async {
+    final result = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CalendarEditView(
+          item: existing,
+          customers: _customers,
+          projects: _projects,
+          initialDate: date,
         ),
       ),
     );
-    if (ok != true || titel.text.trim().isEmpty) return;
-    try {
-      final base = existing ??
-          CalendarItem(
-              id: '',
-              userId: '',
-              typ: typ,
-              titel: '',
-              datumZeit: date,
-              erledigt: false,
-              createdAt: DateTime.now());
-      await SupabaseService.saveCalendarItem(
-          base.copyWith(titel: titel.text.trim(), typ: typ, datumZeit: date));
+    if (result == 'delete' && existing != null) {
+      await _deleteNow(existing);
+    } else if (result == 'saved') {
       await _load();
-    } catch (e) {
-      _msg('Fehler: $e');
+      if (_google != null) _sync(silent: true);
     }
   }
 
@@ -187,12 +150,30 @@ class _CalendarViewState extends State<CalendarView> {
     try {
       await SupabaseService.saveCalendarItem(i.copyWith(erledigt: !i.erledigt));
       await _load();
+      if (_google != null && i.googleEventId != null) _sync(silent: true);
     } catch (e) {
       _msg('Fehler: $e');
     }
   }
 
-  Future<void> _delete(CalendarItem i) async {
+  Future<void> _confirmDelete(CalendarItem i) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('„${i.titel}“ löschen?'),
+        content: i.googleEventId != null
+            ? const Text('Der verknüpfte Termin in Google Kalender wird ebenfalls gelöscht.')
+            : null,
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Abbrechen')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Löschen')),
+        ],
+      ),
+    );
+    if (ok == true) await _deleteNow(i);
+  }
+
+  Future<void> _deleteNow(CalendarItem i) async {
     try {
       if (i.googleEventId != null && _google != null) {
         try {
@@ -200,22 +181,82 @@ class _CalendarViewState extends State<CalendarView> {
         } catch (_) {}
       }
       await SupabaseService.deleteCalendarItem(i.id);
-      setState(() => _items.removeWhere((x) => x.id == i.id));
+      if (mounted) setState(() => _items.removeWhere((x) => x.id == i.id));
+      _msg('Gelöscht');
     } catch (e) {
       _msg('Fehler: $e');
+    }
+  }
+
+  String? _kundeName(String? id) {
+    for (final c in _customers) {
+      if (c.id == id) return c.name;
+    }
+    return null;
+  }
+
+  String? _projektTitel(String? id) {
+    for (final p in _projects) {
+      if (p.id == id) return p.titel;
+    }
+    return null;
+  }
+
+  String _zeit(CalendarItem i) {
+    final t = DateFormat('HH:mm');
+    if (i.ganztaegig) {
+      if (i.ende != null &&
+          (i.ende!.year != i.datumZeit.year ||
+              i.ende!.month != i.datumZeit.month ||
+              i.ende!.day != i.datumZeit.day)) {
+        return 'ganztägig bis ${DateFormat('dd.MM.').format(i.ende!)}';
+      }
+      return 'ganztägig';
+    }
+    if (i.ende == null) return t.format(i.datumZeit);
+    final sameDay = i.ende!.year == i.datumZeit.year &&
+        i.ende!.month == i.datumZeit.month &&
+        i.ende!.day == i.datumZeit.day;
+    return sameDay
+        ? '${t.format(i.datumZeit)}–${t.format(i.ende!)}'
+        : '${t.format(i.datumZeit)} bis ${DateFormat('dd.MM. HH:mm').format(i.ende!)}';
+  }
+
+  List<CalendarItem> get _visible => _items.where((i) {
+        switch (_filter) {
+          case 'termine':
+            return i.typ == 'event';
+          case 'aufgaben':
+            return i.typ == 'task';
+          case 'offen':
+            return !i.erledigt;
+          default:
+            return true;
+        }
+      }).toList();
+
+  String _safeFmt(DateFormat f, DateTime d) {
+    try {
+      return f.format(d);
+    } catch (_) {
+      return DateFormat('dd.MM.yyyy').format(d);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final dayFmt = DateFormat('EEEE, dd.MM.yyyy', 'de_DE');
-    final timeFmt = DateFormat('HH:mm');
     final groups = <DateTime, List<CalendarItem>>{};
-    for (final i in _items) {
+    for (final i in _visible) {
       final k = DateTime(i.datumZeit.year, i.datumZeit.month, i.datumZeit.day);
       groups.putIfAbsent(k, () => []).add(i);
     }
     final days = groups.keys.toList()..sort();
+    for (final d in days) {
+      groups[d]!.sort((a, b) => a.datumZeit.compareTo(b.datumZeit));
+    }
+    final today = DateTime.now();
+    final todayKey = DateTime(today.year, today.month, today.day);
 
     return Scaffold(
       appBar: AppBar(
@@ -252,99 +293,138 @@ class _CalendarViewState extends State<CalendarView> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(),
-        child: const Icon(Icons.add),
+        icon: const Icon(Icons.add),
+        label: const Text('Eintrag'),
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                FilledButton.tonal(onPressed: _import, child: const Text('📥 CSV Import')),
-                FilledButton.tonal(
-                    onPressed: _items.isEmpty ? null : _export,
-                    child: const Text('📤 CSV Export')),
-              ],
-            ),
-          ),
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : RefreshIndicator(
-                    onRefresh: _load,
-                    child: _items.isEmpty
-                        ? ListView(children: const [
-                            SizedBox(height: 120),
-                            Center(child: Text('Noch keine Einträge')),
-                          ])
-                        : ListView(
-                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 88),
-                            children: [
-                              for (final d in days) ...[
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
-                                  child: Text(_safeFmt(dayFmt, d),
-                                      style: Theme.of(context).textTheme.titleSmall),
-                                ),
-                                for (final i in groups[d]!)
-                                  Dismissible(
-                                    key: ValueKey(i.id),
-                                    direction: DismissDirection.endToStart,
-                                    background: Container(
-                                      alignment: Alignment.centerRight,
-                                      padding: const EdgeInsets.only(right: 20),
-                                      color: Theme.of(context).colorScheme.errorContainer,
-                                      child: const Icon(Icons.delete),
-                                    ),
-                                    onDismissed: (_) => _delete(i),
-                                    child: Card(
-                                      margin: const EdgeInsets.only(bottom: 6),
-                                      child: ListTile(
-                                        onTap: () => _edit(i),
-                                        leading: Checkbox(
-                                            value: i.erledigt, onChanged: (_) => _toggle(i)),
-                                        title: Text(i.titel,
-                                            style: TextStyle(
-                                                decoration: i.erledigt
-                                                    ? TextDecoration.lineThrough
-                                                    : null)),
-                                        subtitle: Text(
-                                            '${i.typ == 'event' ? 'Termin' : 'Aufgabe'} · ${timeFmt.format(i.datumZeit)}'),
-                                        trailing: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            if (i.googleEventId != null)
-                                              const Padding(
-                                                padding: EdgeInsets.only(right: 6),
-                                                child: Icon(Icons.sync, size: 16),
-                                              ),
-                                            Icon(i.typ == 'event'
-                                                ? Icons.event
-                                                : Icons.task_alt),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 900),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    for (final e in const {
+                      'alle': 'Alle',
+                      'termine': 'Termine',
+                      'aufgaben': 'Aufgaben',
+                      'offen': 'Offen',
+                    }.entries)
+                      ChoiceChip(
+                        label: Text(e.value),
+                        selected: _filter == e.key,
+                        onSelected: (_) => setState(() => _filter = e.key),
+                      ),
+                    FilledButton.tonal(onPressed: _import, child: const Text('📥 CSV Import')),
+                    FilledButton.tonal(
+                        onPressed: _items.isEmpty ? null : _export,
+                        child: const Text('📤 CSV Export')),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : RefreshIndicator(
+                        onRefresh: _load,
+                        child: _visible.isEmpty
+                            ? ListView(children: const [
+                                SizedBox(height: 120),
+                                Center(child: Text('Keine Einträge')),
+                              ])
+                            : ListView(
+                                padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
+                                children: [
+                                  for (final d in days) ...[
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(4, 14, 4, 4),
+                                      child: Row(
+                                        children: [
+                                          Text(_safeFmt(dayFmt, d),
+                                              style: Theme.of(context).textTheme.titleSmall),
+                                          if (d == todayKey) ...[
+                                            const SizedBox(width: 8),
+                                            const Chip(
+                                              label: Text('Heute'),
+                                              visualDensity: VisualDensity.compact,
+                                            ),
                                           ],
-                                        ),
+                                          const Spacer(),
+                                          IconButton(
+                                            tooltip: 'Eintrag an diesem Tag',
+                                            icon: const Icon(Icons.add, size: 20),
+                                            onPressed: () => _edit(null, d),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                  ),
-                              ],
-                            ],
-                          ),
-                  ),
+                                    for (final i in groups[d]!) _card(i),
+                                  ],
+                                ],
+                              ),
+                      ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 
-  String _safeFmt(DateFormat f, DateTime d) {
-    try {
-      return f.format(d);
-    } catch (_) {
-      return DateFormat('dd.MM.yyyy').format(d);
-    }
+  Widget _card(CalendarItem i) {
+    final details = <String>[
+      _zeit(i),
+      if (_kundeName(i.kundeId) != null) _kundeName(i.kundeId)!,
+      if (_projektTitel(i.projektId) != null) _projektTitel(i.projektId)!,
+      if ((i.ort ?? '').isNotEmpty) '📍 ${i.ort}',
+    ];
+    return Card(
+      margin: const EdgeInsets.only(bottom: 6),
+      child: ListTile(
+        onTap: () => _edit(i),
+        leading: i.typ == 'task'
+            ? Checkbox(value: i.erledigt, onChanged: (_) => _toggle(i))
+            : const Icon(Icons.event),
+        title: Text(
+          i.titel,
+          style: TextStyle(
+              decoration: i.erledigt ? TextDecoration.lineThrough : null),
+        ),
+        subtitle: Text(
+          '${i.typ == 'event' ? 'Termin' : 'Aufgabe'} · ${details.join(' · ')}'
+          '${(i.notizen ?? '').isNotEmpty ? '\n${i.notizen}' : ''}',
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+        ),
+        isThreeLine: (i.notizen ?? '').isNotEmpty,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (i.googleEventId != null)
+              const Padding(
+                padding: EdgeInsets.only(right: 4),
+                child: Tooltip(message: 'Mit Google Kalender verknüpft', child: Icon(Icons.sync, size: 16)),
+              ),
+            PopupMenuButton<String>(
+              tooltip: 'Mehr',
+              onSelected: (v) {
+                if (v == 'edit') _edit(i);
+                if (v == 'del') _confirmDelete(i);
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'edit', child: Text('Bearbeiten')),
+                PopupMenuItem(value: 'del', child: Text('Löschen')),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

@@ -244,7 +244,7 @@ async function handleFeed(token: string): Promise<Response> {
   if (!feed) return new Response("Not found", { status: 404 });
 
   const [kal, proj] = await Promise.all([
-    admin.from("kalender").select("id,typ,titel,datum_zeit,erledigt")
+    admin.from("kalender").select("id,typ,titel,datum_zeit,erledigt,ende,ganztaegig,ort,notizen")
       .eq("user_id", feed.user_id),
     admin.from("projekte").select("id,titel,deadline")
       .eq("user_id", feed.user_id).not("deadline", "is", null),
@@ -263,17 +263,28 @@ async function handleFeed(token: string): Promise<Response> {
   ];
   for (const k of kal.data ?? []) {
     const start = new Date(k.datum_zeit);
-    const end = new Date(start.getTime() + 60 * 60 * 1000);
     const prefix = k.typ === "task" ? (k.erledigt ? "✓ " : "☐ ") : "";
-    lines.push(
+    const ev = [
       "BEGIN:VEVENT",
       `UID:${k.id}@personaldashboard`,
       `DTSTAMP:${now}`,
-      `DTSTART:${icsStamp(start)}`,
-      `DTEND:${icsStamp(end)}`,
-      `SUMMARY:${icsEscape(prefix + k.titel)}`,
-      "END:VEVENT",
-    );
+    ];
+    if (k.ganztaegig) {
+      const last = k.ende ? new Date(k.ende) : start;
+      const next = new Date(Date.UTC(last.getUTCFullYear(), last.getUTCMonth(), last.getUTCDate() + 1));
+      ev.push(
+        `DTSTART;VALUE=DATE:${icsStamp(start).slice(0, 8)}`,
+        `DTEND;VALUE=DATE:${icsStamp(next).slice(0, 8)}`,
+      );
+    } else {
+      const end = k.ende ? new Date(k.ende) : new Date(start.getTime() + 60 * 60 * 1000);
+      ev.push(`DTSTART:${icsStamp(start)}`, `DTEND:${icsStamp(end)}`);
+    }
+    ev.push(`SUMMARY:${icsEscape(prefix + k.titel)}`);
+    if (k.ort) ev.push(`LOCATION:${icsEscape(k.ort)}`);
+    if (k.notizen) ev.push(`DESCRIPTION:${icsEscape(k.notizen)}`);
+    ev.push("END:VEVENT");
+    lines.push(...ev);
   }
   for (const p of proj.data ?? []) {
     const d = String(p.deadline).replaceAll("-", "");

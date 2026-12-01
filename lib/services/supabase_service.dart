@@ -339,6 +339,14 @@ class SupabaseService {
     await _db.from('ki_chats').delete().eq('id', chatId);
   }
 
+  static Future<void> disconnectInstagram() async {
+    await _db.from('instagram_insights').delete().eq('user_id', _uid);
+  }
+
+  static Future<void> renameChat(String chatId, String titel) async {
+    await _db.from('ki_chats').update({'titel': titel}).eq('id', chatId);
+  }
+
   // Insights (ohne access_token via View)
   static Future<InstagramInsights?> getInsights() async {
     final row =

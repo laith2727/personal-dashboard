@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/project.dart';
 import '../../models/shotlist.dart';
 import '../../services/supabase_service.dart';
+import '../widgets/confirm.dart';
 
 class ShotlistView extends StatefulWidget {
   final Project project;
@@ -235,9 +236,28 @@ class _ShotlistViewState extends State<ShotlistView> {
                         if (s.audioSfx.isNotEmpty) '🔊 ${s.audioSfx}',
                       ].join('\n')),
                       isThreeLine: meta.isNotEmpty && s.audioSfx.isNotEmpty,
-                      trailing: ReorderableDragStartListener(
-                        index: i,
-                        child: const Icon(Icons.drag_handle),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          PopupMenuButton<String>(
+                            tooltip: 'Mehr',
+                            onSelected: (v) async {
+                              if (v == 'edit') _editScene(i);
+                              if (v == 'del' &&
+                                  await confirmDelete(context, 'Szene löschen?')) {
+                                _mutate(() => _scenes.removeAt(i));
+                              }
+                            },
+                            itemBuilder: (_) => const [
+                              PopupMenuItem(value: 'edit', child: Text('Bearbeiten')),
+                              PopupMenuItem(value: 'del', child: Text('Löschen')),
+                            ],
+                          ),
+                          ReorderableDragStartListener(
+                            index: i,
+                            child: const Icon(Icons.drag_handle),
+                          ),
+                        ],
                       ),
                     ),
                   ),

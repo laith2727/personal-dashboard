@@ -114,7 +114,7 @@ export async function sync(userId: string) {
   const base = eventsUrl(conn.calendar_id ?? "primary");
 
   const { data: rows, error } = await db.from("kalender")
-    .select("id,typ,titel,datum_zeit,erledigt,google_event_id,google_updated,updated_at")
+    .select("id,typ,titel,datum_zeit,erledigt,ende,ganztaegig,ort,notizen,google_event_id,google_updated,updated_at")
     .eq("user_id", userId);
   if (error) throw error;
   const local = rows ?? [];
@@ -123,14 +123,27 @@ export async function sync(userId: string) {
 
   // 1) lokal -> Google (Aufgaben als Termin mit Präfix „☐ “ bzw. „✓ “)
   for (const r of local) {
-    const start = new Date(r.datum_zeit);
+    const startD = new Date(r.datum_zeit);
+    const endD = r.ende ? new Date(r.ende) : null;
     const summary = r.typ === "task"
       ? `${r.erledigt ? "✓" : "☐"} ${r.titel}`
       : r.titel;
+    const dayAfter = (d: Date) =>
+      new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1))
+        .toISOString().slice(0, 10);
     const body = JSON.stringify({
       summary,
-      start: { dateTime: start.toISOString() },
-      end: { dateTime: new Date(start.getTime() + 3600_000).toISOString() },
+      location: r.ort ?? "",
+      description: r.notizen ?? "",
+      start: r.ganztaegig
+        ? { date: startD.toISOString().slice(0, 10), dateTime: null }
+        : { dateTime: startD.toISOString(), date: null },
+      end: r.ganztaegig
+        ? { date: dayAfter(endD ?? startD), dateTime: null }
+        : {
+          dateTime: (endD ?? new Date(startD.getTime() + 3600_000)).toISOString(),
+          date: null,
+        },
     });
     if (!r.google_event_id) {
       const res = await fetch(base, { method: "POST", headers, body });
@@ -200,6 +213,17 @@ export async function sync(userId: string) {
       if (!startRaw) continue;
       let titel = ev.summary ?? "(ohne Titel)";
       const datum = new Date(startRaw).toISOString();
+      const ganztaegig = !!ev.start?.date;
+      let ende: string | null = null;
+      if (ganztaegig && ev.end?.date) {
+        const e = new Date(`${ev.end.date}T00:00:00Z`);
+        e.setUTCDate(e.getUTCDate() - 1);
+        ende = e.toISOString();
+      } else if (ev.end?.dateTime) {
+        ende = new Date(ev.end.dateTime).toISOString();
+      }
+      const ort: string | null = ev.location ? String(ev.location) : null;
+      const notizen: string | null = ev.description ? String(ev.description) : null;
       let erledigt: boolean | undefined;
       if (existing?.typ === "task") {
         const m = /^([✓☐])\s*(.*)$/s.exec(titel);
@@ -219,6 +243,10 @@ export async function sync(userId: string) {
             .update({
               titel,
               datum_zeit: datum,
+              ende,
+              ganztaegig,
+              ort,
+              notizen,
               google_updated: ev.updated,
               ...(erledigt === undefined ? {} : { erledigt }),
             })
@@ -231,6 +259,10 @@ export async function sync(userId: string) {
           typ: "event",
           titel,
           datum_zeit: datum,
+          ende,
+          ganztaegig,
+          ort,
+          notizen,
           google_event_id: ev.id,
           google_updated: ev.updated,
         });

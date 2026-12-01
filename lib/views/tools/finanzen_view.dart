@@ -6,6 +6,7 @@ import '../../models/customer.dart';
 import '../../models/finanz.dart';
 import '../../models/project.dart';
 import '../../services/supabase_service.dart';
+import '../widgets/confirm.dart';
 
 final _eur = NumberFormat.currency(locale: 'de_DE', symbol: '€');
 final _datumFmt = DateFormat('dd.MM.yyyy');
@@ -531,9 +532,29 @@ class _FinanzenViewState extends State<FinanzenView>
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
-            trailing: Text(
-              '${e.istEinnahme ? '+' : '-'} ${_eur.format(e.betrag)}',
-              style: TextStyle(color: farbe, fontWeight: FontWeight.w600),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '${e.istEinnahme ? '+' : '-'} ${_eur.format(e.betrag)}',
+                  style: TextStyle(color: farbe, fontWeight: FontWeight.w600),
+                ),
+                PopupMenuButton<String>(
+                  tooltip: 'Mehr',
+                  onSelected: (v) async {
+                    if (v == 'edit') _bearbeiten(e);
+                    if (v == 'del' && await confirmDelete(context, 'Buchung löschen?')) {
+                      if (await _loeschen(e) && mounted) {
+                        setState(() => _eintraege.removeWhere((x) => x.id == e.id));
+                      }
+                    }
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'edit', child: Text('Bearbeiten')),
+                    PopupMenuItem(value: 'del', child: Text('Löschen')),
+                  ],
+                ),
+              ],
             ),
           ),
         ),
