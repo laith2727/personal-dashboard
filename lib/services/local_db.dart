@@ -14,6 +14,8 @@ abstract class LocalPersistence {
 /// Kleiner lokaler Ersatz für die Supabase-Abfragen, die die App nutzt
 /// (select, insert, update, delete, upsert mit eq, like, order, range, single, maybeSingle).
 /// Zeilen liegen als JSON-Objekte je Tabelle; für eine Person mit einigen tausend Einträgen reicht das.
+/// Gelöschte Zeilen bleiben als Löschmarke (`_geloescht`) erhalten, damit der Abgleich zwischen Geräten
+/// ein Löschen von einem fehlenden Eintrag unterscheiden kann. Beim Zusammenführen gewinnt je Zeile der neuere `updated_at`.
 /// shortcut: gesamter Stand im Speicher und als eine Datei, bei sehr großen Datenmengen auf SQLite umstellen.
 class LocalDb {
   LocalDb(this._persistence);
@@ -36,27 +38,98 @@ class LocalDb {
           e.key: [for (final r in e.value as List) Map<String, dynamic>.from(r as Map)]
       };
     }
+    _alteMarkenEntfernen();
     _loaded = true;
   }
 
+  final _changes = StreamController<void>.broadcast();
+
+  /// Meldet jede Änderung der Daten (für den Abgleich im Hintergrund).
+  Stream<void> get changes => _changes.stream;
+
+  static const _marke = '_geloescht';
+  static const _marken_tage = 90;
+
+  static DateTime _ts(Map<String, dynamic> r) =>
+      DateTime.tryParse((r['updated_at'] ?? r['created_at'] ?? '') as String)?.toUtc() ??
+      DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+
   Future<void> _flush() {
+    _changes.add(null);
     final json = jsonEncode(_tables);
     _writeQueue = _writeQueue.then((_) => _persistence.save(json));
     return _writeQueue;
   }
 
-  /// Gesamten Stand als Text, zum Sichern.
+  /// Gesamten Stand ohne gelöschte Einträge als Text, zum Sichern.
   Future<String> exportJson() async {
     await ensureLoaded();
     return const JsonEncoder.withIndent('  ').convert({
       'exportiert_am': DateTime.now().toIso8601String(),
-      ..._tables,
+      for (final e in _tables.entries)
+        e.key: e.value.where((r) => r[_marke] != true).toList(),
     });
   }
 
+  /// Stand mit Löschmarken, so wie er zwischen Geräten abgeglichen wird.
+  Future<String> snapshotJson() async {
+    await ensureLoaded();
+    return jsonEncode(_tables);
+  }
+
+  /// Führt den Stand eines anderen Geräts ein. Je Zeile gewinnt die neuere Änderung, bei Gleichstand die eigene.
+  /// [lokalGeaendert]: der eigene Stand hat sich verändert. [fremdVeraltet]: der andere Stand muss den eigenen noch bekommen.
+  Future<({bool lokalGeaendert, bool fremdVeraltet})> mergeJson(String remote) async {
+    await ensureLoaded();
+    final decoded = jsonDecode(remote) as Map<String, dynamic>;
+    var lokal = false;
+    var fremd = false;
+    final tabellen = {...decoded.keys, ..._tables.keys};
+    for (final t in tabellen) {
+      final eigene = _tables[t] ?? [];
+      final fremde = [for (final r in (decoded[t] as List? ?? const [])) Map<String, dynamic>.from(r as Map)];
+      final eigeneId = {for (final r in eigene) r['id']: r};
+      final fremdeId = {for (final r in fremde) r['id']: r};
+      for (final f in fremde) {
+        final e = eigeneId[f['id']];
+        if (e == null) {
+          eigene.add(f);
+          lokal = true;
+        } else if (_ts(f).isAfter(_ts(e))) {
+          eigene[eigene.indexOf(e)] = f;
+          lokal = true;
+        } else if (_ts(e).isAfter(_ts(f))) {
+          fremd = true;
+        }
+      }
+      for (final e in eigene) {
+        if (!fremdeId.containsKey(e['id'])) fremd = true;
+      }
+      _tables[t] = eigene;
+    }
+    if (lokal) await _flush();
+    return (lokalGeaendert: lokal, fremdVeraltet: fremd);
+  }
+
+  void _alteMarkenEntfernen() {
+    final grenze = DateTime.now().toUtc().subtract(const Duration(days: _marken_tage));
+    for (final rows in _tables.values) {
+      rows.removeWhere((r) => r[_marke] == true && _ts(r).isBefore(grenze));
+    }
+  }
+
+  /// Löscht alles. Mit Löschmarken, damit ein verbundenes Gerät die Daten nicht zurückbringt.
   Future<void> deleteAll() async {
-    _tables = {};
-    _loaded = true;
+    await ensureLoaded();
+    final now = DateTime.now().toUtc().toIso8601String();
+    for (final rows in _tables.values) {
+      for (final r in rows) {
+        final id = r['id'];
+        r
+          ..clear()
+          ..addAll({'id': id, _marke: true, 'updated_at': now});
+      }
+    }
     await _flush();
   }
 
@@ -155,7 +228,7 @@ class LocalQuery implements Future<dynamic> {
   }
 
   List<Map<String, dynamic>> _matching(List<Map<String, dynamic>> rows) =>
-      rows.where((r) => _filters.every((f) => f(r))).toList();
+      rows.where((r) => r[LocalDb._marke] != true && _filters.every((f) => f(r))).toList();
 
   Future<dynamic> _run() async {
     await _db.ensureLoaded();
@@ -166,6 +239,7 @@ class LocalQuery implements Future<dynamic> {
     Map<String, dynamic> neu(Map<String, dynamic> d) => {
           'id': LocalDb.newId(),
           'created_at': now,
+          'updated_at': now,
           ...jsonDecode(jsonEncode(d)) as Map<String, dynamic>,
         };
 
@@ -185,7 +259,7 @@ class LocalQuery implements Future<dynamic> {
         for (final d in list) {
           final key = conflict ?? ['id'];
           final i = d.containsKey(key.first)
-              ? rows.indexWhere((r) => key.every((k) => r[k] == d[k]))
+              ? rows.indexWhere((r) => r[LocalDb._marke] != true && key.every((k) => r[k] == d[k]))
               : -1;
           if (i >= 0) {
             rows[i] = {...rows[i], ...jsonDecode(jsonEncode(d)) as Map<String, dynamic>, 'updated_at': now};
@@ -207,8 +281,13 @@ class LocalQuery implements Future<dynamic> {
         await _db._flush();
       case 'delete':
         final weg = _matching(rows);
-        rows.removeWhere(weg.contains);
-        out = weg;
+        out = [for (final r in weg) Map<String, dynamic>.from(r)];
+        for (final r in weg) {
+          final id = r['id'];
+          r
+            ..clear()
+            ..addAll({'id': id, LocalDb._marke: true, 'updated_at': now});
+        }
         await _db._flush();
     }
 

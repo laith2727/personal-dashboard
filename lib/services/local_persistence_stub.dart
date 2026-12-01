@@ -1,12 +1,15 @@
 import 'local_db.dart';
 
 /// Web: nur im Arbeitsspeicher (der lokale Modus ist für die Desktop-Version gedacht).
-LocalPersistence createPersistence() => _Memory();
+final _speicher = <String, String>{};
+
+LocalPersistence createPersistence([String name = 'personal_dashboard_daten.json']) => _Memory(name);
 
 class _Memory implements LocalPersistence {
-  String? _data;
+  _Memory(this._name);
+  final String _name;
   @override
-  Future<String?> load() async => _data;
+  Future<String?> load() async => _speicher[_name];
   @override
-  Future<void> save(String json) async => _data = json;
+  Future<void> save(String json) async => _speicher[_name] = json;
 }
