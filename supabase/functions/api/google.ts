@@ -6,7 +6,8 @@ const CLIENT_ID = Deno.env.get("GOOGLE_CLIENT_ID") ?? "";
 const CLIENT_SECRET = Deno.env.get("GOOGLE_CLIENT_SECRET") ?? "";
 const WEB_APP_URL = (Deno.env.get("WEB_APP_URL") ?? "").replace(/\/+$/, "");
 
-export const GOOGLE_CALLBACK = `${SUPABASE_URL}/functions/v1/api`;
+// Rückweg über die eigene Domain (statische Seite /oauth/google.html leitet an die Funktion weiter)
+export const GOOGLE_CALLBACK = `${WEB_APP_URL}/oauth/google.html`;
 const admin = () => createClient(SUPABASE_URL, SERVICE_KEY);
 
 const redirectTo = (status: string) =>

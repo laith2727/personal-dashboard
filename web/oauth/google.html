@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <title>Weiterleitung …</title>
+</head>
+<body>
+  <p>Einen Moment bitte, die Verbindung mit Google wird abgeschlossen …</p>
+  <script>
+    // Reicht code, state und error von Google an die Serverfunktion weiter.
+    var p = new URLSearchParams(window.location.search);
+    var out = new URLSearchParams();
+    ['code', 'state', 'error'].forEach(function (k) { if (p.get(k)) out.set(k, p.get(k)); });
+    window.location.replace(
+      'https://rcpgwkucmtuzwvfvqiub.supabase.co/functions/v1/api?' + out.toString());
+  </script>
+</body>
+</html>
