@@ -50,7 +50,6 @@ class EdgeApi {
     required String to,
     required String subject,
     required String text,
-    bool draft = false,
     String? attachmentName,
     String? attachmentBase64,
   }) async {
@@ -59,7 +58,6 @@ class EdgeApi {
       'to': to,
       'subject': subject,
       'text': text,
-      'draft': draft,
       if (attachmentBase64 != null)
         'attachment': {'filename': attachmentName ?? 'Anhang.pdf', 'base64': attachmentBase64},
     });

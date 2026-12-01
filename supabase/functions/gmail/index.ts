@@ -169,13 +169,6 @@ Deno.serve(async (req) => {
         String(body.text ?? "").slice(0, 50000),
         body.attachment?.base64 ? body.attachment : undefined,
       )));
-      if (body.draft === true) {
-        const d = await gmail("drafts", t.access, {
-          method: "POST",
-          body: JSON.stringify({ message: { raw } }),
-        });
-        return json({ ok: true, draft: true, id: d.id });
-      }
       const m = await gmail("messages/send", t.access, {
         method: "POST",
         body: JSON.stringify({ raw }),

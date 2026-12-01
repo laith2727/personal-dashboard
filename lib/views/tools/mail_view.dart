@@ -173,7 +173,7 @@ class _MailViewState extends State<MailView> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
   }
 
-  Future<void> _sendGmail({required bool draft}) async {
+  Future<void> _sendGmail() async {
     final to = _kunde?.email?.trim() ?? '';
     if (to.isEmpty) {
       _snack('Wählen Sie einen Kunden mit E-Mail-Adresse');
@@ -201,11 +201,10 @@ class _MailViewState extends State<MailView> {
         to: to,
         subject: _betreff.text,
         text: _text.text,
-        draft: draft,
         attachmentName: name,
         attachmentBase64: b64,
       );
-      _snack(draft ? 'Entwurf in Gmail gespeichert' : 'E-Mail an $to gesendet');
+      _snack('E-Mail an $to gesendet');
     } catch (e) {
       _snack('$e');
     } finally {
@@ -354,14 +353,7 @@ class _MailViewState extends State<MailView> {
                           label: const Text('Über Gmail senden'),
                           onPressed: _sending || _gmail?['connected'] != true
                               ? null
-                              : () => _sendGmail(draft: false),
-                        ),
-                        OutlinedButton.icon(
-                          icon: const Icon(Icons.drafts_outlined),
-                          label: const Text('Als Gmail-Entwurf'),
-                          onPressed: _sending || _gmail?['connected'] != true
-                              ? null
-                              : () => _sendGmail(draft: true),
+                              : _sendGmail,
                         ),
                         OutlinedButton.icon(
                           icon: const Icon(Icons.mail_outline),
