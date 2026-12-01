@@ -18,7 +18,9 @@ import 'views/tools/links_view.dart';
 import 'views/tools/mail_view.dart';
 import 'views/tools/vertraege_view.dart';
 import 'views/tools/dokumente_view.dart';
+import 'views/tools/content_planer_view.dart';
 import 'views/tools/equipment_view.dart';
+import 'views/tools/social_analytics_view.dart';
 import 'views/tools/finanzen_view.dart';
 import 'views/tools/locations_view.dart';
 import 'views/tools/profil_view.dart';
@@ -74,6 +76,10 @@ class PersonalDashboardApp extends StatelessWidget {
         page = _guard(() => const KiAssistantView());
       case '/links':
         page = _guard(() => const LinksView());
+      case '/social':
+        page = _guard(() => const SocialAnalyticsView());
+      case '/content':
+        page = _guard(() => const ContentPlanerView());
       case '/equipment':
         page = _guard(() => const EquipmentView());
       case '/zeiten':

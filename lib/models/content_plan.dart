@@ -1,0 +1,125 @@
+class ContentPlanItem {
+  final String id;
+  final String userId;
+  final String titel;
+  final String plattform;
+  final String format;
+  final String status;
+  final DateTime? geplantFuer;
+  final String? caption;
+  final String? hashtags;
+  final String? projektId;
+  final String? kundeId;
+  final String? notizen;
+  final String? postUrl;
+  final DateTime createdAt;
+
+  static const Map<String, String> plattformLabels = {
+    'instagram': 'Instagram',
+    'tiktok': 'TikTok',
+    'youtube': 'YouTube',
+    'sonstige': 'Sonstige',
+  };
+
+  static const Map<String, String> formatLabels = {
+    'reel': 'Reel',
+    'karussell': 'Karussell',
+    'foto': 'Foto',
+    'video': 'Video',
+    'story': 'Story',
+    'sonstige': 'Sonstige',
+  };
+
+  static const Map<String, String> statusLabels = {
+    'idee': 'Idee',
+    'geplant': 'Geplant',
+    'produziert': 'Produziert',
+    'veroeffentlicht': 'Veröffentlicht',
+  };
+
+  ContentPlanItem({
+    this.id = '',
+    this.userId = '',
+    required this.titel,
+    this.plattform = 'instagram',
+    this.format = 'reel',
+    this.status = 'idee',
+    this.geplantFuer,
+    this.caption,
+    this.hashtags,
+    this.projektId,
+    this.kundeId,
+    this.notizen,
+    this.postUrl,
+    DateTime? createdAt,
+  }) : createdAt = createdAt ?? DateTime.now();
+
+  factory ContentPlanItem.fromJson(Map<String, dynamic> json) => ContentPlanItem(
+        id: json['id'] as String? ?? '',
+        userId: json['user_id'] as String? ?? '',
+        titel: json['titel'] as String,
+        plattform: json['plattform'] as String? ?? 'instagram',
+        format: json['format'] as String? ?? 'reel',
+        status: json['status'] as String? ?? 'idee',
+        geplantFuer: json['geplant_fuer'] == null
+            ? null
+            : DateTime.parse(json['geplant_fuer'] as String).toLocal(),
+        caption: json['caption'] as String?,
+        hashtags: json['hashtags'] as String?,
+        projektId: json['projekt_id'] as String?,
+        kundeId: json['kunde_id'] as String?,
+        notizen: json['notizen'] as String?,
+        postUrl: json['post_url'] as String?,
+        createdAt: json['created_at'] == null
+            ? null
+            : DateTime.parse(json['created_at'] as String).toLocal(),
+      );
+
+  /// id, user_id und created_at werden von DB/Service gesetzt.
+  Map<String, dynamic> toJson() => {
+        'titel': titel,
+        'plattform': plattform,
+        'format': format,
+        'status': status,
+        'geplant_fuer': geplantFuer?.toUtc().toIso8601String(),
+        'caption': caption,
+        'hashtags': hashtags,
+        'projekt_id': projektId,
+        'kunde_id': kundeId,
+        'notizen': notizen,
+        'post_url': postUrl,
+      };
+
+  ContentPlanItem copyWith({
+    String? id,
+    String? userId,
+    String? titel,
+    String? plattform,
+    String? format,
+    String? status,
+    DateTime? geplantFuer,
+    String? caption,
+    String? hashtags,
+    String? projektId,
+    String? kundeId,
+    String? notizen,
+    String? postUrl,
+    DateTime? createdAt,
+  }) =>
+      ContentPlanItem(
+        id: id ?? this.id,
+        userId: userId ?? this.userId,
+        titel: titel ?? this.titel,
+        plattform: plattform ?? this.plattform,
+        format: format ?? this.format,
+        status: status ?? this.status,
+        geplantFuer: geplantFuer ?? this.geplantFuer,
+        caption: caption ?? this.caption,
+        hashtags: hashtags ?? this.hashtags,
+        projektId: projektId ?? this.projektId,
+        kundeId: kundeId ?? this.kundeId,
+        notizen: notizen ?? this.notizen,
+        postUrl: postUrl ?? this.postUrl,
+        createdAt: createdAt ?? this.createdAt,
+      );
+}

@@ -3,12 +3,14 @@ import 'dart:convert';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/calendar.dart';
+import '../models/content_plan.dart';
 import '../models/customer.dart';
 import '../models/dokument.dart';
 import '../models/equipment.dart';
 import '../models/finanz.dart';
 import '../models/location.dart';
 import '../models/profil.dart';
+import '../models/social.dart';
 import '../models/vertrag.dart';
 import '../models/zeit.dart';
 import 'plan.dart';
@@ -247,6 +249,43 @@ class SupabaseService {
     }
     return '$p-$year-${(max + 1).toString().padLeft(3, '0')}';
   }
+
+  // Content-Planer
+  static Future<List<ContentPlanItem>> getContentPlan() async =>
+      (await _rows('content_plan', orderBy: 'geplant_fuer', ascending: true))
+          .map(ContentPlanItem.fromJson)
+          .toList();
+  static Future<void> saveContentPlan(ContentPlanItem c) =>
+      _save('content_plan', c.id, c.toJson());
+  static Future<void> deleteContentPlan(String id) => _delete('content_plan', id);
+
+  // Social-Analyse
+  static Future<List<SocialPost>> getSocialPosts() async =>
+      (await _rows('social_posts', orderBy: 'veroeffentlicht_am'))
+          .map(SocialPost.fromJson)
+          .toList();
+  static Future<void> saveSocialPosts(List<SocialPost> posts) async {
+    final uid = _uid;
+    final rows = [for (final p in posts) {...p.toJson(), 'user_id': uid}];
+    for (var i = 0; i < rows.length; i += 100) {
+      await _db
+          .from('social_posts')
+          .upsert(rows.skip(i).take(100).toList(), onConflict: 'user_id,plattform,externe_id');
+    }
+  }
+  static Future<void> deleteSocialPost(String id) => _delete('social_posts', id);
+  static Future<void> deleteSocialPosts({String? plattform, String? quelle}) async {
+    var q = _db.from('social_posts').delete().eq('user_id', _uid);
+    if (plattform != null) q = q.eq('plattform', plattform);
+    if (quelle != null) q = q.eq('quelle', quelle);
+    await q;
+  }
+  static Future<List<SocialTag>> getSocialTage() async =>
+      (await _rows('social_tagesstand', orderBy: 'tag', ascending: true))
+          .map(SocialTag.fromJson)
+          .toList();
+  static Future<List<SocialPublikum>> getSocialPublikum() async =>
+      (await _rows('social_publikum')).map(SocialPublikum.fromJson).toList();
 
   // Verträge & Releases
   static Future<List<Vertrag>> getVertraege() async =>

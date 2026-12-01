@@ -43,6 +43,9 @@ class EdgeApi {
   }
 
   // Gmail
+  static Future<Map<String, dynamic>> instagramSync() =>
+      _invoke('social', {'action': 'instagram_sync'});
+
   static Future<Map<String, dynamic>> gmailStatus() =>
       _invoke('gmail', {'action': 'status'});
 

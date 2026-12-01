@@ -34,6 +34,8 @@ const _tiles = [
   _Tile('/vertraege', 'Verträge & Releases', Icons.draw_outlined, 'Business'),
   _Tile('/mail', 'E-Mail-Vorlagen', Icons.mail_outline, 'Business'),
   _Tile('/instagram', 'Instagram', Icons.insights_outlined, 'Marketing'),
+  _Tile('/social', 'Social-Analyse', Icons.query_stats_outlined, 'Marketing'),
+  _Tile('/content', 'Content-Planer', Icons.event_note_outlined, 'Marketing'),
   _Tile('/ki', 'KI-Assistent', Icons.auto_awesome_outlined, 'Marketing'),
   _Tile('/links', 'Links', Icons.link, 'Marketing'),
   _Tile('/profil', 'Einstellungen', Icons.settings_outlined, 'Konto'),
