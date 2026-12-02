@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/project.dart';
 import '../../services/supabase_service.dart';
+import '../widgets/projekt_bezug.dart';
 
 final _money = NumberFormat.currency(locale: 'de_DE', symbol: '€');
 final _date = DateFormat('dd.MM.yyyy');
@@ -296,6 +297,16 @@ class _ProjectDetailViewState extends State<ProjectDetailView> {
                 alignment: Alignment.centerLeft,
                 child: FilledButton(
                     onPressed: _saveFields, child: const Text('Details speichern')),
+              ),
+              const Divider(height: 40),
+              ProjektBezug(
+                projekt: _p,
+                onGeaendert: _stats,
+                onPackliste: (punkte) {
+                  final da = _p.checkliste.map((c) => c.text).toSet();
+                  _persist(_p.copyWith(checkliste: [..._p.checkliste, for (final t in punkte) if (!da.contains(t)) ChecklistItem(text: t)]));
+                  _msg('Zur Checkliste hinzugefügt');
+                },
               ),
               const Divider(height: 40),
               Row(

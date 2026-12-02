@@ -339,6 +339,9 @@ class DokumentEditView extends StatefulWidget {
   final List<Project> projects;
   final Profil profil;
 
+  /// Vorbelegung bei einem neuen Dokument.
+  final String? vorProjekt, vorKunde;
+
   const DokumentEditView({
     super.key,
     required this.dokument,
@@ -346,6 +349,8 @@ class DokumentEditView extends StatefulWidget {
     required this.customers,
     required this.projects,
     required this.profil,
+    this.vorProjekt,
+    this.vorKunde,
   });
 
   @override
@@ -381,8 +386,8 @@ class _PosCtrl {
 
 class _DokumentEditViewState extends State<DokumentEditView> {
   late String _nummer = widget.dokument?.nummer ?? '';
-  late String? _kundeId = widget.dokument?.kundeId;
-  late String? _projektId = widget.dokument?.projektId;
+  late String? _kundeId = widget.dokument == null ? widget.vorKunde : widget.dokument!.kundeId;
+  late String? _projektId = widget.dokument == null ? widget.vorProjekt : widget.dokument!.projektId;
   late String _status = widget.dokument?.status ?? 'entwurf';
   late DateTime _datum = widget.dokument?.datum ?? DateTime.now();
   late DateTime? _faellig = widget.dokument?.faelligAm ??

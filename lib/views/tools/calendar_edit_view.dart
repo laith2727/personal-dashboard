@@ -14,12 +14,17 @@ class CalendarEditView extends StatefulWidget {
   final List<Project> projects;
   final DateTime? initialDate;
 
+  /// Vorbelegung bei einem neuen Eintrag.
+  final String? vorProjekt, vorKunde;
+
   const CalendarEditView({
     super.key,
     this.item,
     required this.customers,
     required this.projects,
     this.initialDate,
+    this.vorProjekt,
+    this.vorKunde,
   });
 
   @override
@@ -34,8 +39,8 @@ class _CalendarEditViewState extends State<CalendarEditView> {
   late bool _ganztaegig = widget.item?.ganztaegig ?? false;
   late DateTime _start = widget.item?.datumZeit ?? _defaultStart();
   late DateTime? _ende = widget.item?.ende;
-  late String? _kundeId = widget.item?.kundeId;
-  late String? _projektId = widget.item?.projektId;
+  late String? _kundeId = widget.item == null ? widget.vorKunde : widget.item!.kundeId;
+  late String? _projektId = widget.item == null ? widget.vorProjekt : widget.item!.projektId;
   late bool _erledigt = widget.item?.erledigt ?? false;
   bool _saving = false;
 

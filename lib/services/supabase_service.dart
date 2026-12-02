@@ -257,7 +257,12 @@ class SupabaseService {
           .toList();
   static Future<void> saveDokument(Dokument d) =>
       _save('dokumente', d.id, d.toJson());
-  static Future<void> deleteDokument(String id) => _delete('dokumente', id);
+  static Future<void> deleteDokument(String id) async {
+    final r = await _db.from('dokumente').select('nummer,typ').eq('id', id).maybeSingle();
+    await _delete('dokumente', id);
+    // abgerechnete Zeiten werden mit der gelöschten Rechnung wieder frei
+    if (r?['typ'] == 'rechnung') await _db.from('zeiten').update({'abgerechnet': null}).eq('abgerechnet', r!['nummer'] as String);
+  }
 
   /// Nächste freie Nummer, z. B. R-2026-003 / A-2026-001.
   static Future<String> nextDokumentNummer(String typ, String prefix) async {
