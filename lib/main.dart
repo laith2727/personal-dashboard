@@ -247,6 +247,8 @@ class PersonalDashboardApp extends StatelessWidget {
       ],
       initialRoute: '/',
       onGenerateRoute: _route,
+      // Ein Direktlink öffnet genau diese Seite, nicht zusätzlich die Startseite darunter (kein sinnloser Zurück-Pfeil)
+      onGenerateInitialRoutes: (name) => [_route(RouteSettings(name: name))],
     );
   }
 }
