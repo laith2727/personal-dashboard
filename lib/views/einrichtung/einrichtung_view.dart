@@ -112,7 +112,7 @@ class _EinrichtungViewState extends State<EinrichtungView> {
     'Was machen Sie?',
     'Angaben für Rechnungen',
     'Kosten und Preise',
-    if (Betrieb.lokal) 'Ihre Zugänge',
+    'Ihre Zugänge',
     if (Betrieb.lokal) 'Geräte und Erinnerungen',
   ];
   static final _texte = [
@@ -121,7 +121,7 @@ class _EinrichtungViewState extends State<EinrichtungView> {
     'Das hilft beim Einordnen. Sie können es jederzeit ändern.',
     'Diese Angaben stehen auf Angeboten, Rechnungen und in der E-Rechnung.',
     'Je genauer Ihre Angaben, desto verlässlicher der Tages- und Stundensatz. Was Sie noch nicht wissen, lassen Sie leer.',
-    if (Betrieb.lokal) 'Für KI, Instagram, YouTube, Google und Ihre Cloud. Alles bleibt auf diesem Gerät. Was Sie nicht nutzen, lassen Sie leer.',
+    'Für KI, Instagram (Meta-API), YouTube und mehr. Alles ist freiwillig: Was Sie nicht nutzen, lassen Sie leer.',
     if (Betrieb.lokal) 'Zum Schluss: Abgleich mit weiteren Geräten und Mitteilungen.',
   ];
   final _kalkulation = GlobalKey<KalkulationFormularState>();

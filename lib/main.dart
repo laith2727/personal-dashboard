@@ -11,6 +11,7 @@ import 'config/betrieb.dart';
 import 'services/abgleich.dart';
 import 'services/recovery.dart';
 import 'services/supabase_service.dart';
+import 'services/zugang.dart';
 import 'views/auth_view.dart';
 import 'views/legal/legal_views.dart';
 import 'views/dashboard.dart';
@@ -83,6 +84,7 @@ Future<void> main() async {
     unawaited(Abgleich.instance.start());
   } else {
     await _verbindeSupabase();
+    Zugang.konto = () => SupabaseService.currentUser?.id ?? '';
   }
   runApp(const PersonalDashboardApp());
 }

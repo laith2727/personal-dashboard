@@ -530,6 +530,21 @@ Deno.serve(async (req) => {
   if (!user) return json({ error: "Nicht angemeldet" }, 401);
 
   try {
+    // eigenes Token aus der Meta-App des Nutzers, ohne den Umweg über unsere App
+    if (body.action === "instagram_token") {
+      const token = String(body.token ?? "").trim();
+      if (!/^[A-Za-z0-9_\-]{20,600}$/.test(token)) return json({ error: "Das Token sieht nicht gültig aus." }, 400);
+      const me = await ig(`/${V}/me`, token, { fields: "user_id,username,followers_count" });
+      const { error } = await admin().from("instagram_insights").upsert({
+        user_id: user.id,
+        access_token: token,
+        insta_username: me.username ?? null,
+        follower_count: me.followers_count ?? 0,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "user_id" });
+      if (error) throw new Error(error.message);
+      return json({ konto: me.username ?? null });
+    }
     if (body.action === "instagram_sync") {
       return json(await syncInstagram(user.id));
     }

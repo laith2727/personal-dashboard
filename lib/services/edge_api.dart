@@ -85,6 +85,10 @@ class EdgeApi {
     return {'konto': s.konto, 'follower': s.follower, 'beitraege': s.beitraege.length, 'tage': s.tage.length, 'publikum': s.publikum.length};
   }
 
+  /// Online: eigenes Meta-Token prüfen und im Konto hinterlegen.
+  static Future<Map<String, dynamic>> instagramToken(String token) =>
+      _invoke('social', {'action': 'instagram_token', 'token': token});
+
   static Future<Map<String, dynamic>> instagramPublish(String planId) =>
       _invoke('social', {'action': 'instagram_publish', 'id': planId});
 
@@ -146,9 +150,9 @@ class EdgeApi {
     String daten = '',
     List<Map<String, String>> history = const [],
   }) async {
-    if (Betrieb.lokal) {
-      return Ki.frage(await Zugang.laden(), message, daten, history);
-    }
+    final z = await Zugang.laden();
+    // mit eigenem Schlüssel direkt zum Anbieter, sonst über den Server
+    if (Betrieb.lokal || z.eigeneKi) return Ki.frage(z, message, daten, history);
     final data = await _call({
       'action': 'ai_chat',
       'message': message,

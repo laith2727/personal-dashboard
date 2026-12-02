@@ -461,6 +461,12 @@ const hilfeThemen = <HilfeThema>[
     'Ein vollautomatisches Hochladen auf alle drei gleichzeitig gibt es nicht: TikTok und YouTube erlauben es erst Apps, die sie geprüft haben.',
   ], route: '/posten'),
 
+  HilfeThema('Konto und Daten', 'Eigene Schlüssel: KI, Meta-API und YouTube', 'Auch in der Web-Version.', [
+    'Die Einrichtung fragt die Zugänge ab. Später finden Sie sie unter „Einstellungen“, Reiter „Zugänge“.',
+    'KI: Anbieter wählen (Groq, Claude, ChatGPT, Gemini oder eigener Server) und Schlüssel eintragen. Ohne eigenen Schlüssel läuft die Web-Version über den gemeinsamen Groq-Zugang.',
+    'Instagram: Token aus Ihrer Meta-App eintragen. In der Web-Version wählen Sie „Token prüfen und hinterlegen“; es gilt dann auf allen Geräten. KI- und YouTube-Schlüssel bleiben im jeweiligen Browser.',
+  ], route: '/profil'),
+
   // Konto und Daten
   HilfeThema(
       'Konto und Daten',

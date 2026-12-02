@@ -4,7 +4,7 @@ import 'local_db.dart';
 import 'local_persistence_stub.dart'
     if (dart.library.io) 'local_persistence_io.dart' as persist;
 
-/// Eigene Zugänge der lokalen App. Sie bleiben auf diesem Gerät und werden nicht abgeglichen.
+/// Eigene Zugänge. Sie bleiben auf diesem Gerät (im Browser: in diesem Browser) und werden nicht abgeglichen.
 /// shortcut: unverschlüsselt in der Programmdaten-Datei; für höhere Ansprüche den Schlüsselbund nutzen.
 class Zugang {
   Zugang([Map<String, String> werte = const {}])
@@ -52,10 +52,25 @@ class Zugang {
   /// Kopie mit geänderten Werten; ein leerer Text entfernt den Wert.
   Zugang mit(Map<String, String> neu) => Zugang({..._w, ...neu});
 
+  /// Online: Kennung des angemeldeten Kontos, damit sich Konten im selben Browser keine Schlüssel teilen.
+  static String Function() konto = () => '';
+
   static LocalPersistence? _ablage;
-  static LocalPersistence get _speicher =>
-      _ablage ??= persist.createPersistence('zugang.json');
+  static String _fuer = '';
+  static LocalPersistence get _speicher {
+    final k = konto();
+    if (k != _fuer) {
+      _fuer = k;
+      _ablage = null;
+      _cache = null;
+    }
+    return _ablage ??= persist.createPersistence(k.isEmpty ? 'zugang.json' : 'zugang_$k.json');
+  }
+
   static Zugang? _cache;
+
+  /// Hat der Nutzer für den gewählten KI-Anbieter etwas Eigenes hinterlegt?
+  bool get eigeneKi => kiAnbieter == 'eigen' ? kiAdresse.isNotEmpty : kiSchluessel(kiAnbieter).isNotEmpty;
 
   /// Für Tests: eigener Speicher.
   static set speicher(LocalPersistence p) {
@@ -64,8 +79,9 @@ class Zugang {
   }
 
   static Future<Zugang> laden() async {
+    final ablage = _speicher; // verwirft den Zwischenspeicher bei Kontowechsel
     if (_cache != null) return _cache!;
-    final roh = await _speicher.load();
+    final roh = await ablage.load();
     final j = roh == null
         ? const <String, dynamic>{}
         : jsonDecode(roh) as Map<String, dynamic>;

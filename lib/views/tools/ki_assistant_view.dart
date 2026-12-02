@@ -40,16 +40,14 @@ class _KiAssistantViewState extends State<KiAssistantView> {
     super.initState();
     _loadInsights();
     EdgeApi.instagramAktuell().then((_) => _loadInsights());
-    if (Betrieb.lokal) {
-      Zugang.laden().then((z) {
-        if (mounted) {
-          setState(() {
-            _zugang = z;
-            _geschaeft = z.kiGeschaeft;
-          });
-        }
-      });
-    }
+    Zugang.laden().then((z) {
+      if (mounted) {
+        setState(() {
+          _zugang = z;
+          _geschaeft = z.kiGeschaeft;
+        });
+      }
+    });
     _loadChats();
   }
 
@@ -62,7 +60,6 @@ class _KiAssistantViewState extends State<KiAssistantView> {
 
   Future<void> _setzeGeschaeft(bool an) async {
     setState(() => _geschaeft = an);
-    if (!Betrieb.lokal) return;
     final z = (await Zugang.laden()).mit({'ki_geschaeft': an ? '1' : ''});
     await Zugang.speichern(z);
     if (mounted) setState(() => _zugang = z);
@@ -70,8 +67,8 @@ class _KiAssistantViewState extends State<KiAssistantView> {
 
   String get _kopfzeile {
     final i = _insights;
-    final anbieter = !Betrieb.lokal
-        ? 'Groq'
+    final anbieter = !Betrieb.lokal && !_zugang.eigeneKi
+        ? 'Groq (gemeinsamer Zugang)'
         : [KiAnbieter.von(_zugang.kiAnbieter).name, _zugang.kiModell(_zugang.kiAnbieter)].where((t) => t.isNotEmpty).join(', ');
     return '$anbieter. ${i == null ? 'Noch keine Instagram-Daten.' : 'Instagram @${i.instaUsername ?? '?'} mit ${i.followerCount} Followern und allen gespeicherten Beiträgen.'}';
   }
@@ -234,10 +231,10 @@ class _KiAssistantViewState extends State<KiAssistantView> {
       }
       final chatId = _chatId!;
       await SupabaseService.addChatMessage(chatId, 'user', text);
-      final z = Betrieb.lokal ? await Zugang.laden() : Zugang();
+      final z = await Zugang.laden();
       final daten = await ladeKiKontext(
-          // online begrenzt der Server die Anfrage, dort läuft Groq
-          maxZeichen: Betrieb.lokal ? KiAnbieter.von(z.kiAnbieter).kontextZeichen : 12000,
+          // ohne eigenen Schlüssel begrenzt der Server die Anfrage
+          maxZeichen: Betrieb.lokal || z.eigeneKi ? KiAnbieter.von(z.kiAnbieter).kontextZeichen : 12000,
           geschaeft: _geschaeft);
       final reply = await EdgeApi.askAssistant(text, _insights, daten: daten, history: history);
       if (mounted) setState(() => _msgs.add({'role': 'assistant', 'content': reply}));
@@ -343,8 +340,7 @@ class _KiAssistantViewState extends State<KiAssistantView> {
                   selected: _geschaeft,
                   onSelected: _setzeGeschaeft,
                 ),
-                if (Betrieb.lokal)
-                  TextButton(
+                TextButton(
                     onPressed: () => Navigator.pushNamed(context, '/profil').then((_) async {
                       final z = await Zugang.laden();
                       if (mounted) setState(() => _zugang = z);

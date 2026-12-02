@@ -11,6 +11,7 @@ import '../../services/edge_api.dart';
 import '../../services/erinnerungen.dart';
 import '../../services/file_export.dart';
 import '../../services/supabase_service.dart';
+import '../../services/zugang.dart';
 import '../einrichtung/einrichtung_view.dart';
 import '../neues_passwort_view.dart';
 import '../shell/app_shell.dart';
@@ -213,6 +214,7 @@ class _ProfilViewState extends State<ProfilView> {
         EinrichtungsGate.fertigFuer = null;
       } else {
         await EdgeApi.accountDelete();
+        await Zugang.loeschen();
       }
       await SupabaseService.signOut();
       if (mounted) Navigator.pushNamedAndRemoveUntil(context, '/', (_) => false);
@@ -321,8 +323,7 @@ class _ProfilViewState extends State<ProfilView> {
               ]),
             ]
       ),
-      if (Betrieb.lokal)
-        (
+      (
           'Zugänge',
           () => [
                 _abschnitt('Zugänge', const [Zugaenge()])

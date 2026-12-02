@@ -2,11 +2,13 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../config/betrieb.dart';
+import '../../services/edge_api.dart';
 import '../../services/google_direkt.dart';
 import '../../services/ki.dart';
 import '../../services/zugang.dart';
 
-/// Eigene Schlüssel für KI, Instagram und Google in der lokalen App.
+/// Eigene Schlüssel für KI, Instagram, YouTube und Google.
 class Zugaenge extends StatefulWidget {
   const Zugaenge({super.key, this.ohneKnopf = false});
 
@@ -66,11 +68,14 @@ class ZugaengeState extends State<Zugaenge> {
 
   /// Speichert ohne Meldung; tut nichts, solange die gespeicherten Werte noch nicht geladen sind.
   Future<void> speichern() async {
-    if (_alt != null) await _speichern(melden: false);
+    if (_alt == null) return;
+    // online: ein eingetragenes Token beim Weitergehen mit hinterlegen
+    if (!Betrieb.lokal) await _hinterlege();
+    await _speichern(melden: false);
   }
 
   Future<void> _speichern({bool melden = true}) async {
-    final ig = _ig.text.trim();
+    final ig = Betrieb.lokal ? _ig.text.trim() : '';
     final z = (await Zugang.laden()).mit({
       'ki_anbieter': _anbieter,
       for (final a in KiAnbieter.alle) ...{
@@ -179,6 +184,35 @@ class ZugaengeState extends State<Zugaenge> {
     }
   }
 
+  Future<void> _verbinde(Future<void> Function() start) async {
+    try {
+      await _speichern(melden: false);
+      await start();
+    } catch (e) {
+      _melde(e);
+    }
+  }
+
+  /// Online: das Token geht an den Server und bleibt nicht im Browser liegen.
+  Future<bool> _hinterlege() async {
+    final token = _ig.text.trim();
+    if (token.isEmpty) return false;
+    final r = await EdgeApi.instagramToken(token);
+    _ig.clear();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Instagram @${r['konto'] ?? '?'} verbunden')));
+    }
+    return true;
+  }
+
+  Future<void> _tokenHinterlegen() async {
+    try {
+      if (!await _hinterlege()) throw Exception('Tragen Sie zuerst das Token ein.');
+    } catch (e) {
+      _melde(e);
+    }
+  }
+
   Widget _link(String text, String url) => Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
@@ -191,14 +225,32 @@ class ZugaengeState extends State<Zugaenge> {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Text('Die App spricht damit direkt mit dem Anbieter. Die Schlüssel bleiben auf diesem Gerät und werden nicht abgeglichen.'),
+      const Text(Betrieb.lokal
+          ? 'Die App spricht damit direkt mit dem Anbieter. Die Schlüssel bleiben auf diesem Gerät und werden nicht abgeglichen.'
+          : 'KI- und YouTube-Schlüssel bleiben in diesem Browser; auf einem anderen Gerät tragen Sie sie erneut ein. '
+              'Ohne eigenen KI-Schlüssel nutzt der Assistent den gemeinsamen Groq-Zugang mit Tagesgrenze.'),
       const SizedBox(height: 16),
       ..._ki(),
       const SizedBox(height: 24),
-      TextField(controller: _ig, obscureText: true, decoration: const InputDecoration(labelText: 'Instagram-Token (Auswertung)')),
+      TextField(controller: _ig, obscureText: true, decoration: const InputDecoration(labelText: 'Instagram-Token (Meta-API)')),
       const Text('In Ihrer Meta-App unter „Instagram API“ auf „Token generieren“ tippen. Nötig ist ein Business- oder Creator-Konto.'),
       _link('Meta-Entwicklerseite öffnen', 'https://developers.facebook.com/apps/'),
-      if (!kIsWeb) ...[
+      if (!Betrieb.lokal) ...[
+        const Text('Das Instagram-Token wird in Ihrem Konto hinterlegt und gilt auf allen Geräten.'),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          FilledButton.tonal(onPressed: _tokenHinterlegen, child: const Text('Token prüfen und hinterlegen')),
+          if (!widget.ohneKnopf) ...[
+            OutlinedButton(onPressed: () => _verbinde(EdgeApi.startMetaOAuth), child: const Text('Meta Konto verbinden')),
+            OutlinedButton(onPressed: () => _verbinde(EdgeApi.startGoogleOAuth), child: const Text('Google verbinden')),
+          ],
+        ]),
+        if (widget.ohneKnopf)
+          const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text('Meta und Google ohne Token verbinden Sie nach der Einrichtung unter „Einstellungen“, „Zugänge“.')),
+      ],
+      if (Betrieb.lokal && !kIsWeb) ...[
         const SizedBox(height: 8),
         TextField(controller: _gId, decoration: const InputDecoration(labelText: 'Google Client-ID (Kalender und Gmail)')),
         const SizedBox(height: 12),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../config/betrieb.dart';
 import '../../models/equipment.dart';
 import '../../models/project.dart';
 import '../../services/ausruestung.dart';
@@ -244,7 +243,7 @@ class _PlanerViewState extends State<PlanerView> {
             Text('Mit KI verfeinern', style: theme.textTheme.titleMedium),
             const SizedBox(height: 4),
             Text(
-                'Gesendet werden Auftrag, Projekttitel, Notizen, Shotlist, Ihre Gerätenamen und diese Liste an ${Betrieb.lokal ? 'Ihren gewählten KI-Anbieter' : 'den KI-Dienst'}.',
+                'Gesendet werden Auftrag, Projekttitel, Notizen, Shotlist, Ihre Gerätenamen und diese Liste an Ihren gewählten KI-Anbieter (ohne eigenen Schlüssel: Groq).',
                 style: leise),
             const SizedBox(height: 8),
             TextField(
