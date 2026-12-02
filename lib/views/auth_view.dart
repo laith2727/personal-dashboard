@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:personal_dashboard/services/supabase_service.dart';
+import 'widgets/app_laden.dart';
 
 class AuthView extends StatefulWidget {
   const AuthView({super.key});
@@ -115,7 +116,9 @@ class _AuthViewState extends State<AuthView> {
             padding: const EdgeInsets.all(16),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Card(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (kIsWeb) ...[const LadenHinweis(), const SizedBox(height: 8)],
+              Card(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: Form(
@@ -266,6 +269,7 @@ class _AuthViewState extends State<AuthView> {
                   ),
                 ),
               ),
+              ]),
             ),
           ),
         ),

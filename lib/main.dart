@@ -36,6 +36,7 @@ import 'views/tools/zeiten_view.dart';
 import 'views/neues_passwort_view.dart';
 import 'views/tools/pipeline_view.dart';
 import 'views/tools/posten_view.dart';
+import 'views/widgets/app_laden.dart';
 import 'views/tools/shotlist_view.dart';
 import 'views/tools/galerien_view.dart';
 import 'views/tools/planer_view.dart';
@@ -139,6 +140,8 @@ class PersonalDashboardApp extends StatelessWidget {
         page = _guard(() => const KiAssistantView(), path);
       case '/posten':
         page = _guard(() => const PostenView(), path);
+      case '/laden':
+        page = const LadenView();
       case '/links':
         page = _guard(() => const LinksView(), path);
       case '/instagram':
