@@ -72,7 +72,7 @@ class _TikTokKarteState extends State<TikTokKarte> {
             const SizedBox(height: 8),
             const Text(
                 'Mit Ihrer eigenen TikTok-Entwickler-App (Login Kit für Desktop, Display API). Rechte: user.info.basic, '
-                'user.info.stats, video.list. Als Weiterleitung tragen Sie ${TikTok.weiterleitung} ein.'),
+                'user.info.stats, video.list, video.publish. Als Weiterleitung tragen Sie ${TikTok.weiterleitung} ein.'),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
