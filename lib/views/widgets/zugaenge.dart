@@ -365,6 +365,13 @@ class ZugaengeState extends State<Zugaenge> {
             TextButton(onPressed: () => _google(false), child: const Text('Trennen')),
         ]),
       ],
+      if (kIsWeb) ...[
+        const SizedBox(height: 24),
+        Text('TikTok', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        const Text('TikTok verbinden Sie in der App für Mac, Windows oder Android; TikTok lässt den Zugriff aus dem Browser nicht zu. '
+            'Hier im Browser importieren Sie Ihren TikTok-Datenexport unter „Statistik“, Reiter „Daten“.'),
+      ],
       if (!kIsWeb) ...[
         const SizedBox(height: 24),
         Text('TikTok', style: Theme.of(context).textTheme.titleSmall),
