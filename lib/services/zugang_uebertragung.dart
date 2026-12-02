@@ -7,7 +7,7 @@ import 'sync_crypto.dart';
 import 'zugang.dart';
 
 /// Gilt nur für dieses Gerät und wandert nie mit.
-const _nurHier = {'google_token', 'google_mail', 'google_abgleich', 'google_drive', 'google_appdata', 'google_youtube', 'google_web_token', 'google_web_bis', 'erinnerungen', 'instagram_am'};
+const _nurHier = {'google_token', 'google_mail', 'google_abgleich', 'google_drive', 'google_appdata', 'google_web_token', 'google_web_bis', 'erinnerungen', 'instagram_am'};
 
 /// Legt die Schlüssel verschlüsselt zu den Daten; so kommen sie über jeden Abgleich auf andere Geräte.
 Future<void> zugaengeAblegen(String passphrase) async {

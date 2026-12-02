@@ -19,8 +19,8 @@ class KontoSitzung {
 
   /// Diese Kennungen sind nicht geheim und helfen beim Einrichten weiterer Geräte.
   static const _mitnehmen = [
-    'google_id', 'google_geheimnis', 'google_web_id', 'tiktok_key', 'apple_server', 'apple_id', //
-    'apple_kalender', 'apple_kalender_name', 'youtube_kanal', 'ki_anbieter', 'cloud_adresse', 'cloud_nutzer',
+    'google_id', 'google_geheimnis', 'google_web_id', 'apple_server', 'apple_id', //
+    'apple_kalender', 'apple_kalender_name', 'ki_anbieter', 'cloud_adresse', 'cloud_nutzer',
   ];
 
   static User? get nutzer => Betrieb.konto ? Supabase.instance.client.auth.currentUser : null;

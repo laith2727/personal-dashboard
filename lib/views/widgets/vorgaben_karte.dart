@@ -59,14 +59,43 @@ class _VorgabenKarteState extends State<VorgabenKarte> {
         const SizedBox(height: 8),
         Text('Startseite', style: Theme.of(context).textTheme.titleSmall),
         const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final a in Vorgaben.startseite)
-            FilterChip(
-              label: Text(a),
-              selected: !_v.startseiteAus.contains(a),
-              onSelected: (an) =>
-                  _setze(_v.mit(startseiteAus: an ? ({..._v.startseiteAus}..remove(a)) : {..._v.startseiteAus, a})),
-            ),
-        ]),
+        const StartseiteAuswahl(),
+      ]);
+}
+
+/// Welche Abschnitte die Startseite zeigt.
+class StartseiteAuswahl extends StatefulWidget {
+  const StartseiteAuswahl({super.key});
+
+  @override
+  State<StartseiteAuswahl> createState() => _StartseiteAuswahlState();
+}
+
+class _StartseiteAuswahlState extends State<StartseiteAuswahl> {
+  @override
+  void initState() {
+    super.initState();
+    Vorgaben.laden().then((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  Future<void> _setze(String abschnitt, bool an) async {
+    final aus = {...Vorgaben.aktuell.startseiteAus};
+    an ? aus.remove(abschnitt) : aus.add(abschnitt);
+    final fertig = Vorgaben.speichern(Vorgaben.aktuell.mit(startseiteAus: aus));
+    setState(() {});
+    try {
+      await fertig;
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Speichern fehlgeschlagen: $e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final a in Vorgaben.startseite)
+          FilterChip(
+              label: Text(a), selected: !Vorgaben.aktuell.startseiteAus.contains(a), onSelected: (an) => _setze(a, an)),
       ]);
 }

@@ -39,10 +39,10 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
   bool _laedt = true;
   bool _busy = false;
   String? _fehler;
-  String _plattform = 'alle';
+  final String _plattform = 'alle';
   int _tageFilter = 90; // 0 = alles
   String _sort = 'er';
-  String _importPlattform = 'tiktok';
+  static const _importPlattform = 'instagram';
 
   @override
   void initState() {
@@ -212,17 +212,6 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
             runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              SegmentedButton<String>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: 'alle', label: Text('Alle')),
-                  ButtonSegment(value: 'instagram', label: Text('Instagram')),
-                  ButtonSegment(value: 'tiktok', label: Text('TikTok')),
-                  ButtonSegment(value: 'youtube', label: Text('YouTube')),
-                ],
-                selected: {_plattform},
-                onSelectionChanged: (s) => setState(() => _plattform = s.first),
-              ),
               DropdownButton<int>(
                 value: _tageFilter,
                 items: const [
@@ -240,7 +229,7 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
         child: Padding(
           padding: EdgeInsets.all(24),
           child: Text(
-            'Noch keine Daten im gewählten Bereich. Verbinden Sie Instagram, TikTok oder YouTube im Tab „Konto“, '
+            'Noch keine Daten im gewählten Bereich. Verbinden Sie Instagram im Tab „Konto“, '
             'importieren Sie einen Datenexport im Tab „Daten“ oder legen Sie einen Beitrag an.',
             textAlign: TextAlign.center,
           ),
@@ -660,8 +649,7 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
         child: Padding(
           padding: EdgeInsets.all(24),
           child: Text(
-            'Keine Publikumsdaten. Instagram liefert sie erst ab 100 Followern über die Verbindung; '
-            'für TikTok gibt es keinen Abruf.',
+            'Keine Publikumsdaten. Instagram liefert sie erst ab 100 Followern über die Verbindung.',
             textAlign: TextAlign.center,
           ),
         ),
@@ -707,38 +695,19 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
     };
     return ListView(padding: const EdgeInsets.all(12), children: [
       _titel('Gespeichert'),
-      Text('${anz['instagram']} Instagram-, ${anz['tiktok']} TikTok- und ${anz['youtube']} YouTube-Beiträge. Instagram und YouTube rufen Sie im Reiter „Konto“ ab.'),
-      _titel('TikTok und weitere: Datei importieren'),
+      Text('${anz['instagram']} Instagram-Beiträge. Neue Zahlen rufen Sie im Reiter „Konto“ ab.'),
+      _titel('Datei importieren'),
       Card(
         child: Padding(
           padding: const EdgeInsets.all(12),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text(
-                'TikTok bietet keine freie Schnittstelle. Laden Sie in TikTok Studio unter '
-                '„Analysen“ den Export als CSV herunter und wählen Sie ihn hier aus. '
-                'Erkannt werden deutsche und englische Spaltennamen (Datum, Titel, Aufrufe, Likes, Kommentare, Shares, Speicherungen). '
-                'Auch CSV-Exporte anderer Plattformen sowie JSON-Dateien funktionieren.'),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Ohne Verbindung: den Instagram-Export als CSV- oder JSON-Datei wählen.'),
             const SizedBox(height: 8),
-            Row(children: [
-              DropdownButton<String>(
-                value: _importPlattform,
-                items: [
-                  for (final e in SocialPost.plattformLabels.entries)
-                    DropdownMenuItem(value: e.key, child: Text(e.value)),
-                ],
-                onChanged: (v) =>
-                    setState(() => _importPlattform = v ?? 'tiktok'),
-              ),
-              const SizedBox(width: 12),
-              FilledButton.icon(
-                onPressed: _busy ? null : _import,
-                icon: const Icon(Icons.upload_file),
-                label: const Text('Datei wählen'),
-              ),
-            ]),
-            const SizedBox(height: 4),
-            Text('${anz['tiktok']} TikTok-Beiträge gespeichert'),
+            FilledButton.icon(
+              onPressed: _busy ? null : _import,
+              icon: const Icon(Icons.upload_file),
+              label: const Text('Datei wählen'),
+            ),
           ]),
         ),
       ),
@@ -752,10 +721,6 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
             onPressed: () =>
                 _loeschen(plattform: 'instagram', was: 'Instagram-Beiträge'),
             child: const Text('Instagram-Beiträge löschen')),
-        OutlinedButton(
-            onPressed: () =>
-                _loeschen(plattform: 'tiktok', was: 'TikTok-Beiträge'),
-            child: const Text('TikTok-Beiträge löschen')),
       ]),
     ]);
   }

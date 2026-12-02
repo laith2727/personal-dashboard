@@ -35,9 +35,9 @@ const hilfeThemen = <HilfeThema>[
       ],
       route: '/dashboard'),
   HilfeThema('Anfangen', 'Aufbau und Navigation', 'Wo Sie was finden.', [
-    'Auf breiten Fenstern steht links die Leiste mit den Gruppen „Arbeit“, „Geschäft“, „Reichweite“ und „Konto“.',
-    'Auf dem Handy liegen unten „Start“, „Projekte“, „Kalender“, „Finanzen“ und „Mehr“. Unter „Mehr“ stehen alle übrigen Bereiche.',
-    'Bereiche, die Sie nicht nutzen, blenden Sie unter „Einstellungen“, Reiter „Profil“, mit „Menü anpassen“ aus.',
+    'Auf breiten Fenstern steht links die Leiste mit Start, Suche, den Gruppen „Arbeit“, „Geschäft“ und „Konto“.',
+    'Auf dem Handy liegen unten „Start“, „Projekte“, „Kalender“, „Kunden“ und „Mehr“. Unter „Mehr“ stehen alle übrigen Bereiche.',
+    'Zu Beginn sehen Sie nur das Wesentliche. Weitere Bereiche wie Finanzen, Content-Planer, Galerien, Verträge, Verknüpfungen oder den KI-Assistenten schalten Sie unter „Einstellungen“, Reiter „Profil“, mit „Menü anpassen“ ein.',
     'Fast alles, was Sie anlegen, lässt sich antippen oder über das Menü mit den drei Punkten bearbeiten und löschen. Vor dem Löschen fragt die App nach.',
   ]),
   HilfeThema('Anfangen', 'Installieren und aktualisieren', 'Die App für Mac, Windows, Android und iPhone.', [
@@ -59,9 +59,9 @@ const hilfeThemen = <HilfeThema>[
       'Startseite',
       'Ihr Überblick für den Tag.',
       [
-        'Oben steht die Begrüßung mit dem Stand des Tages. Darunter folgen „Heute“, die nächsten sieben Tage und die Beiträge dieser Woche.',
+        'Oben steht die Begrüßung mit dem Stand des Tages. Darunter folgen „Heute“, die nächsten sieben Tage.',
         'Daneben sehen Sie Reichweite, Ihre Ziele, Fälliges unter „Zu erledigen“, die Zahlen des Monats und laufende Projekte.',
-        'Das Kalendersymbol oben öffnet den Wochenrückblick; auf dem Handy liegen daneben Suche und Anleitung. Unten rechts auf der Seite stehen Ihre Links.',
+        'Das Kalendersymbol oben öffnet den Wochenrückblick; auf dem Handy liegen daneben Suche und Anleitung. Mit dem Regler-Symbol wählen Sie, welche Abschnitte erscheinen; Ihre Verknüpfungen stehen weiter unten.',
         'In der lokalen App holt die Startseite im Hintergrund neue Instagram-Zahlen, wenn der Stand älter als sechs Stunden ist.',
       ],
       route: '/dashboard'),
@@ -117,12 +117,12 @@ const hilfeThemen = <HilfeThema>[
       'Shotlist',
       'Die Szenen eines Drehs planen und abhaken.',
       [
-        'Öffnen Sie unter „Projekte“ das Menü eines Projekts und wählen Sie „Shotlist“.',
+        'Öffnen Sie „Shotlists“ und tippen Sie ein Projekt an, oder wählen Sie im Menü eines Projekts „Shotlist“.',
         'Fügen Sie mit „Szene“ eine Einstellung hinzu: Einstellungsgröße, Kamerabewegung, Beschreibung und Ton.',
         'Haken Sie beim Dreh ab, was im Kasten ist. Oben sehen Sie, wie viele Szenen fertig sind.',
         'Über „Mehr“ bearbeiten oder löschen Sie eine Szene.',
       ],
-      route: '/pipeline'),
+      route: '/shotlists'),
   HilfeThema(
       'Arbeit',
       'Kunden',
@@ -334,24 +334,14 @@ const hilfeThemen = <HilfeThema>[
       nurLokal: false),
   HilfeThema(
       'Reichweite',
-      'Statistik',
+      'Instagram-Statistik',
       'Alle Kennzahlen Ihrer Beiträge im Detail.',
       [
-        'Filtern Sie oben nach Plattform und Zeitraum (30 Tage, 90 Tage, 12 Monate, Gesamt).',
+        'Filtern Sie oben nach Zeitraum (30 Tage, 90 Tage, 12 Monate, Gesamt).',
         '„Übersicht“ zeigt Summen, Verlauf und Empfehlungen, „Beiträge“ jede Veröffentlichung mit Sortierung nach Aufrufen, Reichweite, Engagement und mehr.',
         '„Beste Zeiten“ zeigt Wochentage und Uhrzeiten, „Inhalte“ vergleicht Formate, Hashtags und Textlängen, „Publikum“ Länder, Städte, Alter und Geschlecht (Instagram liefert das erst ab 100 Followern).',
-        'Unter „Daten“ rufen Sie Instagram ab, importieren Dateien oder löschen gespeicherte Beiträge. Mit „Beitrag“ tragen Sie auch von Hand nach.',
+        'Unter „Daten“ importieren Sie Dateien oder löschen gespeicherte Beiträge; abgerufen wird im Reiter „Konto“. Mit „Beitrag“ tragen Sie auch von Hand nach.',
         'Die Engagement-Rate ist der Anteil der Interaktionen an der Reichweite, ersatzweise an den Aufrufen.',
-      ],
-      route: '/social'),
-  HilfeThema(
-      'Reichweite',
-      'TikTok und andere Dateien importieren',
-      'Zahlen ohne Schnittstelle übernehmen.',
-      [
-        'Öffnen Sie TikTok Studio im Browser und laden Sie unter „Analysen“ den Export als CSV herunter.',
-        'In der App: „Statistik“, Reiter „Daten“, Plattform wählen und „Datei wählen“.',
-        'Erkannt werden deutsche und englische Spaltennamen sowie JSON-Dateien. Mit „Importierte Beiträge löschen“ nehmen Sie den Import zurück.',
       ],
       route: '/social'),
   HilfeThema(
@@ -363,7 +353,7 @@ const hilfeThemen = <HilfeThema>[
         'Öffnen Sie die Meta-Entwicklerseite, melden Sie sich an und legen Sie eine eigene App an. Fügen Sie das Produkt „Instagram“ (API mit Instagram-Anmeldung) hinzu.',
         'Tragen Sie Ihr Instagram-Konto unter den App-Rollen als Tester ein und nehmen Sie die Einladung in Instagram an (Einstellungen, „Website-Berechtigungen“, „Apps und Websites“, „Tester-Einladungen“).',
         'Wählen Sie bei der Instagram-API „Token generieren“ und bestätigen Sie die Rechte für Basisdaten und Insights.',
-        'Kopieren Sie das Token in der App nach „Einstellungen“, „Zugänge“, „Instagram-Token“ und tippen Sie auf „Zugänge speichern“.',
+        'Fügen Sie das Token in der App unter „Einstellungen“, „Zugänge“, Karte „Instagram“ ein und wählen Sie „Prüfen und verbinden“.',
         'Öffnen Sie „Statistik“, Reiter „Konto“, und tippen Sie auf „Instagram jetzt abrufen“. Der erste Abruf dauert bei vielen Beiträgen einige Minuten.',
         'Das Token gilt 60 Tage und wird beim Abruf automatisch verlängert. War die App länger ungenutzt, erzeugen Sie ein neues.',
       ],
@@ -414,12 +404,11 @@ const hilfeThemen = <HilfeThema>[
       nurLokal: true),
   HilfeThema(
       'Reichweite',
-      'Links',
-      'Schnellzugriff auf Ihre Dienste.',
+      'Verknüpfungen',
+      'Schnellzugriff auf Ihre eigenen Dienste.',
       [
         'Ein Tipp öffnet die Seite im Browser.',
-        'Mit „Link“ fügen Sie eigene hinzu; im Menü eines Eintrags ändern oder löschen Sie ihn.',
-        'Das Symbol oben stellt die Standardliste wieder her.',
+        'Mit „Link“ legen Sie eigene an; im Menü eines Eintrags ändern oder löschen Sie ihn. Sie stehen auch auf der Startseite.',
       ],
       route: '/links'),
 
@@ -434,12 +423,6 @@ const hilfeThemen = <HilfeThema>[
       ],
       route: '/content'),
 
-  HilfeThema('Reichweite', 'YouTube verbinden', 'Abonnenten und Videozahlen mit eigenem Schlüssel.', [
-    'Öffnen Sie die Google Cloud, aktivieren Sie die „YouTube Data API v3“ und erstellen Sie unter „Anmeldedaten“ einen „API-Schlüssel“.',
-    'In der App: „Statistik“, Reiter „Konto“, Karte „YouTube“. Kanal (zum Beispiel @name) und Schlüssel eintragen und „YouTube abrufen“ wählen.',
-    'Abgerufen werden Abonnenten und bis zu 200 Videos mit Aufrufen, Likes, Kommentaren und Länge. Geteilt-Zahlen, Wiedergabezeit und Zielgruppe sind nicht dabei.',
-    'Die Zahlen aktualisieren sich, wenn Sie erneut abrufen. TikTok bietet ohne geprüfte Entwickler-App keine Anbindung; nutzen Sie dort den Datei-Import.',
-  ], route: '/social', link: ('Google Cloud öffnen', 'https://console.cloud.google.com/apis/library/youtube.googleapis.com'), nurLokal: true),
   HilfeThema('Konto und Daten', 'Papierkorb und Kunden-Import', 'Gelöschtes zurückholen, Kontakte übernehmen.', [
     'Gelöschtes liegt 30 Tage unter „Einstellungen“, Reiter „Daten“, „Papierkorb“. Dort stellen Sie es wieder her oder löschen es endgültig.',
     'Verschickte Rechnungen stornieren Sie im Menü, statt sie zu löschen. Eine Rechnungsnummer wird nie zweimal vergeben.',
@@ -447,36 +430,35 @@ const hilfeThemen = <HilfeThema>[
   ], route: '/customers'),
 
   HilfeThema('Geschäft', 'Kosten und Preise kalkulieren', 'Welchen Tages- und Stundensatz Sie brauchen.', [
-    'Die Kalkulation ist ein Schritt der Einrichtung. Später öffnen Sie sie unter „Einstellungen“, Reiter „Profil“, oder im Preisrechner mit „Sätze berechnen“.',
+    'Die Kalkulation ist ein Schritt der Einrichtung. Später öffnen Sie sie unter „Rechner“ im Menü.',
     'Tragen Sie Betriebsausgaben je Monat oder Jahr ein (nach Gruppen wie Räume, Technik, Unterwegs und Versicherungen), ergänzen Sie eigene Posten, den Neuwert Ihrer Ausrüstung, Ihr gewünschtes Netto, Versicherungen, Vorsorge, Steuersatz und Ihre Arbeitszeit.',
     'Unten stehen nötiger Jahresumsatz, abrechenbare Tage, Tagessatz und Stundensatz. Beim Speichern übernimmt der Preisrechner die Sätze.',
     'Das Ergebnis ist eine Orientierung ohne Umsatzsteuer und ersetzt keine Steuerberatung.',
-  ], route: '/dokumente'),
+  ], route: '/rechner'),
 
-  HilfeThema('Reichweite', 'Auf Instagram, TikTok und YouTube posten', 'Ein Klick lädt das Video überall hoch.', [
-    'Öffnen Sie „Posten“, wählen Sie ein Video, schreiben Sie Beschreibung und Hashtags, kreuzen Sie die Plattformen an und wählen Sie „Hochladen“.',
-    'Dafür braucht jede Plattform Ihren eigenen Zugang: YouTube über die Google-Anmeldung unter „Zugänge“ (mit Erlaubnis zum Hochladen), Instagram über ein Token Ihrer Meta-App mit dem Recht „instagram_business_content_publish“, TikTok über Ihre TikTok-App mit dem Recht „video.publish“. Instagram und TikTok laden nur aus den Apps hoch.',
-    'Solange Google oder TikTok Ihre eigene App nicht geprüft haben, erscheinen die Videos dort nur privat. Sie schalten sie in YouTube Studio oder in TikTok frei.',
-    'Fotos und Plattformen ohne Zugang übergeben Sie mit „Von Hand teilen“. Mit „Im Content-Planer speichern“ bleibt der Beitrag samt Links erhalten.',
+  HilfeThema('Reichweite', 'Auf Instagram posten', 'Ein Video direkt als Reel veröffentlichen.', [
+    'Der Bereich ist anfangs ausgeblendet: „Einstellungen“, Reiter „Profil“, „Menü anpassen“, „Auf Instagram posten“.',
+    'Wählen Sie ein Video, schreiben Sie Text und Hashtags und wählen Sie „Hochladen“. Das geht in den Apps mit verbundenem Instagram-Konto; das Token braucht das Recht „instagram_business_content_publish“.',
+    'Fotos oder der Weg im Browser: „Von Hand teilen“ beziehungsweise „Instagram öffnen“; der Text liegt in der Zwischenablage.',
   ], route: '/posten'),
 
-  HilfeThema('Konto und Daten', 'Eigene Schlüssel: KI, Meta-API und YouTube', 'Auch in der Web-Version.', [
-    'Die Einrichtung fragt die Zugänge ab. Später finden Sie sie unter „Einstellungen“, Reiter „Zugänge“.',
+  HilfeThema('Konto und Daten', 'Instagram, KI und andere Zugänge', 'Auch in der Web-Version.', [
+    'Die Einrichtung fragt die Zugänge ab. Später finden Sie sie unter „Einstellungen“, Reiter „Zugänge“: je Dienst eine aufklappbare Karte mit Stand.',
     'KI: Anbieter wählen (Groq, Claude, ChatGPT, Gemini oder eigener Server) und Schlüssel eintragen. Ohne eigenen Schlüssel läuft die Web-Version über den gemeinsamen Groq-Zugang.',
-    'Instagram: Token aus Ihrer Meta-App eintragen. In der Web-Version wählen Sie „Token prüfen und hinterlegen“; es gilt dann auf allen Geräten. KI- und YouTube-Schlüssel bleiben im jeweiligen Browser.',
+    'Instagram: Karte öffnen, den drei Schritten folgen, Token einfügen und „Prüfen und verbinden“ wählen.',
   ], route: '/profil'),
 
   HilfeThema('Konto und Daten', 'Speicherort wählen', 'Ihre Daten bleiben bei Ihnen.', [
     'Sie melden sich mit E-Mail und Passwort an. Im Konto liegen nur Einstellungen; Ihre Daten speichert die App auf dem Gerät und in Ihrem eigenen Speicher, am besten Google Drive.',
     'Auf einem weiteren Gerät melden Sie sich mit demselben Konto an und dann bei Google: Speicherort und Kennungen kommen aus dem Konto, die Daten aus Ihrem Google Drive.',
     'Für weitere Geräte wählen Sie unter „Einstellungen“, „Abgleich“: einen Cloud-Ordner (iCloud, Google Drive, Dropbox; Mac und Windows), Ihre Nextcloud oder Ihr Google Drive mit eigenem Google-Zugang.',
-    'Schlüssel übertragen Sie unter „Zugänge“ mit „Verschlüsselt ablegen“ und auf dem anderen Gerät „Schlüssel holen“.',
+    'Schlüssel übertragen Sie unter „Zugänge“, „Auf andere Geräte übertragen“, mit „Verschlüsselt ablegen“ und auf dem anderen Gerät „Schlüssel holen“.',
     'Hatten Sie früher ein Konto: unter personaldashboard.duckdns.org/konto/ anmelden, Daten exportieren und hier unter „Einstellungen“, „Daten“, „Wiederherstellen“ einlesen.',
   ], route: '/profil'),
 
   HilfeThema('Konto und Daten', 'Apple-Kalender verbinden', 'Termine mit iPhone, iPad und Mac abgleichen (in den Apps).', [
     'Erstellen Sie unter account.apple.com, „Anmelden und Sicherheit“, ein app-spezifisches Passwort.',
-    'In der App: „Einstellungen“, „Zugänge“, Abschnitt „Apple-Kalender“. Apple-ID und dieses Passwort eintragen, „Verbinden und Kalender wählen“.',
+    'In der App: „Einstellungen“, „Zugänge“, Karte „Apple-Kalender“. Apple-ID und dieses Passwort eintragen, „Verbinden und Kalender wählen“.',
     'Abgeglichen wird in beide Richtungen beim Öffnen des Kalenders und mit dem Abgleich-Knopf, für die letzten 60 Tage und das nächste Jahr. Wiederkehrende Termine kommen als einzelne Einträge herein; ändern Sie Serien im Apple-Kalender.',
     'Andere Kalender wie Nextcloud oder Fastmail verbinden Sie genauso, mit deren CalDAV-Adresse im Feld „Server“. Im Browser lässt Apple diese Verbindung nicht zu.',
   ], route: '/calendar'),
@@ -488,16 +470,9 @@ const hilfeThemen = <HilfeThema>[
     'Solange Ihr Google-Projekt im Testmodus ist, tragen Sie Ihre eigene Google-Adresse als Testnutzer ein.',
   ], route: '/profil'),
 
-  HilfeThema('Reichweite', 'TikTok verbinden', 'Follower und Videos mit eigener TikTok-App (in den Apps).', [
-    'Legen Sie unter developers.tiktok.com eine App an, mit „Login Kit“ für Desktop und der „Display API“. Rechte: user.info.basic, user.info.stats, video.list, video.publish.',
-    'Tragen Sie als Weiterleitung http://localhost:8723/callback/ ein. Solange die App nicht von TikTok geprüft ist, fügen Sie Ihr eigenes TikTok-Konto als Testnutzer hinzu.',
-    'In der App: „Statistik“, Reiter „Konto“, Karte „TikTok“: Client Key und Client Secret eintragen und „Mit TikTok verbinden“.',
-    'Ohne eigene App geht weiterhin der Import Ihres TikTok-Datenexports unter „Statistik“, Reiter „Daten“.',
-  ], route: '/social'),
-
   HilfeThema('Konto und Daten', 'Einstellungen', 'Was Sie wo ändern.', [
     'Profil: Darstellung (Hell, Dunkel, wie das Gerät), Erinnerungen, Name, Rechnungsangaben, Vorgaben für Zahlungsziel, Angebotsdauer und Umsatzsteuer, Abschnitte der Startseite, Kosten und Preise, Menü.',
-    'Zugänge: KI, Instagram, TikTok, YouTube, Google, Apple-Kalender und Cloud. Abgleich: Speicherort für weitere Geräte.',
+    'Zugänge: Instagram, Google, Apple-Kalender, KI und Cloud. Abgleich: Speicherort für weitere Geräte.',
     'Daten: Papierkorb, Sicherung erstellen und wiederherstellen, alles endgültig löschen.',
   ], route: '/profil'),
 

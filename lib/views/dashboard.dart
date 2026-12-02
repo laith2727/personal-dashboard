@@ -6,7 +6,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../config/betrieb.dart';
 import '../models/calendar.dart';
-import '../models/content_plan.dart';
 import '../models/social.dart';
 import '../models/customer.dart';
 import '../models/dokument.dart';
@@ -23,6 +22,7 @@ import '../services/supabase_service.dart';
 import '../services/uebersicht.dart';
 import '../services/vorgaben.dart';
 import 'tools/links_view.dart';
+import 'widgets/vorgaben_karte.dart';
 
 class DashboardView extends StatefulWidget {
   const DashboardView({super.key});
@@ -41,7 +41,6 @@ class _DashboardViewState extends State<DashboardView> {
   List<FinanzEintrag> _finanzen = [];
   List<Dokument> _dokumente = [];
   List<Customer> _kunden = [];
-  List<ContentPlanItem> _plan = [];
   List<SocialPost> _posts = [];
   List<SocialTag> _tage = [];
   List<Extra> _serien = [];
@@ -69,7 +68,6 @@ class _DashboardViewState extends State<DashboardView> {
         SupabaseService.getFinanzen(),
         SupabaseService.getDokumente(),
         SupabaseService.getCustomers(),
-        SupabaseService.getContentPlan(),
         SupabaseService.getSocialPosts(),
         SupabaseService.getSocialTage(),
         SupabaseService.getExtras('serie'),
@@ -85,12 +83,11 @@ class _DashboardViewState extends State<DashboardView> {
         _finanzen = r[3] as List<FinanzEintrag>;
         _dokumente = r[4] as List<Dokument>;
         _kunden = r[5] as List<Customer>;
-        _plan = r[6] as List<ContentPlanItem>;
-        _posts = r[7] as List<SocialPost>;
-        _tage = r[8] as List<SocialTag>;
-        _serien = r[9] as List<Extra>;
-        _ziele = r[10] as List<Extra>;
-        _links = r[12] as List<Link>;
+        _posts = r[6] as List<SocialPost>;
+        _tage = r[7] as List<SocialTag>;
+        _serien = r[8] as List<Extra>;
+        _ziele = r[9] as List<Extra>;
+        _links = r[11] as List<Link>;
         _fehler = null;
         _laedt = false;
       });
@@ -210,6 +207,18 @@ class _DashboardViewState extends State<DashboardView> {
     ]);
   }
 
+  Future<void> _anpassen() async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Startseite anpassen'),
+        content: const SizedBox(width: 420, child: SingleChildScrollView(child: StartseiteAuswahl())),
+        actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Fertig'))],
+      ),
+    );
+    _laden();
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_laedt) return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -218,7 +227,6 @@ class _DashboardViewState extends State<DashboardView> {
     final u = Uebersicht.berechnen(jetzt, _kalender, _projekte, _finanzen, _dokumente);
     final name = _profil?.vorname;
     final rw = Reichweite.berechnen(jetzt, _posts, _tage);
-    final beitraege = faelligeBeitraege(jetzt, _plan);
     final zahl = NumberFormat.decimalPattern('de_DE');
 
     final links = <Widget>[
@@ -230,11 +238,6 @@ class _DashboardViewState extends State<DashboardView> {
       _abschnitt('Nächste sieben Tage', [
         for (final k in u.demnaechst.take(6)) _zeile(_tag.format(k.datumZeit), k.titel, route: '/calendar'),
       ]),
-      _abschnitt('Beiträge dieser Woche', [
-        for (final b in beitraege.take(6))
-          _zeile(b.geplantFuer!.isBefore(DateTime(jetzt.year, jetzt.month, jetzt.day)) ? 'überfällig' : _tag.format(b.geplantFuer!), b.titel,
-              rechts: ContentPlanItem.statusLabels[b.status], route: '/content'),
-      ], route: '/content'),
     ];
     final rechts = <Widget>[
       _abschnitt('Reichweite', [
@@ -282,8 +285,8 @@ class _DashboardViewState extends State<DashboardView> {
         for (final s in ProjektStatus.values.where((s) => s != ProjektStatus.erledigt))
           if ((u.jeStatus[s] ?? 0) > 0) _zeile('${u.jeStatus[s]}', s.label, route: '/pipeline'),
       ], route: '/pipeline'),
-      if (_links.isNotEmpty)
-      _abschnitt('Links', [
+      _abschnitt(schluessel: 'Verknüpfungen', 'Verknüpfungen', [
+        if (_links.isNotEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Wrap(spacing: 8, runSpacing: 8, children: [
@@ -297,7 +300,7 @@ class _DashboardViewState extends State<DashboardView> {
               ),
           ]),
         ),
-      ], route: '/links'),
+      ], route: '/links', leer: _links.isEmpty ? 'Legen Sie mit „Alle ansehen“ eigene Verknüpfungen an.' : null),
     ];
 
     return Scaffold(
@@ -323,9 +326,10 @@ class _DashboardViewState extends State<DashboardView> {
                     const SizedBox(height: 20),
                     Wrap(spacing: 8, runSpacing: 8, children: [
                       FilledButton.icon(
-                          onPressed: () => _oeffnen('/posten'), icon: const Icon(Icons.send_outlined), label: const Text('Posten')),
-                      OutlinedButton(onPressed: () => _oeffnen('/calendar'), child: const Text('Termin')),
+                          onPressed: () => _oeffnen('/calendar'), icon: const Icon(Icons.add), label: const Text('Termin')),
                       OutlinedButton(onPressed: () => _oeffnen('/dokumente'), child: const Text('Rechnung schreiben')),
+                      OutlinedButton(onPressed: () => _oeffnen('/rechner'), child: const Text('Rechner')),
+                      IconButton(tooltip: 'Startseite anpassen', onPressed: _anpassen, icon: const Icon(Icons.tune)),
                       if (MediaQuery.sizeOf(context).width < 1000)
                         IconButton(tooltip: 'Suche', onPressed: () => _oeffnen('/suche'), icon: const Icon(Icons.search)),
                       IconButton(tooltip: 'Wochenrückblick', onPressed: () => _oeffnen('/woche'), icon: const Icon(Icons.date_range_outlined)),

@@ -1,9 +1,8 @@
 import 'dart:io';
 
 /// Nimmt die Antwort der Google-Anmeldung auf diesem Gerät entgegen (nur 127.0.0.1, ein Aufruf, 5 Minuten).
-/// [port]: fester Port, wenn der Dienst die Weiterleitung genau so eingetragen verlangt (TikTok).
-Future<Uri> warteAufRueckweg(Future<void> Function(String redirect) oeffnen, {int port = 0}) async {
-  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
+Future<Uri> warteAufRueckweg(Future<void> Function(String redirect) oeffnen) async {
+  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   try {
     await oeffnen('http://127.0.0.1:${server.port}');
     final anfrage = await server

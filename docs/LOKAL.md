@@ -61,6 +61,13 @@ Belege und Bilder liegen in derselben Datei wie Ihre Daten und wandern beim Abgl
 - Aufgeräumt: gleiche Namen, „Neu“ immer unten rechts, Links und Wochenrückblick auf der Startseite.
 - Behoben: Speichern-Knopf in den Einstellungen, keine Android-Cloud-Sicherung der Schlüssel mehr, deutsche Zahlen.
 
+## Neu in 0.19
+
+- **Aufs Wesentliche:** Menü mit Projekten, Kalender, Kunden, Shotlists, Equipment, Zeiterfassung, Angeboten und Rechnungen, Rechner und Instagram; alles Weitere schaltet man unter „Menü anpassen“ ein.
+- **TikTok und YouTube entfernt.** Gespeicherte Zahlen bleiben erhalten.
+- **Zugänge** als aufklappbare Karten je Dienst, Instagram in drei Schritten.
+- **Startseite** direkt anpassbar; Verknüpfungen legt man selbst an.
+
 ## Neu in 0.18
 
 - **Konto mit E-Mail und Passwort** (Startadresse und Apps): Im Konto (Supabase) liegen nur Einstellungen, die Daten auf dem Gerät und im eigenen Google Drive. Ältere Kontodaten werden bei der ersten Anmeldung aufs Gerät übernommen. Selbst gebaute Apps: `--dart-define=KONTO_URL=… --dart-define=KONTO_KEY=…`.

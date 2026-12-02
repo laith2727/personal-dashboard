@@ -452,15 +452,6 @@ class SupabaseService {
     await _db.from('content_plan').update({'kalender_id': neu['id']}).eq('id', c.id);
   }
 
-  /// Beiträge und heutiger Followerstand eines weiteren Kanals (YouTube).
-  static Future<void> speichereKanal(String plattform, List<SocialPost> posts, int? follower, DateTime jetzt) async {
-    await saveSocialPosts(posts, nurWerte: true);
-    if (follower == null) return;
-    await _db.from('social_tagesstand').upsert(
-        {'tag': jetzt.toUtc().toIso8601String().substring(0, 10), 'follower': follower, 'plattform': plattform, 'user_id': _uid},
-        onConflict: 'user_id,plattform,tag');
-  }
-
   /// Lokale App: speichert, was direkt von Instagram geholt wurde.
   static Future<void> speichereInstagram(InstagramStand s) async {
     // scheitert beim Abruf eine Kennzahl (etwa an Instagrams Mengengrenze), bleibt der alte Wert

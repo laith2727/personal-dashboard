@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../widgets/confirm.dart';
 import 'package:intl/intl.dart';
@@ -7,8 +6,6 @@ import 'package:personal_dashboard/models/insights.dart';
 import 'package:personal_dashboard/services/edge_api.dart';
 import 'package:personal_dashboard/services/ki_kontext.dart';
 import 'package:personal_dashboard/services/supabase_service.dart';
-import '../widgets/tiktok_karte.dart';
-import '../widgets/youtube_karte.dart';
 
 /// Reiter „Konto“ in „Statistik“: Verbindung, Profil und 30-Tage-Summen.
 class InstagramKonto extends StatefulWidget {
@@ -118,9 +115,6 @@ class _InstagramKontoState extends State<InstagramKonto> {
             ),
             const SizedBox(height: 24),
             ..._inhalt(theme, scheme),
-            const SizedBox(height: 24),
-            YouTubeKarte(onGeaendert: widget.onGeaendert),
-            if (!kIsWeb) ...[const SizedBox(height: 24), TikTokKarte(onGeaendert: widget.onGeaendert)],
           ],
         ),
       ),

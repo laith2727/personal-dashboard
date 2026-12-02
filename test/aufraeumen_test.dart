@@ -1,15 +1,11 @@
-import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:personal_dashboard/models/customer.dart';
 import 'package:personal_dashboard/models/dokument.dart';
 import 'package:personal_dashboard/models/finanz.dart';
 import 'package:personal_dashboard/services/kunden_import.dart';
 import 'package:personal_dashboard/services/local_db.dart';
 import 'package:personal_dashboard/services/supabase_service.dart';
-import 'package:personal_dashboard/services/youtube.dart';
 import 'package:personal_dashboard/services/zahl.dart';
 
 class _Mem implements LocalPersistence {
@@ -57,27 +53,4 @@ void main() {
 
   test('deutsche Zahlen', () => expect((komma(16.25 + 0.001), komma(3, 0)), ('16,3', '3')));
 
-  test('YouTube: Kanal erkennen, Videos und Abonnenten speichern', () async {
-    expect(YouTube.kanal('https://www.youtube.com/@studio'), {'forHandle': '@studio'});
-    expect(YouTube.kanal('UC1234567890123456789012'), {'id': 'UC1234567890123456789012'});
-    expect(YouTube.kanal('zwei worte'), isNull);
-    expect(YouTube.sekunden('PT1H2M3S'), 3723);
-    final c = MockClient((r) async {
-      expect(r.headers['X-Goog-Api-Key'], 'k');
-      expect(r.url.query, isNot(contains('key=')));
-      final p = r.url.pathSegments.last;
-      return http.Response(
-          jsonEncode(p == 'channels'
-              ? {'items': [{'statistics': {'subscriberCount': '42'}, 'contentDetails': {'relatedPlaylists': {'uploads': 'UU1'}}}]}
-              : p == 'playlistItems'
-                  ? {'items': [{'contentDetails': {'videoId': 'v1'}}]}
-                  : {'items': [{'id': 'v1', 'snippet': {'title': 'Film #kurz', 'publishedAt': '2026-11-01T10:00:00Z'}, 'statistics': {'viewCount': '100', 'likeCount': '7'}, 'contentDetails': {'duration': 'PT45S'}}]}),
-          200);
-    });
-    expect(await YouTube.abrufen('k', '@studio', client: c), 1);
-    await YouTube.abrufen('k', '@studio', client: c);
-    final v = (await SupabaseService.getSocialPosts()).single;
-    expect((v.plattform, v.views, v.dauerSekunden, v.hashtags.single), ('youtube', 100, 45.0, '#kurz'));
-    expect((await SupabaseService.getSocialTage()).single.follower, 42);
-  });
 }

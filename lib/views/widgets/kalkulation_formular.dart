@@ -217,7 +217,7 @@ class _KalkulationViewState extends State<KalkulationView> {
     try {
       await _formular.currentState?.speichern();
       bote.showSnackBar(const SnackBar(content: Text('Kalkulation gespeichert')));
-      if (mounted) Navigator.pop(context);
+      if (mounted && Navigator.canPop(context)) Navigator.pop(context);
     } catch (e) {
       bote.showSnackBar(SnackBar(content: Text('Speichern fehlgeschlagen: $e')));
     }
@@ -225,7 +225,7 @@ class _KalkulationViewState extends State<KalkulationView> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Kosten und Preise'), actions: [
+        appBar: AppBar(title: const Text('Rechner: Tages- und Stundensatz'), actions: [
           Padding(
               padding: const EdgeInsets.only(right: 12),
               child: FilledButton(onPressed: _speichern, child: const Text('Speichern'))),

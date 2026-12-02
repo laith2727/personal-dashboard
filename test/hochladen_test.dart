@@ -17,12 +17,6 @@ class _Speicher implements LocalPersistence {
 }
 
 void main() {
-  test('TikTok-Stücke: klein in einem, groß in 10-MB-Stücken mit Rest im letzten', () {
-    const mb = 1024 * 1024;
-    expect(Hochladen.stuecke(3 * mb), (3 * mb, 1));
-    expect(Hochladen.stuecke(105 * mb), (10 * mb, 10));
-  });
-
   test('Instagram: Reel anlegen, hochladen, warten, veröffentlichen', () async {
     Zugang.speicher = _Speicher();
     await Zugang.speichern(Zugang({'instagram': 'tok'}));

@@ -11,8 +11,8 @@ class Vorgaben {
   final Set<String> startseiteAus;
 
   static const startseite = [
-    'Heute', 'Erste Schritte', 'Nächste sieben Tage', 'Beiträge dieser Woche', 'Reichweite', 'Ziele', //
-    'Zu erledigen', 'Zahlen des Monats', 'Laufende Projekte', 'Links',
+    'Heute', 'Erste Schritte', 'Nächste sieben Tage', 'Reichweite', 'Ziele', //
+    'Zu erledigen', 'Zahlen des Monats', 'Laufende Projekte', 'Verknüpfungen',
   ];
 
   static Vorgaben aktuell = const Vorgaben();

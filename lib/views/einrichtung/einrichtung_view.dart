@@ -123,7 +123,7 @@ class _EinrichtungViewState extends State<EinrichtungView> {
     'Das hilft beim Einordnen. Sie können es jederzeit ändern.',
     'Diese Angaben stehen auf Angeboten, Rechnungen und in der E-Rechnung.',
     'Je genauer Ihre Angaben, desto verlässlicher der Tages- und Stundensatz. Was Sie noch nicht wissen, lassen Sie leer.',
-    'Für KI, Instagram (Meta-API), YouTube und mehr. Alles ist freiwillig: Was Sie nicht nutzen, lassen Sie leer.',
+    'Instagram, Google, Kalender und auf Wunsch KI. Alles ist freiwillig; tippen Sie an, was Sie nutzen.',
     if (Betrieb.lokal) 'Zum Schluss: Wo Ihre Daten zusätzlich liegen sollen, damit alle Geräte denselben Stand haben.',
   ];
   final _kalkulation = GlobalKey<KalkulationFormularState>();

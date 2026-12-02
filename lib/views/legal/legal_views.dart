@@ -88,7 +88,7 @@ List<_Abschnitt> get _datenschutzLokal => [
       const _Abschnitt('Galerien',
           'Nur wenn Sie Ihre Nextcloud oder Google Drive verbinden und Dateien hochladen, gehen diese Dateien an diese Cloud. In Google Drive sieht die App nur selbst angelegte Dateien. Link, Passwort der Galerie und Zuordnung werden in Ihren Daten gespeichert. Wer den Link kennt, kann die Galerie öffnen; ob Sie Aufnahmen von Personen weitergeben dürfen, verantworten Sie selbst. Fragen Sie im Ausrüstungsplaner die KI, gehen Auftragsdaten, Projektnotizen, Shotlist und Gerätenamen an Ihren KI-Anbieter.'),
       const _Abschnitt('KI-Assistent und Instagram',
-          'Nur wenn Sie eigene Zugänge eintragen: Fragen an den Assistenten gehen an den von Ihnen gewählten Anbieter (Groq, Anthropic, OpenAI, Google oder Ihren eigenen Server), zusammen mit Ihren Instagram-Daten, Beitragstexten und dem Content-Plan. Termine, Projekttitel, Rechnungsbeträge und Finanzsummen gehen nur mit, wenn Sie das im Assistenten einschalten; Kundennamen werden nicht eigens mitgeschickt. Der Instagram-Abruf geht an Meta, ein YouTube-Abruf mit Ihrem Schlüssel an Google, Kalender-Abgleich und E-Mail-Versand an Google. Es gelten die Datenschutzbestimmungen dieser Anbieter, die meist außerhalb der EU verarbeiten.'),
+          'Nur wenn Sie eigene Zugänge eintragen: Fragen an den Assistenten gehen an den von Ihnen gewählten Anbieter (Groq, Anthropic, OpenAI, Google oder Ihren eigenen Server), zusammen mit Ihren Instagram-Daten, Beitragstexten und dem Content-Plan. Termine, Projekttitel, Rechnungsbeträge und Finanzsummen gehen nur mit, wenn Sie das im Assistenten einschalten; Kundennamen werden nicht eigens mitgeschickt. Der Instagram-Abruf geht an Meta, Kalender-Abgleich und E-Mail-Versand an Google. Es gelten die Datenschutzbestimmungen dieser Anbieter, die meist außerhalb der EU verarbeiten.'),
       const _Abschnitt('Daten über andere Personen',
           'Speichern Sie Angaben über Kunden, Modelle oder andere Personen, sind Sie dafür selbst verantwortlich.'),
       const _Abschnitt('Löschen und Mitnehmen',
@@ -140,7 +140,7 @@ class DatenschutzView extends StatelessWidget {
                 '• Google (Kalender und Gmail), nur wenn Sie die Verbindung selbst herstellen.\n'
                 '• Meta / Instagram (Kennzahlen Ihres Business-Kontos), nur wenn Sie die Verbindung '
                 'selbst herstellen.\n'
-                '• Eigene Zugänge: Tragen Sie unter „Zugänge“ einen eigenen KI- oder YouTube-Schlüssel ein, '
+                '• Eigene Zugänge: Tragen Sie unter „Zugänge“ einen eigenen KI-Schlüssel ein, '
                 'sendet Ihr Browser die Anfragen direkt an den gewählten Anbieter (Groq, Anthropic, OpenAI, '
                 'Google oder Ihren eigenen Server). Ein eigenes Instagram-Token wird in Ihrem Konto gespeichert.\n'
                 '• Groq (KI-Antworten), nur wenn Sie den KI-Assistenten nutzen. Dabei werden Ihre '

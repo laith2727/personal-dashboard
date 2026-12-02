@@ -25,24 +25,11 @@ class Link {
   }
 }
 
-const _standard = [
-  Link('Google Drive', 'https://drive.google.com'),
-  Link('Mega', 'https://mega.nz'),
-  Link('Proton Drive', 'https://drive.proton.me'),
-  Link('pCloud', 'https://my.pcloud.com'),
-  Link('Nextcloud', 'https://nextcloud.com'),
-  Link('Gmail', 'https://mail.google.com'),
-  Link('Outlook', 'https://outlook.live.com'),
-  Link('Instagram', 'https://www.instagram.com'),
-  Link('YouTube Studio', 'https://studio.youtube.com'),
-  Link('Notion', 'https://www.notion.so'),
-];
-
-/// Die gespeicherten Links, ohne eigene Liste die Standardliste. Gibt auch die Kennung der Liste zurück.
+/// Die selbst angelegten Verknüpfungen. Gibt auch die Kennung der Liste zurück.
 Future<(List<Link>, String)> ladeLinks() async {
   final e = (await SupabaseService.getExtras('links')).firstOrNull;
   return (
-    e == null ? [..._standard] : [for (final l in e.daten['liste'] as List? ?? const []) Link('${(l as Map)['name']}', '${l['url']}')],
+    [for (final l in e?.daten['liste'] as List? ?? const []) Link('${(l as Map)['name']}', '${l['url']}')],
     e?.id ?? '',
   );
 }
@@ -78,7 +65,7 @@ class _LinksViewState extends State<LinksView> {
         _links = liste;
       });
     } catch (e) {
-      if (mounted) setState(() => _links = [..._standard]);
+      if (mounted) setState(() => _links = []);
       _melde('Links konnten nicht geladen werden: $e');
     }
   }

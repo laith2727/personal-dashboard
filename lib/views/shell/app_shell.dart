@@ -15,36 +15,40 @@ class Ziel {
 const weitere = 'Weitere Werkzeuge';
 
 const navigation = <String, List<Ziel>>{
-  '': [Ziel('/dashboard', 'Start', Icons.home_outlined), Ziel('/posten', 'Posten', Icons.send_outlined), Ziel('/suche', 'Suche', Icons.search)],
+  '': [Ziel('/dashboard', 'Start', Icons.home_outlined), Ziel('/suche', 'Suche', Icons.search)],
   'Arbeit': [
     Ziel('/pipeline', 'Projekte', Icons.view_kanban_outlined),
     Ziel('/calendar', 'Kalender', Icons.calendar_month_outlined),
     Ziel('/customers', 'Kunden', Icons.people_outline),
+    Ziel('/shotlists', 'Shotlists', Icons.list_alt_outlined),
+    Ziel('/equipment', 'Equipment', Icons.photo_camera_outlined),
+    Ziel('/zeiten', 'Zeiterfassung', Icons.timer_outlined),
   ],
-  'Geld': [
+  'Geschäft': [
     Ziel('/dokumente', 'Angebote und Rechnungen', Icons.receipt_long_outlined),
-    Ziel('/finanzen', 'Finanzen', Icons.account_balance_wallet_outlined),
-  ],
-  'Inhalte': [
-    Ziel('/content', 'Content-Planer', Icons.event_note_outlined),
-    Ziel('/social', 'Statistik', Icons.query_stats_outlined),
+    Ziel('/rechner', 'Rechner', Icons.calculate_outlined),
+    Ziel('/social', 'Instagram', Icons.query_stats_outlined),
   ],
   weitere: [
+    Ziel('/finanzen', 'Finanzen', Icons.account_balance_wallet_outlined),
+    Ziel('/posten', 'Auf Instagram posten', Icons.send_outlined),
+    Ziel('/content', 'Content-Planer', Icons.event_note_outlined),
     Ziel('/galerien', 'Galerien', Icons.photo_library_outlined),
     Ziel('/planer', 'Ausrüstungsplaner', Icons.backpack_outlined),
-    Ziel('/equipment', 'Equipment', Icons.photo_camera_outlined),
     Ziel('/locations', 'Locations', Icons.place_outlined),
-    Ziel('/zeiten', 'Zeiterfassung', Icons.timer_outlined),
     Ziel('/vertraege', 'Verträge und Releases', Icons.draw_outlined),
     Ziel('/mail', 'E-Mail-Vorlagen', Icons.mail_outline),
-    Ziel('/links', 'Links', Icons.link),
+    Ziel('/links', 'Verknüpfungen', Icons.link),
     Ziel('/ki', 'KI-Assistent', Icons.forum_outlined),
   ],
   'Konto': [Ziel('/hilfe', 'Hilfe und Anleitung', Icons.help_outline), Ziel('/profil', 'Einstellungen', Icons.settings_outlined)],
 };
 
+/// Ohne eigene Auswahl ist nur das Wesentliche sichtbar.
+final standardAus = {for (final z in navigation[weitere]!) z.route};
+
 /// Vom Nutzer ausgeblendete Menüpunkte; die Seiten bleiben erreichbar.
-final ausgeblendet = ValueNotifier<Set<String>>({});
+final ausgeblendet = ValueNotifier<Set<String>>({...standardAus});
 
 /// Diese Punkte bleiben immer sichtbar.
 const festeZiele = {'/dashboard', '/hilfe', '/profil'};
@@ -52,8 +56,9 @@ const festeZiele = {'/dashboard', '/hilfe', '/profil'};
 Future<void> ladeNavigation() async {
   try {
     final e = (await SupabaseService.getExtras('navigation')).firstOrNull;
-    ausgeblendet.value = {for (final r in e?.daten['ausgeblendet'] as List? ?? const []) '$r'};
-  } catch (_) {} // ohne gespeicherte Auswahl zeigt das Menü alles
+    ausgeblendet.value =
+        e == null ? standardAus : {for (final r in e.daten['ausgeblendet'] as List? ?? const []) '$r'};
+  } catch (_) {} // beim Ladefehler bleibt die bisherige Auswahl
 }
 
 Future<void> speichereNavigation(Set<String> weg) async {
@@ -117,9 +122,9 @@ class AppShell extends StatelessWidget {
 
   static const _unten = [
     Ziel('/dashboard', 'Start', Icons.home_outlined),
-    Ziel('/posten', 'Posten', Icons.send_outlined),
     Ziel('/pipeline', 'Projekte', Icons.view_kanban_outlined),
     Ziel('/calendar', 'Kalender', Icons.calendar_month_outlined),
+    Ziel('/customers', 'Kunden', Icons.people_outline),
     Ziel('/mehr', 'Mehr', Icons.menu),
   ];
 

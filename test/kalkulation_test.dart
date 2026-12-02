@@ -69,16 +69,16 @@ void main() {
     await t.enterText(find.widgetWithText(TextFormField, 'Gewünschtes Netto im Monat (€)'), '2000');
     await weiter();
     expect(find.text('Ihre Zugänge'), findsOneWidget);
-    await t.ensureVisible(find.widgetWithText(TextField, 'YouTube-Kanal (zum Beispiel @name)'));
+    await t.ensureVisible(find.widgetWithText(TextField, 'Instagram-Token'));
     await t.pumpAndSettle();
-    await t.enterText(find.widgetWithText(TextField, 'YouTube-Kanal (zum Beispiel @name)'), '@kim');
+    await t.enterText(find.widgetWithText(TextField, 'Instagram-Token'), 'IGtoken');
     await weiter();
     expect(find.text('Speicherort und Geräte'), findsOneWidget);
     await t.tap(find.text('Einrichtung abschließen'));
     await t.pumpAndSettle();
     expect(fertig, isTrue);
     expect((await SupabaseService.getExtras('kalkulation')).single.zahl('netto'), 2000);
-    expect((await Zugang.laden()).youtubeKanal, '@kim');
+    expect((await Zugang.laden()).instagram, 'IGtoken');
     expect((await SupabaseService.getProfil()).vorname, 'Kim');
   });
 }
