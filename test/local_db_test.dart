@@ -91,4 +91,21 @@ void main() {
     await expectLater(db.importJson('kein json'), throwsFormatException);
     await expectLater(db.importJson('{"a":1}'), throwsFormatException);
   });
+
+  test('voller Speicher: die neue Zeile bleibt nicht hängen, Weiterarbeiten geht', () async {
+    final p = _Voll();
+    final db = LocalDb(p);
+    await expectLater(Future(() async => await db.from('extras').insert({'art': 'x' * 100})), throwsException);
+    await db.from('extras').insert({'art': 'klein'});
+    expect((await db.from('extras').select() as List).map((r) => r['art']), ['klein']);
+  });
+}
+
+class _Voll implements LocalPersistence {
+  @override
+  Future<String?> load() async => null;
+  @override
+  Future<void> save(String json) async {
+    if (json.contains('xxxxxxxxxx')) throw Exception('voll');
+  }
 }

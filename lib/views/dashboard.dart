@@ -212,11 +212,11 @@ class _DashboardViewState extends State<DashboardView> {
     final zahl = NumberFormat.decimalPattern('de_DE');
 
     final links = <Widget>[
-      _ersteSchritte(),
       _abschnitt('Heute', [
         for (final k in u.heute)
           _zeile(k.ganztaegig ? 'ganztägig' : DateFormat('HH:mm').format(k.datumZeit), k.titel, route: '/calendar'),
       ], route: '/calendar', leer: 'Heute steht nichts im Kalender.'),
+      _ersteSchritte(),
       _abschnitt('Nächste sieben Tage', [
         for (final k in u.demnaechst.take(6)) _zeile(_tag.format(k.datumZeit), k.titel, route: '/calendar'),
       ], leer: 'Keine weiteren Termine in dieser Woche.'),

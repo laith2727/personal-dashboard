@@ -299,7 +299,13 @@ class LocalQuery implements Future<dynamic> {
           rows.add(r);
           out.add(r);
         }
-        await _db._flush();
+        try {
+          await _db._flush();
+        } catch (_) {
+          // was nicht gespeichert werden konnte (voller Speicher), darf spätere Änderungen nicht blockieren
+          rows.removeWhere(out.contains);
+          rethrow;
+        }
       case 'upsert':
         final list = data is List ? (data as List).cast<Map<String, dynamic>>() : [data as Map<String, dynamic>];
         for (final d in list) {

@@ -20,6 +20,18 @@ Pipeline, Kunden, Kalender, Zeiterfassung, Locations, Equipment, Angebote und Re
 ## Hilfe in der App
 Der Punkt **„Hilfe und Anleitung“** in der Navigation (auf dem Handy das Fragezeichen auf der Startseite) erklärt jeden Bereich Schritt für Schritt und ist durchsuchbar.
 
+## Neu in 0.7
+- **Startseite „Heute“** mit Terminen, Beiträgen, Reichweite, Zielen und Fälligem; **Suche** und **Wochenrückblick**.
+- **Instagram und Social** sind eine Seite (Reiter „Konto“ für die Verbindung).
+- **Projektseite**: Termine, Zeiten (als Rechnung abrechnen), Angebote, Rechnungen, Verträge, Packliste, Moodboard, **Drehplan als PDF**.
+- **Rechnungen**: E-Rechnung (XRechnung, nicht amtlich geprüft: erste Datei mit dem KoSIT-Validator kontrollieren), Mahnungen, Wiederholungen, Preisrechner.
+- **Finanzen**: Belege an Buchungen, Jahresübersicht als PDF und CSV.
+- **Locations**: Sonnenaufgang, goldene und blaue Stunde (Koordinaten eintragen).
+- **Mitteilungen** auf Mac, Windows und Android (Einstellungen, „Profil“).
+- Menü anpassbar, eigene Links, Caption-Vorlagen und Hashtag-Sets, Ideen aus dem Assistenten.
+
+Belege und Bilder liegen in derselben Datei wie Ihre Daten und wandern beim Abgleich mit. Im Browser (iPhone) fasst der Speicher nur etwa 5 MB.
+
 ## Erste Einrichtung
 Beim ersten Start lesen Sie die Hinweise zu Ihren Daten, tragen Ihren Namen und Ihre Tätigkeit ein und, wenn Sie möchten, die Angaben für Rechnungen. Alles lässt sich später unter „Einstellungen“ ändern. Nutzen Sie die App schon auf einem anderen Gerät, tippen Sie bei der Namensfrage auf „Ich nutze die App schon auf einem anderen Gerät“.
 

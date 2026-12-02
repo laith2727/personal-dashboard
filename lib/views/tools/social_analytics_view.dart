@@ -293,7 +293,9 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
         .toList();
     final wochen = SocialAnalytics.postsPerWeek(p, weeks: 12);
     final erMonat = SocialAnalytics.erPerMonth(p);
-    final zuwachs = ig.fold<int>(0, (a, t) => a + (t.followerZuwachs ?? 0));
+    // aus den Ständen selbst: die lokale App bekommt keinen fertigen Tageszuwachs
+    final staende = ig.where((t) => t.follower != null).toList();
+    final zuwachs = staende.length < 2 ? null : staende.last.follower! - staende.first.follower!;
 
     return ListView(padding: const EdgeInsets.all(12), children: [
       Wrap(spacing: 8, runSpacing: 8, children: [
@@ -302,10 +304,11 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
         _kpi('Reichweite', _n(s.reach)),
         _kpi('Interaktionen', _n(s.interaktionen)),
         _kpi('Ø Engagement', _p(s.avgEr), hinweis: 'Median ${_p(s.medianEr)}'),
-        if (ig.isNotEmpty)
-          _kpi('Follower', _n(ig.last.follower),
-              hinweis:
-                  '${zuwachs >= 0 ? '+' : ''}$zuwachs in ${ig.length} Tagen'),
+        if (staende.isNotEmpty)
+          _kpi('Follower', _n(staende.last.follower),
+              hinweis: zuwachs == null
+                  ? null
+                  : '${zuwachs >= 0 ? '+' : ''}$zuwachs in ${staende.last.tag.difference(staende.first.tag).inDays} Tagen'),
       ]),
       _titel('Empfehlungen'),
       Card(

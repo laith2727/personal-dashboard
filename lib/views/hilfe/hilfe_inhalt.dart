@@ -1,7 +1,6 @@
 /// Die Texte der Anleitung. Wer an einer Ansicht Beschriftungen ändert, passt sie hier mit an.
 class HilfeThema {
-  const HilfeThema(this.gruppe, this.titel, this.wozu, this.schritte,
-      {this.route, this.link, this.nurLokal});
+  const HilfeThema(this.gruppe, this.titel, this.wozu, this.schritte, {this.route, this.link, this.nurLokal});
 
   final String gruppe;
   final String titel;
@@ -18,10 +17,7 @@ class HilfeThema {
   final bool? nurLokal;
 
   bool passt(String suche) =>
-      suche.isEmpty ||
-      '$gruppe $titel $wozu ${schritte.join(' ')}'
-          .toLowerCase()
-          .contains(suche.toLowerCase());
+      suche.isEmpty || '$gruppe $titel $wozu ${schritte.join(' ')}'.toLowerCase().contains(suche.toLowerCase());
 }
 
 const hilfeThemen = <HilfeThema>[
@@ -41,47 +37,63 @@ const hilfeThemen = <HilfeThema>[
   HilfeThema('Anfangen', 'Aufbau und Navigation', 'Wo Sie was finden.', [
     'Auf breiten Fenstern steht links die Leiste mit den Gruppen „Arbeit“, „Geschäft“, „Reichweite“ und „Konto“.',
     'Auf dem Handy liegen unten „Start“, „Projekte“, „Kalender“, „Finanzen“ und „Mehr“. Unter „Mehr“ stehen alle übrigen Bereiche.',
+    'Bereiche, die Sie nicht nutzen, blenden Sie unter „Einstellungen“, Reiter „Profil“, mit „Menü anpassen“ aus.',
     'Fast alles, was Sie anlegen, lässt sich antippen oder über das Menü mit den drei Punkten bearbeiten und löschen. Vor dem Löschen fragt die App nach.',
   ]),
-  HilfeThema('Anfangen', 'Installieren und aktualisieren',
-      'Die App für Mac, Windows, Android und iPhone.', [
+  HilfeThema('Anfangen', 'Installieren und aktualisieren', 'Die App für Mac, Windows, Android und iPhone.', [
     'Mac: ZIP-Datei entpacken und „Personal Dashboard“ in „Programme“ ziehen. Beim ersten Start mit Rechtsklick „Öffnen“ wählen. Blockiert macOS die App, gehen Sie in die Systemeinstellungen, „Datenschutz & Sicherheit“, „Dennoch öffnen“.',
     'Windows: ZIP-Datei mit „Alle extrahieren“ entpacken und die EXE-Datei starten. Bei der Warnung „Weitere Informationen“, dann „Trotzdem ausführen“.',
     'Android: Die APK-Datei öffnen und die Installation aus dieser Quelle erlauben.',
     'iPhone und iPad: personaldashboard.duckdns.org/lokal/ in Safari öffnen, „Teilen“, „Zum Home-Bildschirm“.',
     'Für eine neue Version laden Sie die neue Datei und ersetzen die alte App. Ihre Daten liegen getrennt davon und bleiben erhalten. Erstellen Sie vorher trotzdem eine Sicherung.',
-  ],
-      link: (
-        'Downloads öffnen',
-        'https://github.com/laith2727/personal-dashboard/releases/latest'
-      )),
+  ], link: (
+    'Downloads öffnen',
+    'https://github.com/laith2727/personal-dashboard/releases/latest'
+  )),
   HilfeThema(
       'Anfangen',
       'Startseite',
       'Ihr Überblick für den Tag.',
       [
-        'Oben steht die Begrüßung mit dem Stand des Tages, darunter anstehende Termine und Zahlen zu Ihrem Geschäft.',
-        'Mit „Termin“, „Kunden“, „Rechnung schreiben“ und „Zeit erfassen“ springen Sie direkt zur Aufgabe.',
+        'Oben steht die Begrüßung mit dem Stand des Tages. Darunter folgen „Heute“, die nächsten sieben Tage und die Beiträge dieser Woche.',
+        'Daneben sehen Sie Reichweite, Ihre Ziele, Fälliges unter „Zu erledigen“, die Zahlen des Monats und laufende Projekte.',
+        'Die Symbole oben öffnen Suche, Wochenrückblick und diese Anleitung.',
         'In der lokalen App holt die Startseite im Hintergrund neue Instagram-Zahlen, wenn der Stand älter als sechs Stunden ist.',
       ],
       route: '/dashboard'),
 
-  HilfeThema('Anfangen', 'Suche', 'Alles an einer Stelle finden.', [
-    'Öffnen Sie „Suche“ in der Leiste oder über die Lupe auf der Startseite.',
-    'Gesucht wird in Kunden, Projekten, Terminen, Angeboten, Rechnungen, Beiträgen, Orten, Geräten, Verträgen und Buchungen. Mehrere Wörter grenzen ein.',
-    'Ein Tipp auf den Treffer öffnet den Bereich, bei Projekten direkt das Projekt.',
-  ], route: '/suche'),
-  HilfeThema('Anfangen', 'Wochenrückblick', 'Was in den letzten sieben Tagen lief und was kommt.', [
-    'Der Rückblick vergleicht Beiträge, Aufrufe, Reichweite und Interaktionen mit der Vorwoche.',
-    'Darunter stehen erledigte Einträge, erfasste Stunden, Einnahmen, Ausgaben und offene Rechnungen.',
-    '„Als Nächstes“ zeigt die Einträge der kommenden Tage.',
-  ], route: '/woche'),
-  HilfeThema('Anfangen', 'Erinnerungen', 'Das Gerät meldet sich von selbst (Mac, Windows, Android).', [
-    'Schalten Sie unter „Einstellungen“, Reiter „Profil“, die „Mitteilungen auf diesem Gerät“ ein und erlauben Sie sie, wenn das System fragt.',
-    'Sie werden eine Stunde vor Terminen, um 8 Uhr bei ganztägigen Einträgen, am Vortag einer Projektfrist und zur geplanten Zeit eines Beitrags erinnert.',
-    'Geplant werden die nächsten 60 Erinnerungen, jedes Mal neu, wenn Sie die Startseite öffnen. Auf Android können sie sich um einige Minuten verschieben.',
-    'In der Web-App und auf dem iPhone gibt es diese Mitteilungen nicht. Nutzen Sie dort den Kalender Ihres Geräts.',
-  ], route: '/profil', nurLokal: true),
+  HilfeThema(
+      'Anfangen',
+      'Suche',
+      'Alles an einer Stelle finden.',
+      [
+        'Öffnen Sie „Suche“ in der Leiste oder über die Lupe auf der Startseite.',
+        'Gesucht wird in Kunden, Projekten, Terminen, Angeboten, Rechnungen, Beiträgen, Orten, Geräten, Verträgen und Buchungen. Mehrere Wörter grenzen ein.',
+        'Ein Tipp auf den Treffer öffnet den Bereich, bei Projekten direkt das Projekt.',
+      ],
+      route: '/suche'),
+  HilfeThema(
+      'Anfangen',
+      'Wochenrückblick',
+      'Was in den letzten sieben Tagen lief und was kommt.',
+      [
+        'Der Rückblick vergleicht Beiträge, Aufrufe, Reichweite und Interaktionen mit der Vorwoche.',
+        'Darunter stehen erledigte Einträge, erfasste Stunden, Einnahmen, Ausgaben und offene Rechnungen.',
+        '„Als Nächstes“ zeigt die Einträge der kommenden Tage.',
+      ],
+      route: '/woche'),
+  HilfeThema(
+      'Anfangen',
+      'Erinnerungen',
+      'Das Gerät meldet sich von selbst (Mac, Windows, Android).',
+      [
+        'Schalten Sie unter „Einstellungen“, Reiter „Profil“, die „Mitteilungen auf diesem Gerät“ ein und erlauben Sie sie, wenn das System fragt.',
+        'Sie werden eine Stunde vor Terminen, um 8 Uhr bei ganztägigen Einträgen, am Vortag einer Projektfrist und zur geplanten Zeit eines Beitrags erinnert.',
+        'Geplant werden die nächsten 60 Erinnerungen, jedes Mal neu, wenn Sie die Startseite öffnen. Auf Android können sie sich um einige Minuten verschieben.',
+        'In der Web-App und auf dem iPhone gibt es diese Mitteilungen nicht. Nutzen Sie dort den Kalender Ihres Geräts.',
+      ],
+      route: '/profil',
+      nurLokal: true),
 
   // Arbeit
   HilfeThema(
@@ -159,16 +171,26 @@ const hilfeThemen = <HilfeThema>[
       ],
       route: '/equipment'),
 
-  HilfeThema('Arbeit', 'Sonnenstand und goldene Stunde', 'Das Licht an Ihrem Drehort planen, auch ohne Netz.', [
-    'Tragen Sie beim Ort unter „Locations“ die Koordinaten ein, zum Beispiel 52.0270, 8.9010. Aus einem vollständigen Google-Maps-Link liest die App sie selbst.',
-    'Tippen Sie beim Ort auf das Sonnen-Symbol und wählen Sie den Tag.',
-    'Sie sehen Aufgang, Untergang, goldene und blaue Stunde in der Zeitzone Ihres Geräts. Gelände, Gebäude und Wetter sind nicht berücksichtigt.',
-  ], route: '/locations'),
-  HilfeThema('Arbeit', 'Moodboard und Drehplan', 'Referenzen sammeln und ein Blatt für alle erzeugen.', [
-    'Öffnen Sie ein Projekt und fügen Sie unter „Moodboard“ Referenzbilder hinzu.',
-    'Tippen Sie oben auf das PDF-Symbol, wählen Sie Drehtag und Ort.',
-    'Der Drehplan enthält Ort, Lichtzeiten, Termine des Tages, Shotlist, offene Punkte der Checkliste und das Moodboard.',
-  ], route: '/pipeline'),
+  HilfeThema(
+      'Arbeit',
+      'Sonnenstand und goldene Stunde',
+      'Das Licht an Ihrem Drehort planen, auch ohne Netz.',
+      [
+        'Tragen Sie beim Ort unter „Locations“ die Koordinaten ein, zum Beispiel 52.0270, 8.9010. Aus einem vollständigen Google-Maps-Link liest die App sie selbst.',
+        'Tippen Sie beim Ort auf das Sonnen-Symbol und wählen Sie den Tag.',
+        'Sie sehen Aufgang, Untergang, goldene und blaue Stunde in der Zeitzone Ihres Geräts. Gelände, Gebäude und Wetter sind nicht berücksichtigt.',
+      ],
+      route: '/locations'),
+  HilfeThema(
+      'Arbeit',
+      'Moodboard und Drehplan',
+      'Referenzen sammeln und ein Blatt für alle erzeugen.',
+      [
+        'Öffnen Sie ein Projekt und fügen Sie unter „Moodboard“ Referenzbilder hinzu.',
+        'Tippen Sie oben auf das PDF-Symbol, wählen Sie Drehtag und Ort.',
+        'Der Drehplan enthält Ort, Lichtzeiten, Termine des Tages, Shotlist, offene Punkte der Checkliste und das Moodboard.',
+      ],
+      route: '/pipeline'),
 
   // Geschäft
   HilfeThema(
@@ -219,28 +241,48 @@ const hilfeThemen = <HilfeThema>[
       ],
       route: '/mail'),
 
-  HilfeThema('Geschäft', 'E-Rechnung, Mahnungen und Wiederholungen', 'XRechnung ausgeben, an offene Beträge erinnern, regelmäßig abrechnen.', [
-    'E-Rechnung: Tragen Sie beim Kunden Straße, PLZ, Ort und E-Mail ein und in den Einstellungen Anschrift, E-Mail, Telefon, IBAN und Steuernummer. Wählen Sie im Menü der Rechnung „E-Rechnung (XRechnung)“. Fehlt etwas, nennt die App es.',
-    'Die Datei ist eine XML-Datei nach der Norm EN 16931. Prüfen Sie Ihre erste mit einem Prüfwerkzeug oder Ihrer Steuerberatung, die App ist nicht amtlich geprüft.',
-    'Mahnen: Bei überfälligen Rechnungen erzeugt das Menü nacheinander „Zahlungserinnerung“, „1. Mahnung“ und „Letzte Mahnung“ als PDF mit sieben Tagen Frist. Gebühren und Zinsen werden nicht berechnet.',
-    'Wiederholen: Wählen Sie „Wiederholen …“ und den Abstand. Zum Termin erscheint die Wiederholung auf der Startseite und über den Rechnungen; „Anlegen“ erstellt einen Entwurf.',
-  ], route: '/dokumente'),
-  HilfeThema('Arbeit', 'Projektseite', 'Alles zu einem Auftrag an einem Ort.', [
-    'Öffnen Sie ein Projekt in der „Pipeline“. Sie sehen Termine, Zeiten, Angebote, Rechnungen und Verträge dieses Auftrags und legen sie dort an.',
-    'Zeiten mit Stundensatz rechnen Sie mit „… abrechnen“ ab: Es entsteht ein Rechnungsentwurf, die Zeiten sind als berechnet markiert. Löschen Sie die Rechnung, sind sie wieder frei.',
-    '„Packliste aus Equipment“ übernimmt gewählte Geräte in die Checkliste.',
-  ], route: '/pipeline'),
-  HilfeThema('Geschäft', 'Belege und Jahresübersicht', 'Quittungen an Ausgaben hängen und das Jahr weitergeben.', [
-    'Wählen Sie im Menü einer Buchung „Belege“ und dann „Foto oder PDF anhängen“. Fotos werden verkleinert, PDFs dürfen höchstens 1,5 MB groß sein (im Browser 400 KB).',
-    'Das Symbol „Jahresübersicht“ in den Finanzen erzeugt ein PDF mit Summen, Kategorien, Buchungen und Fotobelegen oder eine Tabelle als CSV.',
-    'PDF-Belege werden in der Übersicht nur genannt; geben Sie sie getrennt weiter.',
-    'Bewahren Sie Originalbelege nach den steuerlichen Regeln auf. Die App ist kein revisionssicheres Archiv.',
-  ], route: '/finanzen'),
-  HilfeThema('Geschäft', 'Preisrechner', 'Aus Aufwand ein Angebot machen.', [
-    'Tippen Sie in „Angebote und Rechnungen“ auf das Taschenrechner-Symbol.',
-    'Tragen Sie Drehtage, Bearbeitungsstunden, Kilometer und Ihre Sätze ein. Der Aufschlag für Nutzungsrechte rechnet auf Dreh und Bearbeitung.',
-    '„Angebot erstellen“ legt einen Entwurf an, den Sie anpassen und einem Kunden zuordnen. Die Sätze merkt sich die App.',
-  ], route: '/dokumente'),
+  HilfeThema(
+      'Geschäft',
+      'E-Rechnung, Mahnungen und Wiederholungen',
+      'XRechnung ausgeben, an offene Beträge erinnern, regelmäßig abrechnen.',
+      [
+        'E-Rechnung: Tragen Sie beim Kunden Straße, PLZ, Ort und E-Mail ein und in den Einstellungen Anschrift, E-Mail, Telefon, IBAN und Steuernummer. Wählen Sie im Menü der Rechnung „E-Rechnung (XRechnung)“. Fehlt etwas, nennt die App es.',
+        'Die Datei ist eine XML-Datei nach der Norm EN 16931. Prüfen Sie Ihre erste mit einem Prüfwerkzeug oder Ihrer Steuerberatung, die App ist nicht amtlich geprüft.',
+        'Mahnen: Bei überfälligen Rechnungen erzeugt das Menü nacheinander „Zahlungserinnerung“, „1. Mahnung“ und „Letzte Mahnung“ als PDF mit sieben Tagen Frist. Gebühren und Zinsen werden nicht berechnet.',
+        'Wiederholen: Wählen Sie „Wiederholen …“ und den Abstand. Zum Termin erscheint die Wiederholung auf der Startseite und über den Rechnungen; „Anlegen“ erstellt einen Entwurf.',
+      ],
+      route: '/dokumente'),
+  HilfeThema(
+      'Arbeit',
+      'Projektseite',
+      'Alles zu einem Auftrag an einem Ort.',
+      [
+        'Öffnen Sie ein Projekt in der „Pipeline“. Sie sehen Termine, Zeiten, Angebote, Rechnungen und Verträge dieses Auftrags und legen sie dort an.',
+        'Zeiten mit Stundensatz rechnen Sie mit „… abrechnen“ ab: Es entsteht ein Rechnungsentwurf, die Zeiten sind als berechnet markiert. Löschen Sie die Rechnung, sind sie wieder frei.',
+        '„Packliste aus Equipment“ übernimmt gewählte Geräte in die Checkliste.',
+      ],
+      route: '/pipeline'),
+  HilfeThema(
+      'Geschäft',
+      'Belege und Jahresübersicht',
+      'Quittungen an Ausgaben hängen und das Jahr weitergeben.',
+      [
+        'Wählen Sie im Menü einer Buchung „Belege“ und dann „Foto oder PDF anhängen“. Fotos werden verkleinert, PDFs dürfen höchstens 1,5 MB groß sein (im Browser 400 KB).',
+        'Das Symbol „Jahresübersicht“ in den Finanzen erzeugt ein PDF mit Summen, Kategorien, Buchungen und Fotobelegen oder eine Tabelle als CSV.',
+        'PDF-Belege werden in der Übersicht nur genannt; geben Sie sie getrennt weiter.',
+        'Bewahren Sie Originalbelege nach den steuerlichen Regeln auf. Die App ist kein revisionssicheres Archiv.',
+      ],
+      route: '/finanzen'),
+  HilfeThema(
+      'Geschäft',
+      'Preisrechner',
+      'Aus Aufwand ein Angebot machen.',
+      [
+        'Tippen Sie in „Angebote und Rechnungen“ auf das Taschenrechner-Symbol.',
+        'Tragen Sie Drehtage, Bearbeitungsstunden, Kilometer und Ihre Sätze ein. Der Aufschlag für Nutzungsrechte rechnet auf Dreh und Bearbeitung.',
+        '„Angebot erstellen“ legt einen Entwurf an, den Sie anpassen und einem Kunden zuordnen. Die Sätze merkt sich die App.',
+      ],
+      route: '/dokumente'),
 
   // Reichweite
   HilfeThema(
@@ -302,10 +344,7 @@ const hilfeThemen = <HilfeThema>[
         'Das Token gilt 60 Tage und wird beim Abruf automatisch verlängert. War die App länger ungenutzt, erzeugen Sie ein neues.',
       ],
       route: '/profil',
-      link: (
-        'Meta-Entwicklerseite öffnen',
-        'https://developers.facebook.com/apps/'
-      ),
+      link: ('Meta-Entwicklerseite öffnen', 'https://developers.facebook.com/apps/'),
       nurLokal: true),
   HilfeThema(
       'Reichweite',
@@ -354,15 +393,22 @@ const hilfeThemen = <HilfeThema>[
       'Links',
       'Schnellzugriff auf Ihre Dienste.',
       [
-        'Die Seite öffnet häufig genutzte Dienste wie Cloud-Speicher, Postfach, Instagram, YouTube Studio und Notion im Browser.',
+        'Ein Tipp öffnet die Seite im Browser.',
+        'Mit „Link“ fügen Sie eigene hinzu; im Menü eines Eintrags ändern oder löschen Sie ihn.',
+        'Das Symbol oben stellt die Standardliste wieder her.',
       ],
       route: '/links'),
 
-  HilfeThema('Reichweite', 'Ziele, Textbausteine und Ideen vom Assistenten', 'Dranbleiben und weniger tippen.', [
-    'Auf der Startseite wählen Sie unter „Ziele“ „Ziel setzen“: Follower, Beiträge pro Woche oder Einnahmen im Monat. Ein leeres Feld entfernt das Ziel.',
-    'Im Eintrag des Content-Planers speichern Sie unter „Caption-Vorlagen“ und „Hashtag-Sets“ wiederkehrende Texte. „Neu“ übernimmt, was im Feld steht; ein Tipp fügt ein.',
-    'Unter jeder Antwort des KI-Assistenten legt „Als Idee in den Content-Planer“ eine Idee an. Titel und Text prüfen Sie vorher.',
-  ], route: '/content'),
+  HilfeThema(
+      'Reichweite',
+      'Ziele, Textbausteine und Ideen vom Assistenten',
+      'Dranbleiben und weniger tippen.',
+      [
+        'Auf der Startseite wählen Sie unter „Ziele“ „Ziel setzen“: Follower, Beiträge pro Woche oder Einnahmen im Monat. Ein leeres Feld entfernt das Ziel.',
+        'Im Eintrag des Content-Planers speichern Sie unter „Caption-Vorlagen“ und „Hashtag-Sets“ wiederkehrende Texte. „Neu“ übernimmt, was im Feld steht; ein Tipp fügt ein.',
+        'Unter jeder Antwort des KI-Assistenten legt „Als Idee in den Content-Planer“ eine Idee an. Titel und Text prüfen Sie vorher.',
+      ],
+      route: '/content'),
 
   // Konto und Daten
   HilfeThema(
@@ -380,17 +426,14 @@ const hilfeThemen = <HilfeThema>[
         'Verbinden Sie Google nur auf einem Gerät und gleichen Sie die anderen mit der App ab, sonst können Termine doppelt entstehen.',
       ],
       route: '/profil',
-      link: (
-        'Google Cloud öffnen',
-        'https://console.cloud.google.com/apis/credentials'
-      ),
+      link: ('Google Cloud öffnen', 'https://console.cloud.google.com/apis/credentials'),
       nurLokal: true),
   HilfeThema(
       'Konto und Daten',
       'Geräte abgleichen',
       'Dieselben Daten auf Rechner und Handy.',
       [
-        'Öffnen Sie „Einstellungen“, „Geräte abgleichen“ und tragen Sie auf jedem Gerät dasselbe ein.',
+        'Öffnen Sie „Einstellungen“, Reiter „Abgleich“ und tragen Sie auf jedem Gerät dasselbe ein.',
         '„Ordner“ (Mac, Windows): ein Ordner, den iCloud Drive, Dropbox, OneDrive, Google Drive oder Syncthing abgleicht.',
         '„WebDAV“ (alle Geräte): Nextcloud, ownCloud oder ein eigenes NAS mit https-Adresse.',
         'Eine Passphrase verschlüsselt die abgelegte Datei. Ohne sie ist die Datei nicht lesbar.',
@@ -432,17 +475,15 @@ const hilfeThemen = <HilfeThema>[
       ],
       route: '/datenschutz',
       nurLokal: true),
-  HilfeThema('Konto und Daten', 'Wenn etwas nicht klappt',
-      'Häufige Meldungen und ihre Lösung.', [
+  HilfeThema('Konto und Daten', 'Wenn etwas nicht klappt', 'Häufige Meldungen und ihre Lösung.', [
     '„Hat den Schlüssel abgelehnt“: Schlüssel neu kopieren, auf Leerzeichen achten und prüfen, ob er zum gewählten Anbieter gehört.',
     '„Grenze erreicht“: kurz warten. Bei kostenpflichtigen Anbietern Guthaben und Limit prüfen.',
     'Instagram meldet ein abgelaufenes Token: in der Meta-App ein neues erzeugen und eintragen.',
     'Google „redirect_uri_mismatch“ oder „invalid_client“: Der Client ist kein Desktop-Client oder der Schlüssel falsch kopiert.',
     'Abgleich „Passphrase stimmt nicht“: auf allen Geräten dieselbe Passphrase eintragen.',
     'Bleibt der Fehler, beschreiben Sie ihn auf der Projektseite unter „Issues“. Fügen Sie dort niemals Schlüssel oder Passwörter ein.',
-  ],
-      link: (
-        'Fehler melden',
-        'https://github.com/laith2727/personal-dashboard/issues'
-      )),
+  ], link: (
+    'Fehler melden',
+    'https://github.com/laith2727/personal-dashboard/issues'
+  )),
 ];

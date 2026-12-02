@@ -34,6 +34,7 @@ Content-Planer lädt Medien in den Speicher `content-medien` (öffentlich, Pfad 
 - `lib/services/supabase_service.dart` (Datenbank), `edge_api.dart` (Edge Functions)
 - `lib/views/tools/`: eine Ansicht je Werkzeug; `lib/models/`: Datenmodelle
 - `lib/views/hilfe/hilfe_inhalt.dart`: Anleitung in der App; bei neuen Funktionen oder geänderten Beschriftungen mitpflegen
+- Kleine Dinge ohne eigene Tabelle (Links, Ziele, Vorlagen, Serien, Belege, Bilder) liegen in `extras` (`SupabaseService.getExtras/saveExtra`)
 - `lib/services/ki.dart` (KI-Anbieter mit eigenem Schlüssel), `ki_kontext.dart` (Daten, die an die KI gehen)
 - `supabase/functions/`: Edge Functions (Deno), Anmeldung wird in der Funktion selbst geprüft
 - `docs/`: Google-Verifizierung, Roadmap
