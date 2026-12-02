@@ -1026,7 +1026,7 @@ class _ContentEditViewState extends State<_ContentEditView> {
                     onPressed: _datumWaehlen,
                   ),
                   TextButton.icon(
-                    icon: const Icon(Icons.auto_awesome_outlined),
+                    icon: const Icon(Icons.schedule),
                     label: const Text('Beste Zeit vorschlagen'),
                     onPressed: _besteZeit,
                   ),

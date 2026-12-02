@@ -525,7 +525,7 @@ class _VertragEditViewState extends State<VertragEditView> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: FilledButton.tonalIcon(
-                    icon: const Icon(Icons.auto_awesome_outlined),
+                    icon: const Icon(Icons.description_outlined),
                     label: Text(isEmpty ? 'Vertragstext erzeugen' : 'Text neu erzeugen'),
                     onPressed: _erzeuge,
                   ),

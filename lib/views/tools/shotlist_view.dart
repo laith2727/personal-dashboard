@@ -233,7 +233,7 @@ class _ShotlistViewState extends State<ShotlistView> {
                       ),
                       subtitle: Text([
                         if (meta.isNotEmpty) meta,
-                        if (s.audioSfx.isNotEmpty) '🔊 ${s.audioSfx}',
+                        if (s.audioSfx.isNotEmpty) 'Ton: ${s.audioSfx}',
                       ].join('\n')),
                       isThreeLine: meta.isNotEmpty && s.audioSfx.isNotEmpty,
                       trailing: Row(

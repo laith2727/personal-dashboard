@@ -336,7 +336,7 @@ class _PipelineViewState extends State<PipelineView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Pipeline'), actions: [
+      appBar: AppBar(title: const Text('Projekte'), actions: [
         IconButton(tooltip: 'Aktualisieren', onPressed: _load, icon: const Icon(Icons.refresh)),
       ]),
       floatingActionButton: FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text('Neues Projekt')),

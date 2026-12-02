@@ -108,6 +108,8 @@ class _DashboardViewState extends State<DashboardView> {
   }
 
   Widget _abschnitt(String titel, List<Widget> kinder, {String? route, String? leer}) {
+    // ohne Inhalt und ohne Hinweistext verschwindet der Abschnitt
+    if (kinder.isEmpty && leer == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 32),
@@ -224,12 +226,12 @@ class _DashboardViewState extends State<DashboardView> {
       _ersteSchritte(),
       _abschnitt('Nächste sieben Tage', [
         for (final k in u.demnaechst.take(6)) _zeile(_tag.format(k.datumZeit), k.titel, route: '/calendar'),
-      ], leer: 'Keine weiteren Termine in dieser Woche.'),
+      ]),
       _abschnitt('Beiträge dieser Woche', [
         for (final b in beitraege.take(6))
           _zeile(b.geplantFuer!.isBefore(DateTime(jetzt.year, jetzt.month, jetzt.day)) ? 'überfällig' : _tag.format(b.geplantFuer!), b.titel,
               rechts: ContentPlanItem.statusLabels[b.status], route: '/content'),
-      ], route: '/content', leer: 'Kein Beitrag geplant.'),
+      ], route: '/content'),
     ];
     final rechts = <Widget>[
       _abschnitt('Reichweite', [
@@ -245,7 +247,7 @@ class _DashboardViewState extends State<DashboardView> {
                       ? '${zahl.format(rw.letzter!.reach)} erreicht'
                       : null,
               route: '/social'),
-      ], route: '/social', leer: 'Noch keine Instagram- oder TikTok-Zahlen.'),
+      ], route: '/social'),
       _abschnitt('Ziele', [
         for (final z in _ziele) _ziel(z, jetzt, zahl),
         Align(
@@ -264,7 +266,8 @@ class _DashboardViewState extends State<DashboardView> {
         for (final _ in _serien.where((s) => serieFaellig(s, jetzt))) _zeile('fällig', 'Wiederkehrende Rechnung anlegen', route: '/dokumente'),
         for (final k in u.versaeumt.take(5)) _zeile('offen', k.titel, farbe: theme.colorScheme.error, route: '/calendar'),
         for (final p in u.deadlines) _zeile(_tag.format(p.deadline!), p.titel, route: '/pipeline'),
-      ], leer: 'Keine offenen Fristen oder überfälligen Rechnungen.'),
+      ]),
+      if (u.einnahmen != 0 || u.ausgaben != 0 || u.offen != 0)
       _abschnitt(DateFormat('MMMM', 'de_DE').format(jetzt), [
         _betrag('Gewinn', u.einnahmen - u.ausgaben,
             gross: true, farbe: u.einnahmen - u.ausgaben < 0 ? theme.colorScheme.error : null),
@@ -275,7 +278,8 @@ class _DashboardViewState extends State<DashboardView> {
       _abschnitt('Laufende Projekte', [
         for (final s in ProjektStatus.values.where((s) => s != ProjektStatus.erledigt))
           if ((u.jeStatus[s] ?? 0) > 0) _zeile('${u.jeStatus[s]}', s.label, route: '/pipeline'),
-      ], route: '/pipeline', leer: 'Zurzeit läuft kein Projekt.'),
+      ], route: '/pipeline'),
+      if (_links.isNotEmpty)
       _abschnitt('Links', [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -290,7 +294,7 @@ class _DashboardViewState extends State<DashboardView> {
               ),
           ]),
         ),
-      ], route: '/links', leer: ''),
+      ], route: '/links'),
     ];
 
     return Scaffold(
@@ -316,16 +320,12 @@ class _DashboardViewState extends State<DashboardView> {
                     const SizedBox(height: 20),
                     Wrap(spacing: 8, runSpacing: 8, children: [
                       FilledButton.icon(
-                          onPressed: () => _oeffnen('/calendar'), icon: const Icon(Icons.add), label: const Text('Termin')),
-                      OutlinedButton(onPressed: () => _oeffnen('/customers'), child: const Text('Kunden')),
+                          onPressed: () => _oeffnen('/posten'), icon: const Icon(Icons.send_outlined), label: const Text('Posten')),
+                      OutlinedButton(onPressed: () => _oeffnen('/calendar'), child: const Text('Termin')),
                       OutlinedButton(onPressed: () => _oeffnen('/dokumente'), child: const Text('Rechnung schreiben')),
-                      OutlinedButton(onPressed: () => _oeffnen('/zeiten'), child: const Text('Zeit erfassen')),
                       if (MediaQuery.sizeOf(context).width < 1000)
-                      IconButton(tooltip: 'Suche', onPressed: () => _oeffnen('/suche'), icon: const Icon(Icons.search)),
+                        IconButton(tooltip: 'Suche', onPressed: () => _oeffnen('/suche'), icon: const Icon(Icons.search)),
                       IconButton(tooltip: 'Wochenrückblick', onPressed: () => _oeffnen('/woche'), icon: const Icon(Icons.date_range_outlined)),
-                      if (MediaQuery.sizeOf(context).width < 1000)
-                      IconButton(tooltip: 'Hilfe und Anleitung', onPressed: () => Navigator.pushNamed(context, '/hilfe'), icon: const Icon(Icons.help_outline)),
-                      IconButton(tooltip: 'Aktualisieren', onPressed: _laden, icon: const Icon(Icons.refresh)),
                     ]),
                     const SizedBox(height: 40),
                     if (breit)

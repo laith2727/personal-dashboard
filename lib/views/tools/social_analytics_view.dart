@@ -161,7 +161,7 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
       length: 7,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Instagram und Social'),
+          title: const Text('Statistik'),
           actions: [
             IconButton(
                 tooltip: 'Aktualisieren',

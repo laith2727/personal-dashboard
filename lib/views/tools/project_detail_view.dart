@@ -366,7 +366,7 @@ class _ProjectDetailViewState extends State<ProjectDetailView> {
                         style: theme.textTheme.titleMedium),
                   ),
                   TextButton.icon(
-                    icon: const Icon(Icons.auto_awesome_outlined),
+                    icon: const Icon(Icons.checklist),
                     label: const Text('Vorlage laden'),
                     onPressed: _applyTemplate,
                   ),

@@ -11,30 +11,36 @@ class Ziel {
   final IconData icon;
 }
 
+/// Diese Gruppe ist im Menü zugeklappt.
+const weitere = 'Weitere Werkzeuge';
+
 const navigation = <String, List<Ziel>>{
-  '': [Ziel('/dashboard', 'Start', Icons.home_outlined), Ziel('/suche', 'Suche', Icons.search), Ziel('/hilfe', 'Hilfe und Anleitung', Icons.help_outline)],
+  '': [Ziel('/dashboard', 'Start', Icons.home_outlined), Ziel('/posten', 'Posten', Icons.send_outlined), Ziel('/suche', 'Suche', Icons.search)],
   'Arbeit': [
-    Ziel('/pipeline', 'Pipeline', Icons.view_kanban_outlined),
-    Ziel('/customers', 'Kunden', Icons.people_outline),
-    Ziel('/galerien', 'Galerien', Icons.photo_library_outlined),
-    Ziel('/planer', 'Ausrüstungsplaner', Icons.backpack_outlined),
+    Ziel('/pipeline', 'Projekte', Icons.view_kanban_outlined),
     Ziel('/calendar', 'Kalender', Icons.calendar_month_outlined),
-    Ziel('/zeiten', 'Zeiterfassung', Icons.timer_outlined),
-    Ziel('/locations', 'Locations', Icons.place_outlined),
-    Ziel('/equipment', 'Equipment', Icons.photo_camera_outlined),
+    Ziel('/customers', 'Kunden', Icons.people_outline),
   ],
-  'Geschäft': [
+  'Geld': [
     Ziel('/dokumente', 'Angebote und Rechnungen', Icons.receipt_long_outlined),
     Ziel('/finanzen', 'Finanzen', Icons.account_balance_wallet_outlined),
+  ],
+  'Inhalte': [
+    Ziel('/content', 'Content-Planer', Icons.event_note_outlined),
+    Ziel('/social', 'Statistik', Icons.query_stats_outlined),
+  ],
+  weitere: [
+    Ziel('/galerien', 'Galerien', Icons.photo_library_outlined),
+    Ziel('/planer', 'Ausrüstungsplaner', Icons.backpack_outlined),
+    Ziel('/equipment', 'Equipment', Icons.photo_camera_outlined),
+    Ziel('/locations', 'Locations', Icons.place_outlined),
+    Ziel('/zeiten', 'Zeiterfassung', Icons.timer_outlined),
     Ziel('/vertraege', 'Verträge und Releases', Icons.draw_outlined),
     Ziel('/mail', 'E-Mail-Vorlagen', Icons.mail_outline),
-  ],
-  'Reichweite': [
-    Ziel('/content', 'Content-Planer', Icons.event_note_outlined),
-    Ziel('/social', 'Instagram und Social', Icons.query_stats_outlined),
+    Ziel('/links', 'Links', Icons.link),
     Ziel('/ki', 'KI-Assistent', Icons.forum_outlined),
   ],
-  'Konto': [Ziel('/profil', 'Einstellungen', Icons.settings_outlined)],
+  'Konto': [Ziel('/hilfe', 'Hilfe und Anleitung', Icons.help_outline), Ziel('/profil', 'Einstellungen', Icons.settings_outlined)],
 };
 
 /// Vom Nutzer ausgeblendete Menüpunkte; die Seiten bleiben erreichbar.
@@ -111,9 +117,9 @@ class AppShell extends StatelessWidget {
 
   static const _unten = [
     Ziel('/dashboard', 'Start', Icons.home_outlined),
+    Ziel('/posten', 'Posten', Icons.send_outlined),
     Ziel('/pipeline', 'Projekte', Icons.view_kanban_outlined),
     Ziel('/calendar', 'Kalender', Icons.calendar_month_outlined),
-    Ziel('/finanzen', 'Finanzen', Icons.account_balance_wallet_outlined),
     Ziel('/mehr', 'Mehr', Icons.menu),
   ];
 
@@ -161,6 +167,9 @@ class Menue extends StatefulWidget {
 }
 
 class _MenueState extends State<Menue> {
+  /// Bleibt beim Seitenwechsel erhalten.
+  static bool _offen = false;
+
   @override
   void initState() {
     super.initState();
@@ -172,7 +181,7 @@ class _MenueState extends State<Menue> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     Widget zeile(String name, IconData icon, bool an, VoidCallback tap) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           child: Material(
             color: an ? scheme.surfaceContainerHigh : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
@@ -199,13 +208,19 @@ class _MenueState extends State<Menue> {
         valueListenable: ausgeblendet,
         builder: (context, weg, _) => ListView(padding: const EdgeInsets.symmetric(vertical: 16), children: [
       for (final gruppe in navigation.entries) ...[
-        if (gruppe.key.isNotEmpty && gruppe.value.any((z) => !weg.contains(z.route)))
+        if (gruppe.key == weitere) ...[
+          if (gruppe.value.any((z) => !weg.contains(z.route))) ...[
+            const SizedBox(height: 16),
+            zeile(weitere, _offen ? Icons.expand_less : Icons.expand_more, false, () => setState(() => _offen = !_offen)),
+          ],
+        ] else if (gruppe.key.isNotEmpty && gruppe.value.any((z) => !weg.contains(z.route)))
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
             child: Text(gruppe.key, style: theme.textTheme.labelMedium?.copyWith(color: scheme.outline)),
           ),
         for (final z in gruppe.value)
-          if (!weg.contains(z.route)) zeile(z.name, z.icon, z.route == widget.aktiv, () => widget.onWahl(z.route)),
+          if (!weg.contains(z.route) && (gruppe.key != weitere || _offen || z.route == widget.aktiv))
+            zeile(z.name, z.icon, z.route == widget.aktiv, () => widget.onWahl(z.route)),
       ],
       if (!Betrieb.lokal) zeile('Abmelden', Icons.logout, false, () => abmelden(context)),
     ]));

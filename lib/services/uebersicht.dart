@@ -99,7 +99,7 @@ class Uebersicht {
         ueberfaellig.length == 1 ? 'eine überfällige Rechnung' : '${ueberfaellig.length} überfällige Rechnungen',
       if (deadlines.isNotEmpty) deadlines.length == 1 ? 'eine Frist in den nächsten zwei Wochen' : '${deadlines.length} Fristen in den nächsten zwei Wochen',
     ];
-    if (teile.isEmpty) return 'Nichts Dringendes. Ein guter Tag, um Neues anzugehen.';
+    if (teile.isEmpty) return 'Heute steht nichts Dringendes an.';
     final text = teile.length == 1 ? teile.first : '${teile.sublist(0, teile.length - 1).join(', ')} und ${teile.last}';
     return 'Auf dem Plan: $text.';
   }

@@ -28,14 +28,14 @@ Die Befehle führen ein Skript aus diesem Repository aus ([install.sh](../tools/
 In Safari [personaldashboard.duckdns.org/lokal/](https://personaldashboard.duckdns.org/lokal/) öffnen, auf „Teilen“ tippen und „Zum Home-Bildschirm“ wählen. Die Daten bleiben im Gerät. Abgleich geht dort nur über einen WebDAV-Server, der Zugriffe aus dem Browser erlaubt (CORS); sonst über „Sicherung erstellen“ und „Wiederherstellen“.
 
 ## Was drin ist
-Pipeline, Kunden, Kalender, Zeiterfassung, Locations, Equipment, Angebote und Rechnungen (PDF), Finanzen, Verträge und Releases (mit Unterschrift), E-Mail-Vorlagen (öffnen in Ihrer Mail-App), Content-Planer, Social-Analyse mit Import von TikTok- und Instagram-Exporten (CSV, JSON).
+Posten, Projekte, Kunden, Kalender, Zeiterfassung, Locations, Equipment, Angebote und Rechnungen (PDF), Finanzen, Verträge und Releases (mit Unterschrift), E-Mail-Vorlagen (öffnen in Ihrer Mail-App), Content-Planer, Social-Analyse mit Import von TikTok- und Instagram-Exporten (CSV, JSON).
 
 ## Hilfe in der App
 Der Punkt **„Hilfe und Anleitung“** in der Navigation (auf dem Handy das Fragezeichen auf der Startseite) erklärt jeden Bereich Schritt für Schritt und ist durchsuchbar.
 
 ## Neu in 0.7
 - **Startseite „Heute“** mit Terminen, Beiträgen, Reichweite, Zielen und Fälligem; **Suche** und **Wochenrückblick**.
-- **Instagram und Social** sind eine Seite (Reiter „Konto“ für die Verbindung).
+- **Statistik** (Instagram, TikTok, YouTube) ist eine Seite (Reiter „Konto“ für die Verbindung).
 - **Projektseite**: Termine, Zeiten (als Rechnung abrechnen), Angebote, Rechnungen, Verträge, Packliste, Moodboard, **Drehplan als PDF**.
 - **Rechnungen**: E-Rechnung (XRechnung, nicht amtlich geprüft: erste Datei mit dem KoSIT-Validator kontrollieren), Mahnungen, Wiederholungen, Preisrechner.
 - **Finanzen**: Belege an Buchungen, Jahresübersicht als PDF und CSV.
@@ -60,6 +60,11 @@ Belege und Bilder liegen in derselben Datei wie Ihre Daten und wandern beim Abgl
 - **Kunden aus CSV** importieren.
 - Aufgeräumt: gleiche Namen, „Neu“ immer unten rechts, Links und Wochenrückblick auf der Startseite.
 - Behoben: Speichern-Knopf in den Einstellungen, keine Android-Cloud-Sicherung der Schlüssel mehr, deutsche Zahlen.
+
+## Neu in 0.11
+
+- **Posten:** Video oder Foto und Text einmal vorbereiten und nacheinander an Instagram, TikTok und YouTube übergeben; Einträge landen im Content-Planer.
+- **Einfacheres Menü:** Selteneres liegt unter „Weitere Werkzeuge“, die Startseite zeigt nur Abschnitte mit Inhalt.
 
 ## Erste Einrichtung
 Beim ersten Start lesen Sie die Hinweise zu Ihren Daten, tragen Ihren Namen und Ihre Tätigkeit ein und, wenn Sie möchten, die Angaben für Rechnungen. Alles lässt sich später unter „Einstellungen“ ändern. Nutzen Sie die App schon auf einem anderen Gerät, tippen Sie bei der Namensfrage auf „Ich nutze die App schon auf einem anderen Gerät“.

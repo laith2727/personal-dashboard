@@ -28,7 +28,7 @@ const hilfeThemen = <HilfeThema>[
       'So richten Sie die App in wenigen Minuten ein.',
       [
         'Beim ersten Start lesen Sie die Hinweise zu Ihren Daten, setzen den Haken und tragen Namen, Tätigkeit und, wenn Sie möchten, die Angaben für Rechnungen ein.',
-        'Legen Sie unter „Kunden“ Ihren ersten Kunden an und unter „Pipeline“ Ihr erstes Projekt.',
+        'Legen Sie unter „Kunden“ Ihren ersten Kunden an und unter „Projekte“ Ihr erstes Projekt.',
         'Tragen Sie Termine im „Kalender“ ein. Die Startseite zeigt Ihnen dann jeden Tag, was ansteht.',
         'Für Instagram-Zahlen und den KI-Assistenten hinterlegen Sie unter „Einstellungen“, „Zugänge“ Ihre eigenen Schlüssel. Die Themen dazu finden Sie weiter unten.',
         'Erstellen Sie unter „Einstellungen“ eine Sicherung oder richten Sie den Abgleich ein, damit nichts verloren geht.',
@@ -101,7 +101,7 @@ const hilfeThemen = <HilfeThema>[
   // Arbeit
   HilfeThema(
       'Arbeit',
-      'Pipeline und Projekte',
+      'Projekte',
       'Jeder Auftrag von der Idee bis zur Lieferung.',
       [
         'Tippen Sie auf „Neues Projekt“, vergeben Sie einen Titel und wählen Sie Kunde, Projekttyp (Foto, Video, Gespräch, Kombi) und Status.',
@@ -116,7 +116,7 @@ const hilfeThemen = <HilfeThema>[
       'Shotlist',
       'Die Szenen eines Drehs planen und abhaken.',
       [
-        'Öffnen Sie in der „Pipeline“ das Menü eines Projekts und wählen Sie „Shotlist“.',
+        'Öffnen Sie unter „Projekte“ das Menü eines Projekts und wählen Sie „Shotlist“.',
         'Fügen Sie mit „Szene“ eine Einstellung hinzu: Einstellungsgröße, Kamerabewegung, Beschreibung und Ton.',
         'Haken Sie beim Dreh ab, was im Kasten ist. Oben sehen Sie, wie viele Szenen fertig sind.',
         'Über „Mehr“ bearbeiten oder löschen Sie eine Szene.',
@@ -280,7 +280,7 @@ const hilfeThemen = <HilfeThema>[
       'Projektseite',
       'Alles zu einem Auftrag an einem Ort.',
       [
-        'Öffnen Sie ein Projekt in der „Pipeline“. Sie sehen Termine, Zeiten, Angebote, Rechnungen und Verträge dieses Auftrags und legen sie dort an.',
+        'Öffnen Sie ein Projekt unter „Projekte“. Sie sehen Termine, Zeiten, Angebote, Rechnungen und Verträge dieses Auftrags und legen sie dort an.',
         'Zeiten mit Stundensatz rechnen Sie mit „… abrechnen“ ab: Es entsteht ein Rechnungsentwurf, die Zeiten sind als berechnet markiert. Löschen Sie die Rechnung, sind sie wieder frei.',
         '„Ausrüstung planen“ erstellt die Packliste und übernimmt sie in die Checkliste.',
       ],
@@ -324,7 +324,7 @@ const hilfeThemen = <HilfeThema>[
       'Automatisch auf Instagram veröffentlichen',
       'Die Datei wird zum Termin von selbst veröffentlicht.',
       [
-        'Verbinden Sie Instagram unter „Instagram und Social“, Reiter „Konto“.',
+        'Verbinden Sie Instagram unter „Statistik“, Reiter „Konto“.',
         'Legen Sie im „Content-Planer“ einen Instagram-Eintrag als Reel, Foto oder Story mit Termin in der Zukunft an.',
         'Laden Sie ein Video (MP4, MOV) oder ein JPEG-Bild bis 50 MB hoch und schalten Sie „Zum Termin automatisch veröffentlichen“ ein.',
         'Der Server prüft alle fünf Minuten. Nach dem Veröffentlichen wird die Datei gelöscht.',
@@ -333,7 +333,7 @@ const hilfeThemen = <HilfeThema>[
       nurLokal: false),
   HilfeThema(
       'Reichweite',
-      'Instagram und Social',
+      'Statistik',
       'Alle Kennzahlen Ihrer Beiträge im Detail.',
       [
         'Filtern Sie oben nach Plattform und Zeitraum (30 Tage, 90 Tage, 12 Monate, Gesamt).',
@@ -349,7 +349,7 @@ const hilfeThemen = <HilfeThema>[
       'Zahlen ohne Schnittstelle übernehmen.',
       [
         'Öffnen Sie TikTok Studio im Browser und laden Sie unter „Analysen“ den Export als CSV herunter.',
-        'In der App: „Instagram und Social“, Reiter „Daten“, Plattform wählen und „Datei wählen“.',
+        'In der App: „Statistik“, Reiter „Daten“, Plattform wählen und „Datei wählen“.',
         'Erkannt werden deutsche und englische Spaltennamen sowie JSON-Dateien. Mit „Importierte Beiträge löschen“ nehmen Sie den Import zurück.',
       ],
       route: '/social'),
@@ -363,7 +363,7 @@ const hilfeThemen = <HilfeThema>[
         'Tragen Sie Ihr Instagram-Konto unter den App-Rollen als Tester ein und nehmen Sie die Einladung in Instagram an (Einstellungen, „Website-Berechtigungen“, „Apps und Websites“, „Tester-Einladungen“).',
         'Wählen Sie bei der Instagram-API „Token generieren“ und bestätigen Sie die Rechte für Basisdaten und Insights.',
         'Kopieren Sie das Token in der App nach „Einstellungen“, „Zugänge“, „Instagram-Token“ und tippen Sie auf „Zugänge speichern“.',
-        'Öffnen Sie „Instagram und Social“, Reiter „Konto“, und tippen Sie auf „Instagram jetzt abrufen“. Der erste Abruf dauert bei vielen Beiträgen einige Minuten.',
+        'Öffnen Sie „Statistik“, Reiter „Konto“, und tippen Sie auf „Instagram jetzt abrufen“. Der erste Abruf dauert bei vielen Beiträgen einige Minuten.',
         'Das Token gilt 60 Tage und wird beim Abruf automatisch verlängert. War die App länger ungenutzt, erzeugen Sie ein neues.',
       ],
       route: '/profil',
@@ -392,7 +392,7 @@ const hilfeThemen = <HilfeThema>[
         'Mit jeder Frage gehen Ihre Instagram-Daten und der Content-Plan an den gewählten Anbieter: Summen, Ranglisten und die Liste Ihrer Beiträge mit Kennzahlen und Text.',
         'Schalten Sie „Termine, Projekte und Finanzen mitgeben“ ein, wenn die KI auch Ihren Tag und Ihr Geschäft kennen soll. Kundennamen werden nicht eigens mitgeschickt; Titel von Terminen und Projekten gehen so mit, wie Sie sie geschrieben haben.',
         'Frühere Gespräche finden Sie über das Uhr-Symbol; dort können Sie sie umbenennen und löschen.',
-        'Eine KI kann sich irren. Prüfen Sie wichtige Zahlen in der Instagram und Social.',
+        'Eine KI kann sich irren. Prüfen Sie wichtige Zahlen unter „Statistik“.',
       ],
       route: '/ki'),
   HilfeThema(
@@ -435,7 +435,7 @@ const hilfeThemen = <HilfeThema>[
 
   HilfeThema('Reichweite', 'YouTube verbinden', 'Abonnenten und Videozahlen mit eigenem Schlüssel.', [
     'Öffnen Sie die Google Cloud, aktivieren Sie die „YouTube Data API v3“ und erstellen Sie unter „Anmeldedaten“ einen „API-Schlüssel“.',
-    'In der App: „Instagram und Social“, Reiter „Konto“, Karte „YouTube“. Kanal (zum Beispiel @name) und Schlüssel eintragen und „YouTube abrufen“ wählen.',
+    'In der App: „Statistik“, Reiter „Konto“, Karte „YouTube“. Kanal (zum Beispiel @name) und Schlüssel eintragen und „YouTube abrufen“ wählen.',
     'Abgerufen werden Abonnenten und bis zu 200 Videos mit Aufrufen, Likes, Kommentaren und Länge. Geteilt-Zahlen, Wiedergabezeit und Zielgruppe sind nicht dabei.',
     'Die Zahlen aktualisieren sich, wenn Sie erneut abrufen. TikTok bietet ohne geprüfte Entwickler-App keine Anbindung; nutzen Sie dort den Datei-Import.',
   ], route: '/social', link: ('Google Cloud öffnen', 'https://console.cloud.google.com/apis/library/youtube.googleapis.com'), nurLokal: true),
@@ -451,6 +451,13 @@ const hilfeThemen = <HilfeThema>[
     'Unten stehen nötiger Jahresumsatz, abrechenbare Tage, Tagessatz und Stundensatz. Beim Speichern übernimmt der Preisrechner die Sätze.',
     'Das Ergebnis ist eine Orientierung ohne Umsatzsteuer und ersetzt keine Steuerberatung.',
   ], route: '/dokumente'),
+
+  HilfeThema('Reichweite', 'Auf Instagram, TikTok und YouTube posten', 'Einmal vorbereiten, an alle Plattformen übergeben.', [
+    'Öffnen Sie „Posten“, wählen Sie ein Video oder Foto und schreiben Sie Beschreibung und Hashtags.',
+    'Auf dem Handy öffnet „Teilen“ das Teilen-Menü mit Ihrer Datei. Am Computer öffnet „Öffnen“ die Upload-Seite. Ihr Text liegt dabei in der Zwischenablage.',
+    'Markieren Sie fertige Plattformen mit „Veröffentlicht“ und wählen Sie „Im Content-Planer speichern“. Dort können Sie jeden Eintrag bearbeiten und löschen.',
+    'Ein vollautomatisches Hochladen auf alle drei gleichzeitig gibt es nicht: TikTok und YouTube erlauben es erst Apps, die sie geprüft haben.',
+  ], route: '/posten'),
 
   // Konto und Daten
   HilfeThema(
