@@ -12,7 +12,7 @@ Unter [Releases](https://github.com/laith2727/personal-dashboard/releases/latest
 - **Windows:** ZIP entpacken (Rechtsklick, „Alle extrahieren“), `personal_dashboard.exe` starten. Erscheint „Der Computer wurde durch Windows geschützt“, auf „Weitere Informationen“ und dann „Trotzdem ausführen“ klicken. Die App ist nicht signiert.
 
 ## iPhone und iPad
-In Safari [personaldashboard.duckdns.org/lokal/](https://personaldashboard.duckdns.org/lokal/) öffnen, auf „Teilen“ tippen und „Zum Home-Bildschirm“ wählen. Die Daten bleiben im Gerät. Abgleich geht dort nur über einen WebDAV-Server, der Zugriffe aus dem Browser erlaubt (CORS); sonst über „Daten exportieren“ und „Daten importieren“.
+In Safari [personaldashboard.duckdns.org/lokal/](https://personaldashboard.duckdns.org/lokal/) öffnen, auf „Teilen“ tippen und „Zum Home-Bildschirm“ wählen. Die Daten bleiben im Gerät. Abgleich geht dort nur über einen WebDAV-Server, der Zugriffe aus dem Browser erlaubt (CORS); sonst über „Sicherung erstellen“ und „Wiederherstellen“.
 
 ## Was drin ist
 Pipeline, Kunden, Kalender, Zeiterfassung, Locations, Equipment, Angebote und Rechnungen (PDF), Finanzen, Verträge und Releases (mit Unterschrift), E-Mail-Vorlagen (öffnen in Ihrer Mail-App), Content-Planer, Social-Analyse mit Import von TikTok- und Instagram-Exporten (CSV, JSON).
@@ -61,8 +61,9 @@ Abgeglichen wird beim Start, kurz nach jeder Änderung und jede Minute. Je Eintr
 
 ## Ihre Daten
 - Speicherort (die Datei `personal_dashboard_daten.json`, daneben eine Sicherungskopie `.bak`): macOS `~/Library/Application Support/io.github.laith2727.personaldashboard/`, Windows `%APPDATA%\personaldashboard\personal_dashboard\`.
-- **Automatische Sicherungen** (Mac, Windows, Android): im Unterordner `sicherungen-personal_dashboard_daten.json`, eine je Tag, die letzten sieben. Zurückholen über „Daten importieren“.
-- **Sichern:** Einstellungen, „Daten exportieren“ speichert alles als eine Datei.
+- **Automatische Sicherungen** (Mac, Windows, Android): im Unterordner `sicherungen-personal_dashboard_daten.json`, eine je Tag, die letzten sieben. Zurückholen über „Wiederherstellen“.
+- **Sicherung erstellen:** Einstellungen, „Sicherung erstellen“. Mit einer Passphrase (mindestens 8 Zeichen) ist die Datei verschlüsselt und enthält auch Ihre Zugänge (Groq, Instagram, Google) und die Abgleich-Einstellung. Ohne Passphrase nur die Daten.
+- **Wiederherstellen** nach Neuinstallation oder auf einem neuen Gerät: beim ersten Start bei der Namensfrage „Aus einer Sicherung wiederherstellen“, später unter Einstellungen „Wiederherstellen“. Bewahren Sie Datei und Passphrase außerhalb des Geräts auf.
 - Es werden keine Daten an uns gesendet, und die App lädt nichts nach.
 - **Löschen:** Einstellungen, „Alle Daten löschen“. Bei eingerichtetem Abgleich wird das auch auf den anderen Geräten gelöscht.
 

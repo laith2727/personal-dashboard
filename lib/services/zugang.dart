@@ -22,6 +22,8 @@ class Zugang {
   String get googleMail => _w['google_mail'] ?? '';
   String get googleAbgleich => _w['google_abgleich'] ?? '';
 
+  Map<String, String> get werte => {..._w};
+
   /// Kopie mit geänderten Werten; ein leerer Text entfernt den Wert.
   Zugang mit(Map<String, String> neu) => Zugang({..._w, ...neu});
 

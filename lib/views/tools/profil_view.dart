@@ -1,4 +1,3 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'dart:convert';
 
@@ -9,12 +8,12 @@ import '../../config/betrieb.dart';
 import '../../models/profil.dart';
 import '../../services/abgleich.dart';
 import '../../services/edge_api.dart';
-import '../../services/local_db.dart';
 import '../../services/file_export.dart';
 import '../../services/supabase_service.dart';
 import '../einrichtung/einrichtung_view.dart';
 import '../neues_passwort_view.dart';
 import '../widgets/abgleich_karte.dart';
+import '../widgets/sicherung_dialoge.dart';
 import '../widgets/zugaenge.dart';
 
 const _functionsBase =
@@ -139,48 +138,17 @@ class _ProfilViewState extends State<ProfilView> {
   }
 
   Future<void> _importData() async {
-    final res = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['json'],
-        withData: true);
-    final bytes = res?.files.single.bytes;
-    if (bytes == null || !mounted) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Sicherung einlesen?'),
-        content: const Text(
-            'Einträge aus der Datei werden hinzugefügt. Bereits vorhandene mit gleicher Kennung werden durch den Stand der Datei ersetzt.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Abbrechen')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Einlesen')),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    try {
-      final n = await LocalDb.instance.importJson(utf8.decode(bytes));
+    if (await sicherungEinlesen(context)) {
       EinrichtungsGate.fertigFuer = null;
-      _msg('$n Einträge eingelesen');
       await _load();
-    } catch (e) {
-      _msg(e
-          .toString()
-          .replaceFirst(RegExp(r'^(Exception|FormatException): '), ''));
     }
   }
 
   Future<void> _exportData() async {
+    if (Betrieb.lokal) return sicherungErstellen(context);
     try {
-      final text = Betrieb.lokal
-          ? await LocalDb.instance.exportJson()
-          : const JsonEncoder.withIndent('  ')
-              .convert(await EdgeApi.accountExport());
-      await FileExport.text('personal-dashboard-export.json', text);
+      final data = await EdgeApi.accountExport();
+      await FileExport.text('personal-dashboard-export.json', const JsonEncoder.withIndent('  ').convert(data));
       _msg('Export erstellt');
     } catch (e) {
       _msg('Export fehlgeschlagen: $e');
@@ -420,12 +388,12 @@ class _ProfilViewState extends State<ProfilView> {
                           if (Betrieb.lokal)
                             OutlinedButton.icon(
                               icon: const Icon(Icons.upload_file),
-                              label: const Text('Daten importieren'),
+                              label: const Text('Wiederherstellen'),
                               onPressed: _importData,
                             ),
                           OutlinedButton.icon(
                             icon: const Icon(Icons.download),
-                            label: const Text('Daten exportieren'),
+                            label: Text(Betrieb.lokal ? 'Sicherung erstellen' : 'Daten exportieren'),
                             onPressed: _exportData,
                           ),
                           OutlinedButton.icon(

@@ -4,6 +4,7 @@ import '../../config/betrieb.dart';
 import '../../models/profil.dart';
 import '../../services/supabase_service.dart';
 import '../widgets/abgleich_karte.dart';
+import '../widgets/sicherung_dialoge.dart';
 
 /// Zeigt vor dem ersten Gebrauch die Einrichtung, danach [child].
 class EinrichtungsGate extends StatefulWidget {
@@ -389,6 +390,17 @@ class _EinrichtungViewState extends State<EinrichtungView> {
                                     onPressed: _anderesGeraet,
                                   ),
                                 ),
+                      if (_schritt == 1 && Betrieb.lokal)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            icon: const Icon(Icons.restore),
+                            label: const Text('Aus einer Sicherung wiederherstellen'),
+                            onPressed: () async {
+                              if (await sicherungEinlesen(context)) widget.onNeuPruefen();
+                            },
+                          ),
+                        ),
                             ]),
                       ),
                     ),
