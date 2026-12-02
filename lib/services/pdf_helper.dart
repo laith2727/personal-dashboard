@@ -45,6 +45,8 @@ class PdfHelper {
       if (kunde != null) ...[
         if ((kunde.unternehmen ?? '').isNotEmpty) kunde.unternehmen!,
         kunde.name,
+        if ((kunde.adresse ?? '').isNotEmpty) kunde.adresse!,
+        if ((kunde.plzOrt ?? '').isNotEmpty) kunde.plzOrt!,
       ],
     ];
 
@@ -260,6 +262,43 @@ class PdfHelper {
     final bytes = await buildVertrag(v, p, kunde);
     await Printing.sharePdf(
         bytes: bytes, filename: '${v.titel.replaceAll(RegExp(r'[^A-Za-z0-9äöüÄÖÜß _-]'), '')}.pdf');
+  }
+
+  static const mahnTitel = ['Zahlungserinnerung', '1. Mahnung', 'Letzte Mahnung'];
+
+  /// Mahnschreiben zu einer offenen Rechnung; [stufe] 1 bis 3. Ohne Gebühren und Zinsen.
+  static Future<void> shareMahnung(Dokument d, Profil p, Customer? kunde, int stufe, DateTime neueFrist) async {
+    pw.ThemeData? theme;
+    try {
+      theme = pw.ThemeData.withFont(base: await _schrift('Regular'), bold: await _schrift('Bold'));
+    } catch (_) {}
+    final doc = pw.Document(theme: theme);
+    final betrag = _money.format(p.kleinunternehmer ? d.netto : d.brutto);
+    final titel = mahnTitel[stufe - 1];
+    const klein = pw.TextStyle(fontSize: 10);
+    doc.addPage(pw.MultiPage(
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.all(48),
+      build: (ctx) => [
+        for (final z in [p.firmenname, p.inhaber, p.adresse, p.plzOrt, p.email]) if ((z ?? '').isNotEmpty) pw.Text(z!, style: klein),
+        pw.SizedBox(height: 28),
+        for (final z in [kunde?.unternehmen, kunde?.name, kunde?.adresse, kunde?.plzOrt]) if ((z ?? '').isNotEmpty) pw.Text(z!),
+        pw.SizedBox(height: 28),
+        pw.Align(alignment: pw.Alignment.centerRight, child: pw.Text(_date.format(DateTime.now()), style: klein)),
+        pw.Text('$titel zur Rechnung ${d.nummer}', style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 18),
+        pw.Text('Guten Tag,\n\n'
+            '${stufe == 1 ? 'sicher ist es Ihnen nur entgangen: ' : 'trotz unserer Erinnerung '}'
+            'die Rechnung ${d.nummer} vom ${_date.format(d.datum)} über $betrag'
+            '${d.faelligAm == null ? '' : ', fällig am ${_date.format(d.faelligAm!)},'} ist noch offen.\n\n'
+            'Bitte überweisen Sie den Betrag bis zum ${_date.format(neueFrist)}'
+            '${(p.iban ?? '').isEmpty ? '' : ' auf das Konto ${p.iban}'}.\n'
+            '${stufe == 3 ? 'Geht bis dahin keine Zahlung ein, behalten wir uns weitere Schritte vor.\n' : ''}'
+            '\nHaben Sie bereits gezahlt, betrachten Sie dieses Schreiben als gegenstandslos.\n\n'
+            'Mit freundlichen Grüßen\n${p.inhaber ?? p.firmenname ?? ''}', style: const pw.TextStyle(fontSize: 11, lineSpacing: 3)),
+      ],
+    ));
+    await Printing.sharePdf(bytes: await doc.save(), filename: '${titel.replaceAll(RegExp('[. ]+'), '-')}-${d.nummer}.pdf');
   }
 
   static pw.Widget _sumRow(String l, String v, {bool bold = false}) {

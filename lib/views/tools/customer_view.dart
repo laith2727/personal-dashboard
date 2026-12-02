@@ -272,6 +272,10 @@ class _KundeDetail extends StatelessWidget {
         if ((c.telefon ?? '').isNotEmpty) kontakt(Icons.call_outlined, c.telefon!, Uri(scheme: 'tel', path: c.telefon)),
         if (handle.isNotEmpty) kontakt(Icons.alternate_email, handle, Uri.https('instagram.com', '/$handle')),
       ]),
+      if ('${c.adresse ?? ''}${c.plzOrt ?? ''}'.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        SelectableText([c.adresse, c.plzOrt].where((t) => (t ?? '').isNotEmpty).join(', ')),
+      ],
       if ((c.notizen ?? '').isNotEmpty) ...[const SizedBox(height: 16), SelectableText(c.notizen!)],
       ...block('Projekte', [for (final p in projekte) zeile(p.titel, p.status.label)], 'Noch kein Projekt für diesen Kunden.'),
       ...block('Nächste Termine', [for (final t in termine.take(5)) zeile(t.titel, tag.format(t.datumZeit))], 'Keine offenen Termine.'),
@@ -307,6 +311,8 @@ class _CustomerFormState extends State<_CustomerForm> {
       text: widget.customer?.instagramHandle?.replaceFirst('@', '') ?? '');
   late final _email = TextEditingController(text: widget.customer?.email ?? '');
   late final _phone = TextEditingController(text: widget.customer?.telefon ?? '');
+  late final _strasse = TextEditingController(text: widget.customer?.adresse ?? '');
+  late final _ort = TextEditingController(text: widget.customer?.plzOrt ?? '');
   late final _notes = TextEditingController(text: widget.customer?.notizen ?? '');
   bool _saving = false;
 
@@ -331,6 +337,8 @@ class _CustomerFormState extends State<_CustomerForm> {
       email: _opt(_email),
       telefon: _opt(_phone),
       notizen: _opt(_notes),
+      adresse: _opt(_strasse),
+      plzOrt: _opt(_ort),
       createdAt: base?.createdAt ?? DateTime.now(),
     );
     try {
@@ -404,6 +412,10 @@ class _CustomerFormState extends State<_CustomerForm> {
                 keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(labelText: 'Telefon'),
               ),
+              const SizedBox(height: 12),
+              TextFormField(controller: _strasse, decoration: const InputDecoration(labelText: 'Straße und Hausnummer')),
+              const SizedBox(height: 12),
+              TextFormField(controller: _ort, decoration: const InputDecoration(labelText: 'PLZ und Ort')),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _notes,

@@ -9,6 +9,8 @@ import '../models/content_plan.dart';
 import '../models/social.dart';
 import '../models/customer.dart';
 import '../models/dokument.dart';
+import '../models/extra.dart';
+import '../services/serien.dart';
 import '../models/finanz.dart';
 import '../models/profil.dart';
 import '../models/project.dart';
@@ -37,6 +39,7 @@ class _DashboardViewState extends State<DashboardView> {
   List<ContentPlanItem> _plan = [];
   List<SocialPost> _posts = [];
   List<SocialTag> _tage = [];
+  List<Extra> _serien = [];
   bool _laedt = true;
   String? _fehler;
 
@@ -62,6 +65,7 @@ class _DashboardViewState extends State<DashboardView> {
         SupabaseService.getContentPlan(),
         SupabaseService.getSocialPosts(),
         SupabaseService.getSocialTage(),
+        SupabaseService.getExtras('serie'),
       ]);
       if (!mounted) return;
       setState(() {
@@ -74,6 +78,7 @@ class _DashboardViewState extends State<DashboardView> {
         _plan = r[6] as List<ContentPlanItem>;
         _posts = r[7] as List<SocialPost>;
         _tage = r[8] as List<SocialTag>;
+        _serien = r[9] as List<Extra>;
         _fehler = null;
         _laedt = false;
       });
@@ -217,6 +222,7 @@ class _DashboardViewState extends State<DashboardView> {
       _abschnitt('Zu erledigen', [
         for (final d in u.ueberfaellig)
           _zeile('überfällig', d.nummer, rechts: _geld.format(d.brutto), farbe: theme.colorScheme.error, route: '/dokumente'),
+        for (final _ in _serien.where((s) => serieFaellig(s, jetzt))) _zeile('fällig', 'Wiederkehrende Rechnung anlegen', route: '/dokumente'),
         for (final k in u.versaeumt.take(5)) _zeile('offen', k.titel, farbe: theme.colorScheme.error, route: '/calendar'),
         for (final p in u.deadlines) _zeile(_tag.format(p.deadline!), p.titel, route: '/pipeline'),
       ], leer: 'Keine offenen Fristen oder überfälligen Rechnungen.'),

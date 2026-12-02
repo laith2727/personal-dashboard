@@ -208,6 +208,17 @@ const hilfeThemen = <HilfeThema>[
       ],
       route: '/mail'),
 
+  HilfeThema('Geschäft', 'E-Rechnung, Mahnungen und Wiederholungen', 'XRechnung ausgeben, an offene Beträge erinnern, regelmäßig abrechnen.', [
+    'E-Rechnung: Tragen Sie beim Kunden Straße, PLZ, Ort und E-Mail ein und in den Einstellungen Anschrift, E-Mail, Telefon, IBAN und Steuernummer. Wählen Sie im Menü der Rechnung „E-Rechnung (XRechnung)“. Fehlt etwas, nennt die App es.',
+    'Die Datei ist eine XML-Datei nach der Norm EN 16931. Prüfen Sie Ihre erste mit einem Prüfwerkzeug oder Ihrer Steuerberatung, die App ist nicht amtlich geprüft.',
+    'Mahnen: Bei überfälligen Rechnungen erzeugt das Menü nacheinander „Zahlungserinnerung“, „1. Mahnung“ und „Letzte Mahnung“ als PDF mit sieben Tagen Frist. Gebühren und Zinsen werden nicht berechnet.',
+    'Wiederholen: Wählen Sie „Wiederholen …“ und den Abstand. Zum Termin erscheint die Wiederholung auf der Startseite und über den Rechnungen; „Anlegen“ erstellt einen Entwurf.',
+  ], route: '/dokumente'),
+  HilfeThema('Arbeit', 'Projektseite', 'Alles zu einem Auftrag an einem Ort.', [
+    'Öffnen Sie ein Projekt in der „Pipeline“. Sie sehen Termine, Zeiten, Angebote, Rechnungen und Verträge dieses Auftrags und legen sie dort an.',
+    'Zeiten mit Stundensatz rechnen Sie mit „… abrechnen“ ab: Es entsteht ein Rechnungsentwurf, die Zeiten sind als berechnet markiert. Löschen Sie die Rechnung, sind sie wieder frei.',
+    '„Packliste aus Equipment“ übernimmt gewählte Geräte in die Checkliste.',
+  ], route: '/pipeline'),
   // Reichweite
   HilfeThema(
       'Reichweite',

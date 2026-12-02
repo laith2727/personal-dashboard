@@ -7,7 +7,12 @@ import '../../models/dokument.dart';
 import '../../models/finanz.dart';
 import '../../models/profil.dart';
 import '../../models/project.dart';
+import '../../models/extra.dart';
+import '../../services/erechnung.dart';
+import '../../services/file_export.dart';
 import '../../services/pdf_helper.dart';
+import '../../services/serien.dart';
+import '../widgets/confirm.dart';
 import '../../services/plan.dart';
 import '../../services/supabase_service.dart';
 
@@ -28,6 +33,7 @@ class _DokumenteViewState extends State<DokumenteView>
   List<Customer> _customers = [];
   List<Project> _projects = [];
   Profil _profil = Profil(userId: '');
+  List<Extra> _serien = [];
   bool _loading = true;
 
   @override
@@ -55,6 +61,7 @@ class _DokumenteViewState extends State<DokumenteView>
         SupabaseService.getCustomers(),
         SupabaseService.getProjects(),
         SupabaseService.getProfil(),
+        SupabaseService.getExtras('serie'),
       ]);
       if (!mounted) return;
       setState(() {
@@ -62,6 +69,7 @@ class _DokumenteViewState extends State<DokumenteView>
         _customers = r[1] as List<Customer>;
         _projects = r[2] as List<Project>;
         _profil = r[3] as Profil;
+        _serien = r[4] as List<Extra>;
         _loading = false;
       });
     } catch (e) {
@@ -157,6 +165,100 @@ class _DokumenteViewState extends State<DokumenteView>
     }
   }
 
+  Future<void> _eRechnung(Dokument d) async {
+    final k = _kunde(d.kundeId);
+    final fehlt = ERechnung.fehlend(d, _profil, k);
+    if (fehlt.isNotEmpty) {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Für die E-Rechnung fehlt noch'),
+          content: Text(fehlt.map((f) => '• $f').join('\n')),
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Schließen'))],
+        ),
+      );
+      return;
+    }
+    try {
+      if (await FileExport.text('${d.nummer}.xml', ERechnung.xml(d, _profil, k!))) _msg('XRechnung gespeichert. Prüfen Sie die erste Datei vor dem Versand.');
+    } catch (e) {
+      _msg('Fehler: $e');
+    }
+  }
+
+  Future<void> _mahnen(Dokument d) async {
+    final stufe = (d.mahnstufe + 1).clamp(1, 3);
+    final frist = DateTime.now().add(const Duration(days: 7));
+    try {
+      await PdfHelper.shareMahnung(d, _profil, _kunde(d.kundeId), stufe, frist);
+      await SupabaseService.saveDokument(d.copyWith(mahnstufe: stufe));
+      _msg('${PdfHelper.mahnTitel[stufe - 1]} erstellt');
+      _load();
+    } catch (e) {
+      _msg('Fehler: $e');
+    }
+  }
+
+  Future<void> _wiederholen(Dokument d) async {
+    final monate = await showDialog<int>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Rechnung wiederholen'),
+        children: [for (final e in intervallLabels.entries) SimpleDialogOption(onPressed: () => Navigator.pop(ctx, e.key), child: Text(e.value))],
+      ),
+    );
+    if (monate == null) return;
+    try {
+      await Serien.anlegen(d, monate);
+      _msg('Wiederholung angelegt. Zum Termin erscheint sie hier als Vorschlag.');
+      _load();
+    } catch (e) {
+      _msg('Fehler: $e');
+    }
+  }
+
+  List<Widget> _serienKarten() => [
+        for (final s in _serien)
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              leading: const Icon(Icons.repeat),
+              title: Text('Wiederholung ${intervallLabels[s.zahl('monate').toInt()] ?? ''}: ${(s.daten['vorlage'] as Map?)?['nummer'] ?? ''}'),
+              subtitle: Text('${_kunde((s.daten['vorlage'] as Map?)?['kunde_id'] as String?)?.name ?? 'Ohne Kunde'} · nächste am ${_date.format(serienTermin(s))}'),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (serieFaellig(s, DateTime.now()))
+                  FilledButton.tonal(
+                    onPressed: _erzeugt
+                        ? null
+                        : () async {
+                            setState(() => _erzeugt = true);
+                            try {
+                              _msg('Entwurf ${await Serien.erzeugen(s, _profil.rechnungsPrefix)} angelegt');
+                              await _load();
+                            } catch (e) {
+                              _msg('Fehler: $e');
+                            } finally {
+                              if (mounted) setState(() => _erzeugt = false);
+                            }
+                          },
+                    child: const Text('Anlegen'),
+                  ),
+                IconButton(
+                  tooltip: 'Wiederholung löschen',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () async {
+                    if (!await confirmDelete(context, 'Wiederholung löschen?', hint: 'Bereits angelegte Rechnungen bleiben.')) return;
+                    await SupabaseService.deleteExtra(s.id);
+                    await _load();
+                  },
+                ),
+              ]),
+            ),
+          ),
+      ];
+
+  bool _erzeugt = false;
+
   Future<void> _delete(Dokument d) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -204,7 +306,7 @@ class _DokumenteViewState extends State<DokumenteView>
 
   Widget _list(String typ) {
     final alle = _docs.where((d) => d.typ == typ).toList()..sort((a, b) => b.datum.compareTo(a.datum));
-    if (alle.isEmpty) {
+    if (alle.isEmpty && !(typ == 'rechnung' && _serien.isNotEmpty)) {
       final angebot = typ == 'angebot';
       return LeerZustand(
         icon: Icons.receipt_long_outlined,
@@ -228,6 +330,7 @@ class _DokumenteViewState extends State<DokumenteView>
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
           if (typ == 'rechnung') ...[
+            ..._serienKarten(),
             Wrap(spacing: 40, runSpacing: 16, children: [
               _summe('Offen', summe(alle.where((d) => d.status == 'gesendet' || d.status == 'entwurf'))),
               _summe('Überfällig', summe(alle.where(_ueberfaellig)),
@@ -266,6 +369,9 @@ class _DokumenteViewState extends State<DokumenteView>
                   tooltip: 'Aktionen',
                   onSelected: (v) {
                     if (v == 'pdf') _pdf(d);
+                    if (v == 'xml') _eRechnung(d);
+                    if (v == 'mahnen') _mahnen(d);
+                    if (v == 'serie') _wiederholen(d);
                     if (v == 'edit') _open(d);
                     if (v == 'invoice') _toInvoice(d);
                     if (v == 'paid') _paid(d);
@@ -273,6 +379,9 @@ class _DokumenteViewState extends State<DokumenteView>
                   },
                   itemBuilder: (_) => [
                     const PopupMenuItem(value: 'pdf', child: Text('PDF exportieren')),
+                    if (d.typ == 'rechnung') const PopupMenuItem(value: 'xml', child: Text('E-Rechnung (XRechnung)')),
+                    if (_ueberfaellig(d)) PopupMenuItem(value: 'mahnen', child: Text('${PdfHelper.mahnTitel[d.mahnstufe.clamp(0, 2)]} als PDF')),
+                    if (d.typ == 'rechnung') const PopupMenuItem(value: 'serie', child: Text('Wiederholen …')),
                     const PopupMenuItem(value: 'edit', child: Text('Bearbeiten')),
                     if (d.typ == 'angebot') const PopupMenuItem(value: 'invoice', child: Text('In Rechnung umwandeln')),
                     if (d.typ == 'rechnung' && d.status != 'bezahlt')
