@@ -36,6 +36,25 @@ const navigation = <String, List<Ziel>>{
   'Konto': [Ziel('/profil', 'Einstellungen', Icons.settings_outlined)],
 };
 
+/// Vom Nutzer ausgeblendete Menüpunkte; die Seiten bleiben erreichbar.
+final ausgeblendet = ValueNotifier<Set<String>>({});
+
+/// Diese Punkte bleiben immer sichtbar.
+const festeZiele = {'/dashboard', '/hilfe', '/profil'};
+
+Future<void> ladeNavigation() async {
+  try {
+    final e = (await SupabaseService.getExtras('navigation')).firstOrNull;
+    ausgeblendet.value = {for (final r in e?.daten['ausgeblendet'] as List? ?? const []) '$r'};
+  } catch (_) {} // ohne gespeicherte Auswahl zeigt das Menü alles
+}
+
+Future<void> speichereNavigation(Set<String> weg) async {
+  ausgeblendet.value = weg;
+  final e = (await SupabaseService.getExtras('navigation')).firstOrNull;
+  await SupabaseService.saveExtra('navigation', {'ausgeblendet': weg.toList()}, id: e?.id ?? '');
+}
+
 /// Seiten, die im Gerüst mit Navigation erscheinen.
 bool imGeruest(String pfad) =>
     pfad == '/mehr' || navigation.values.any((l) => l.any((z) => z.route == pfad));
@@ -94,11 +113,22 @@ class AppShell extends StatelessWidget {
   }
 }
 
-class Menue extends StatelessWidget {
+class Menue extends StatefulWidget {
   const Menue({super.key, required this.aktiv, required this.onWahl});
 
   final String aktiv;
   final ValueChanged<String> onWahl;
+
+  @override
+  State<Menue> createState() => _MenueState();
+}
+
+class _MenueState extends State<Menue> {
+  @override
+  void initState() {
+    super.initState();
+    ladeNavigation();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -128,18 +158,20 @@ class Menue extends StatelessWidget {
           ),
         );
 
-    return ListView(padding: const EdgeInsets.symmetric(vertical: 16), children: [
+    return ValueListenableBuilder<Set<String>>(
+        valueListenable: ausgeblendet,
+        builder: (context, weg, _) => ListView(padding: const EdgeInsets.symmetric(vertical: 16), children: [
       for (final gruppe in navigation.entries) ...[
-        if (gruppe.key.isNotEmpty)
+        if (gruppe.key.isNotEmpty && gruppe.value.any((z) => !weg.contains(z.route)))
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
             child: Text(gruppe.key, style: theme.textTheme.labelMedium?.copyWith(color: scheme.outline)),
           ),
         for (final z in gruppe.value)
-          zeile(z.name, z.icon, z.route == aktiv, () => onWahl(z.route)),
+          if (!weg.contains(z.route)) zeile(z.name, z.icon, z.route == widget.aktiv, () => widget.onWahl(z.route)),
       ],
       if (!Betrieb.lokal) zeile('Abmelden', Icons.logout, false, () => abmelden(context)),
-    ]);
+    ]));
   }
 }
 
