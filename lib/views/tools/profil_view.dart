@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'dart:convert';
 
@@ -10,6 +11,7 @@ import '../../services/edge_api.dart';
 import '../../services/local_db.dart';
 import '../../services/file_export.dart';
 import '../../services/supabase_service.dart';
+import '../einrichtung/einrichtung_view.dart';
 import '../neues_passwort_view.dart';
 import '../widgets/abgleich_karte.dart';
 
@@ -131,6 +133,32 @@ class _ProfilViewState extends State<ProfilView> {
       _msg('Fehler: $e');
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _importData() async {
+    final res = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: const ['json'], withData: true);
+    final bytes = res?.files.single.bytes;
+    if (bytes == null || !mounted) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Sicherung einlesen?'),
+        content: const Text('Einträge aus der Datei werden hinzugefügt. Bereits vorhandene mit gleicher Kennung werden durch den Stand der Datei ersetzt.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Abbrechen')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Einlesen')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      final n = await LocalDb.instance.importJson(utf8.decode(bytes));
+      EinrichtungsGate.fertigFuer = null;
+      _msg('$n Einträge eingelesen');
+      await _load();
+    } catch (e) {
+      _msg(e.toString().replaceFirst(RegExp(r'^(Exception|FormatException): '), ''));
     }
   }
 
@@ -347,6 +375,12 @@ class _ProfilViewState extends State<ProfilView> {
                                     NeuesPasswortView(onFertig: () {})),
                           ),
                         ),
+                        if (Betrieb.lokal)
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.upload_file),
+                            label: const Text('Daten importieren'),
+                            onPressed: _importData,
+                          ),
                         OutlinedButton.icon(
                           icon: const Icon(Icons.download),
                           label: const Text('Daten exportieren'),

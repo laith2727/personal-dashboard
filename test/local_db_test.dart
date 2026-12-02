@@ -75,4 +75,20 @@ void main() {
     final back = Customer.fromJson(Map<String, dynamic>.from(rows.single));
     expect(back.name, 'Muster GmbH');
   });
+
+  test('Sicherung aus der Online-Version einlesen', () async {
+    final db = LocalDb(_Mem());
+    final alt = await db.from('kunden').insert({'name': 'weg'}).select().single();
+    await db.from('kunden').delete().eq('id', alt['id']);
+    final n = await db.importJson('{"exportiert_am":"x","user_id":"abc",'
+        '"kunden":[{"id":"1","user_id":"abc","name":"Online"},{"id":"${alt['id']}","name":"zurück"}],'
+        '"profiles":[{"user_id":"abc","vorname":"L"}],"instagram_insights":[{"user_id":"abc"}]}');
+    expect(n, 3);
+    final k = await db.from('kunden').select().order('name') as List;
+    expect(k.map((e) => e['name']), ['Online', 'zurück']);
+    expect(k.first['user_id'], 'lokal');
+    expect((await db.from('profiles').select().maybeSingle())['vorname'], 'L');
+    await expectLater(db.importJson('kein json'), throwsFormatException);
+    await expectLater(db.importJson('{"a":1}'), throwsFormatException);
+  });
 }

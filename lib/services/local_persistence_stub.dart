@@ -1,15 +1,26 @@
+import 'package:web/web.dart' as web;
+
 import 'local_db.dart';
 
-/// Web: nur im Arbeitsspeicher (der lokale Modus ist für die Desktop-Version gedacht).
-final _speicher = <String, String>{};
+/// Browser (auch „Zum Home-Bildschirm“ auf iPhone und iPad): Speicherung im localStorage.
+/// shortcut: localStorage fasst etwa 5 MB; bei größeren Datenmengen auf IndexedDB umstellen.
+LocalPersistence createPersistence([String name = 'personal_dashboard_daten.json']) => _Browser(name);
 
-LocalPersistence createPersistence([String name = 'personal_dashboard_daten.json']) => _Memory(name);
-
-class _Memory implements LocalPersistence {
-  _Memory(this._name);
+class _Browser implements LocalPersistence {
+  _Browser(this._name);
   final String _name;
+
   @override
-  Future<String?> load() async => _speicher[_name];
+  Future<String?> load() async => web.window.localStorage.getItem(_name);
+
   @override
-  Future<void> save(String json) async => _speicher[_name] = json;
+  Future<void> save(String json) async {
+    // Den Browser bitten, die Daten nicht bei Platzmangel zu verwerfen
+    web.window.navigator.storage.persist();
+    try {
+      web.window.localStorage.setItem(_name, json);
+    } catch (_) {
+      throw Exception('Der Speicher des Browsers ist voll. Bitte exportieren Sie Ihre Daten.');
+    }
+  }
 }

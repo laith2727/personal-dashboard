@@ -72,6 +72,41 @@ class LocalDb {
     });
   }
 
+  /// Liest eine Sicherung ein: den Export dieser App oder den Datenexport der Online-Version.
+  /// Eingelesene Einträge ersetzen gleichnamige (gleiche id) und gelten als neu geändert, damit sie auch beim Abgleich gewinnen.
+  Future<int> importJson(String text) async {
+    final Object? roh;
+    try {
+      roh = jsonDecode(text);
+    } catch (_) {
+      throw const FormatException('Die Datei ist keine gültige Sicherung.');
+    }
+    if (roh is! Map) throw const FormatException('Die Datei ist keine gültige Sicherung.');
+    await ensureLoaded();
+    final now = DateTime.now().toUtc().toIso8601String();
+    var anzahl = 0;
+    for (final e in roh.entries) {
+      final liste = e.value;
+      if (liste is! List) continue;
+      final tabelle = e.key as String;
+      for (final z in liste.whereType<Map>()) {
+        final r = Map<String, dynamic>.from(z);
+        if (tabelle == 'profiles') r['id'] = 'profil';
+        if (r['id'] == null) continue;
+        if (r.containsKey('user_id') || tabelle == 'profiles') r['user_id'] = 'lokal';
+        r.remove(_marke);
+        r['updated_at'] = now;
+        final rows = _tables.putIfAbsent(tabelle, () => []);
+        rows.removeWhere((x) => x['id'] == r['id']);
+        rows.add(r);
+        anzahl++;
+      }
+    }
+    if (anzahl == 0) throw const FormatException('In der Datei wurden keine Einträge gefunden.');
+    await _flush();
+    return anzahl;
+  }
+
   /// Stand mit Löschmarken, so wie er zwischen Geräten abgeglichen wird.
   Future<String> snapshotJson() async {
     await ensureLoaded();
