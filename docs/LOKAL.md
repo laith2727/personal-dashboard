@@ -65,6 +65,7 @@ Belege und Bilder liegen in derselben Datei wie Ihre Daten und wandern beim Abgl
 
 - **Kein Server des Betreibers:** Auch die Web-Version speichert auf dem Gerät. Die frühere Version mit Konto bleibt vorerst unter `/konto/`, um Daten zu exportieren.
 - **Abgleich über den eigenen Speicher:** Cloud-Ordner, Nextcloud oder Google Drive (eigener Google-Zugang).
+- **Google im Browser und auf Android:** Drive-Abgleich, Google-Kalender und Gmail mit eigenem Google-Zugang (im Browser Typ „Webanwendung“).
 - **Apple-Kalender:** Abgleich in beide Richtungen über CalDAV (app-spezifisches Passwort), auch Nextcloud und andere.
 - **Schlüssel übertragen:** verschlüsselt mit eigener Passphrase zwischen Geräten.
 

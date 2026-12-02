@@ -49,6 +49,11 @@ class Zugang {
   String get googleId => _w['google_id'] ?? '';
   String get googleGeheimnis => _w['google_geheimnis'] ?? '';
 
+  /// Im Browser: Client-ID vom Typ „Webanwendung“ und der Zugang der laufenden Anmeldung (gilt etwa eine Stunde).
+  String get googleWebId => _w['google_web_id'] ?? '';
+  String get googleWebToken => _w['google_web_token'] ?? '';
+  DateTime? get googleWebBis => DateTime.tryParse(_w['google_web_bis'] ?? '');
+
   /// Darf die Google-Anmeldung den App-Bereich in Drive nutzen?
   bool get googleAppDaten => googleToken.isNotEmpty && _w['google_appdata'] == '1';
 

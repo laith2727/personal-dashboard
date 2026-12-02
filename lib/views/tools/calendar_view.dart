@@ -75,8 +75,7 @@ class _CalendarViewState extends State<CalendarView> {
       _google = await SupabaseService.getGoogleStatus();
       if (fehler.isNotEmpty) throw Exception(fehler.join(' '));
       if (!silent) {
-        _msg(
-            'Sync fertig: ${summe['pushed']} gesendet, ${summe['pulled']} geholt, ${summe['deleted']} gelöscht');
+        _msg('Sync fertig: ${summe['pushed']} gesendet, ${summe['pulled']} geholt, ${summe['deleted']} gelöscht');
       }
     } catch (e) {
       _msg('Kalender-Abgleich fehlgeschlagen: ${e.toString().replaceFirst('Exception: ', '')}');
@@ -197,16 +196,11 @@ class _CalendarViewState extends State<CalendarView> {
       builder: (ctx) => AlertDialog(
         title: Text('„${i.titel}“ löschen?'),
         content: i.googleEventId != null
-            ? const Text(
-                'Der verknüpfte Termin in Google Kalender wird ebenfalls gelöscht.')
+            ? const Text('Der verknüpfte Termin in Google Kalender wird ebenfalls gelöscht.')
             : null,
         actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Abbrechen')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Löschen')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Abbrechen')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Löschen')),
         ],
       ),
     );
@@ -251,17 +245,14 @@ class _CalendarViewState extends State<CalendarView> {
     final t = DateFormat('HH:mm');
     if (i.ganztaegig) {
       if (i.ende != null &&
-          (i.ende!.year != i.datumZeit.year ||
-              i.ende!.month != i.datumZeit.month ||
-              i.ende!.day != i.datumZeit.day)) {
+          (i.ende!.year != i.datumZeit.year || i.ende!.month != i.datumZeit.month || i.ende!.day != i.datumZeit.day)) {
         return 'ganztägig bis ${DateFormat('dd.MM.').format(i.ende!)}';
       }
       return 'ganztägig';
     }
     if (i.ende == null) return t.format(i.datumZeit);
-    final sameDay = i.ende!.year == i.datumZeit.year &&
-        i.ende!.month == i.datumZeit.month &&
-        i.ende!.day == i.datumZeit.day;
+    final sameDay =
+        i.ende!.year == i.datumZeit.year && i.ende!.month == i.datumZeit.month && i.ende!.day == i.datumZeit.day;
     return sameDay
         ? '${t.format(i.datumZeit)}–${t.format(i.ende!)}'
         : '${t.format(i.datumZeit)} bis ${DateFormat('dd.MM. HH:mm').format(i.ende!)}';
@@ -291,23 +282,25 @@ class _CalendarViewState extends State<CalendarView> {
               padding: EdgeInsets.all(14),
               child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
             ),
-          if (!Betrieb.lokal || !kIsWeb)
-            PopupMenuButton<String>(
-              tooltip: 'Google Kalender',
-              icon: Icon(_google == null ? Icons.cloud_off_outlined : Icons.cloud_done_outlined),
-              onSelected: _googleMenu,
-              itemBuilder: (_) => [
-                if (_google == null)
-                  const PopupMenuItem(value: 'connect', child: Text('Mit Google verbinden'))
-                else ...[
-                  PopupMenuItem(enabled: false, child: Text('Verbunden: ${_google!['google_email'] ?? 'Google'}')),
-                  const PopupMenuItem(value: 'sync', child: Text('Jetzt synchronisieren')),
-                  const PopupMenuItem(value: 'disconnect', child: Text('Trennen')),
-                ],
+          PopupMenuButton<String>(
+            tooltip: 'Google Kalender',
+            icon: Icon(_google == null ? Icons.cloud_off_outlined : Icons.cloud_done_outlined),
+            onSelected: _googleMenu,
+            itemBuilder: (_) => [
+              if (_google == null)
+                const PopupMenuItem(value: 'connect', child: Text('Mit Google verbinden'))
+              else ...[
+                PopupMenuItem(enabled: false, child: Text('Verbunden: ${_google!['google_email'] ?? 'Google'}')),
+                const PopupMenuItem(value: 'sync', child: Text('Jetzt synchronisieren')),
+                const PopupMenuItem(value: 'disconnect', child: Text('Trennen')),
               ],
-            ),
+            ],
+          ),
           if (_apple)
-            IconButton(tooltip: 'Kalender jetzt abgleichen', icon: const Icon(Icons.sync), onPressed: _syncing ? null : () => _sync()),
+            IconButton(
+                tooltip: 'Kalender jetzt abgleichen',
+                icon: const Icon(Icons.sync),
+                onPressed: _syncing ? null : () => _sync()),
           PopupMenuButton<String>(
             tooltip: 'Mehr',
             onSelected: (v) {
@@ -323,7 +316,8 @@ class _CalendarViewState extends State<CalendarView> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(onPressed: () => _edit(null, _tag), icon: const Icon(Icons.add), label: const Text('Eintrag')),
+      floatingActionButton: FloatingActionButton.extended(
+          onPressed: () => _edit(null, _tag), icon: const Icon(Icons.add), label: const Text('Eintrag')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : LayoutBuilder(builder: (context, c) {
@@ -358,9 +352,7 @@ class _CalendarViewState extends State<CalendarView> {
   /// Filter und Einträge des gewählten Tages, sonst des angezeigten Monats.
   List<Widget> _liste() {
     final theme = Theme.of(context);
-    final tage = _tag != null
-        ? [_tag!]
-        : monatsRaster(_monat).where((t) => t.month == _monat.month).toList();
+    final tage = _tag != null ? [_tag!] : monatsRaster(_monat).where((t) => t.month == _monat.month).toList();
     final fmt = DateFormat('EEEE, d. MMMM', 'de_DE');
     final inhalt = <Widget>[];
     for (final t in tage) {
@@ -380,9 +372,13 @@ class _CalendarViewState extends State<CalendarView> {
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
         child: Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final e in const {'alle': 'Alle', 'termine': 'Termine', 'aufgaben': 'Aufgaben', 'offen': 'Offen'}.entries)
-            ChoiceChip(label: Text(e.value), selected: _filter == e.key, onSelected: (_) => setState(() => _filter = e.key)),
-          if (_tag != null) InputChip(label: Text(DateFormat('d. MMM', 'de_DE').format(_tag!)), onDeleted: () => setState(() => _tag = null)),
+          for (final e
+              in const {'alle': 'Alle', 'termine': 'Termine', 'aufgaben': 'Aufgaben', 'offen': 'Offen'}.entries)
+            ChoiceChip(
+                label: Text(e.value), selected: _filter == e.key, onSelected: (_) => setState(() => _filter = e.key)),
+          if (_tag != null)
+            InputChip(
+                label: Text(DateFormat('d. MMM', 'de_DE').format(_tag!)), onDeleted: () => setState(() => _tag = null)),
         ]),
       ),
       if (inhalt.isEmpty)
@@ -412,13 +408,10 @@ class _CalendarViewState extends State<CalendarView> {
       margin: const EdgeInsets.only(bottom: 6),
       child: ListTile(
         onTap: () => _edit(i),
-        leading: i.typ == 'task'
-            ? Checkbox(value: i.erledigt, onChanged: (_) => _toggle(i))
-            : const Icon(Icons.event),
+        leading: i.typ == 'task' ? Checkbox(value: i.erledigt, onChanged: (_) => _toggle(i)) : const Icon(Icons.event),
         title: Text(
           i.titel,
-          style: TextStyle(
-              decoration: i.erledigt ? TextDecoration.lineThrough : null),
+          style: TextStyle(decoration: i.erledigt ? TextDecoration.lineThrough : null),
         ),
         subtitle: Text(
           '${i.typ == 'event' ? 'Termin' : 'Aufgabe'} · ${details.join(' · ')}'
@@ -433,9 +426,7 @@ class _CalendarViewState extends State<CalendarView> {
             if (i.googleEventId != null)
               const Padding(
                 padding: EdgeInsets.only(right: 4),
-                child: Tooltip(
-                    message: 'Mit Google Kalender verknüpft',
-                    child: Icon(Icons.sync, size: 16)),
+                child: Tooltip(message: 'Mit Google Kalender verknüpft', child: Icon(Icons.sync, size: 16)),
               ),
             PopupMenuButton<String>(
               tooltip: 'Mehr',

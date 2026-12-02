@@ -480,6 +480,13 @@ const hilfeThemen = <HilfeThema>[
     'Andere Kalender wie Nextcloud oder Fastmail verbinden Sie genauso, mit deren CalDAV-Adresse im Feld „Server“. Im Browser lässt Apple diese Verbindung nicht zu.',
   ], route: '/calendar'),
 
+  HilfeThema('Konto und Daten', 'Eigener Google-Zugang', 'Für Drive-Abgleich, Google-Kalender und Gmail, ohne Konto bei uns.', [
+    'Legen Sie in der Google Cloud ein Projekt an und aktivieren Sie Drive-, Kalender- und Gmail-API.',
+    'Apps (Mac, Windows, Android): OAuth-Client vom Typ „Desktop-App“; Client-ID und Clientschlüssel unter „Zugänge“ eintragen.',
+    'Browser: OAuth-Client vom Typ „Webanwendung“ mit der Adresse der App als JavaScript-Ursprung und der unter „Zugänge“ angezeigten Weiterleitung. Dort Client-ID eintragen. Die Anmeldung gilt im Browser etwa eine Stunde.',
+    'Solange Ihr Google-Projekt im Testmodus ist, tragen Sie Ihre eigene Google-Adresse als Testnutzer ein.',
+  ], route: '/profil'),
+
   // Konto und Daten
   HilfeThema(
       'Konto und Daten',

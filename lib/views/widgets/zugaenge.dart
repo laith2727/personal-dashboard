@@ -28,7 +28,7 @@ class ZugaengeState extends State<Zugaenge> {
   final _adresse = TextEditingController();
   String _anbieter = KiAnbieter.groq.id;
   bool _laedt = false;
-  final _weitere = {for (final k in const ['youtube_kanal', 'youtube_schluessel', 'cloud_adresse', 'cloud_nutzer', 'cloud_passwort', 'apple_id', 'apple_passwort', 'apple_server']) k: TextEditingController()};
+  final _weitere = {for (final k in const ['youtube_kanal', 'youtube_schluessel', 'cloud_adresse', 'cloud_nutzer', 'cloud_passwort', 'apple_id', 'apple_passwort', 'apple_server', 'google_web_id']) k: TextEditingController()};
   final _ig = TextEditingController();
   final _gId = TextEditingController();
   final _gGeheim = TextEditingController();
@@ -345,6 +345,25 @@ class ZugaengeState extends State<Zugaenge> {
               ? OutlinedButton.icon(icon: const Icon(Icons.login), label: const Text('Mit Google verbinden'), onPressed: () => _google(true))
               : OutlinedButton.icon(icon: const Icon(Icons.link_off), label: Text('Google trennen (${_alt!.googleMail})'), onPressed: () => _google(false)),
         ),
+      ],
+      if (Betrieb.lokal && kIsWeb) ...[
+        const SizedBox(height: 24),
+        Text('Google (Drive, Kalender, Gmail)', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        TextField(controller: _weitere['google_web_id'], decoration: const InputDecoration(labelText: 'Google Client-ID (Webanwendung)')),
+        const SizedBox(height: 8),
+        SelectableText('In der Google Cloud einen OAuth-Client vom Typ „Webanwendung“ anlegen. Autorisierter JavaScript-Ursprung: '
+            '${Uri.base.origin}. Autorisierte Weiterleitungs-URI: ${GoogleDirekt.weiterleitungWeb}. '
+            'Die Anmeldung gilt im Browser etwa eine Stunde; danach melden Sie sich mit einem Klick neu an.'),
+        _link('Google Cloud öffnen', 'https://console.cloud.google.com/apis/credentials'),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          OutlinedButton.icon(
+              icon: const Icon(Icons.login),
+              label: Text((_alt?.googleToken ?? '').isEmpty ? 'Mit Google verbinden' : _alt!.googleMail.isEmpty ? 'Neu anmelden' : 'Neu anmelden (${_alt!.googleMail})'),
+              onPressed: () => _google(true)),
+          if ((_alt?.googleToken ?? '').isNotEmpty)
+            TextButton(onPressed: () => _google(false), child: const Text('Trennen')),
+        ]),
       ],
       if (!kIsWeb) ...[
         const SizedBox(height: 24),

@@ -32,8 +32,8 @@ class _AbgleichKarteState extends State<AbgleichKarte> {
           defaultTargetPlatform == TargetPlatform.windows ||
           defaultTargetPlatform == TargetPlatform.linux);
 
-  /// shortcut: die Anmeldung gibt es bisher nur in der App am Rechner; Browser und Android brauchen eigene OAuth-Zugänge.
-  bool get _googleMoeglich => _ordnerMoeglich;
+  /// Überall mit eigenem Google-Zugang; im Browser über einen Zugang vom Typ „Webanwendung“.
+  bool get _googleMoeglich => true;
 
   @override
   void dispose() {
@@ -93,7 +93,7 @@ class _AbgleichKarteState extends State<AbgleichKarte> {
       if (kIsWeb)
         const Padding(
           padding: EdgeInsets.only(top: 8),
-          child: Text('Im Browser geht nur WebDAV. Sonst sichern Sie Ihre Daten unter „Einstellungen“, „Daten“, als Datei.'),
+          child: Text('Im Browser gehen Google Drive und WebDAV. Ohne beides sichern Sie Ihre Daten unter „Einstellungen“, „Daten“, als Datei.'),
         ),
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(
@@ -130,7 +130,7 @@ class _AbgleichKarteState extends State<AbgleichKarte> {
       if (_art == 'google')
         const Padding(
           padding: EdgeInsets.only(bottom: 12),
-          child: Text('Dafür tragen Sie unter „Zugänge“ Ihren eigenen Google-Zugang ein (Client-ID und Clientschlüssel, Drive-API aktiviert).'),
+          child: Text('Dafür tragen Sie unter „Zugänge“ Ihren eigenen Google-Zugang ein (Drive-API aktiviert). Im Browser gilt die Anmeldung etwa eine Stunde, dann einmal neu anmelden.'),
         ),
       if (_art != 'aus')
         _feld(_passphrase, 'Passphrase zum Verschlüsseln (empfohlen)',

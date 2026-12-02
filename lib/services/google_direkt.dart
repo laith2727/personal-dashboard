@@ -2,9 +2,11 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
+import 'google_fenster_stub.dart' if (dart.library.js_interop) 'google_fenster_web.dart' as fenster;
 import 'google_rueckweg_stub.dart' if (dart.library.io) 'google_rueckweg_io.dart' as rueckweg;
 import 'supabase_service.dart';
 import 'zugang.dart';
@@ -33,7 +35,49 @@ class GoogleDirekt {
     return d;
   }
 
+  /// Im Browser gibt es keinen Clientschlüssel: Google gibt einen Zugang für etwa eine Stunde, danach neu anmelden.
+  static Future<void> _anmeldenWeb() async {
+    final z = await Zugang.laden();
+    if (z.googleWebId.isEmpty) {
+      throw Exception('Tragen Sie zuerst unter Einstellungen, „Zugänge“ Ihre Client-ID vom Typ „Webanwendung“ ein.');
+    }
+    final zustand = _zufall(16);
+    final antwort = await fenster.googleFenster(Uri.https('accounts.google.com', '/o/oauth2/v2/auth', {
+      'client_id': z.googleWebId,
+      'redirect_uri': weiterleitungWeb,
+      'response_type': 'token',
+      'scope': _bereiche.replaceAll(' openid email', ' email'),
+      'include_granted_scopes': 'true',
+      'state': zustand,
+      if (z.googleMail.isNotEmpty) 'login_hint': z.googleMail,
+    }));
+    if (antwort['error'] != null) {
+      throw Exception(antwort['error'] == 'access_denied' ? 'Die Google-Anmeldung wurde abgelehnt.' : 'Google: ${antwort['error']}');
+    }
+    final token = antwort['access_token'];
+    if (antwort['state'] != zustand || token == null) throw Exception('Die Google-Anmeldung wurde abgebrochen.');
+    var mail = z.googleMail;
+    try {
+      final r = await http.get(Uri.parse('https://www.googleapis.com/oauth2/v3/userinfo'), headers: {'Authorization': 'Bearer $token'});
+      mail = '${(jsonDecode(r.body) as Map)['email'] ?? mail}';
+    } catch (_) {}
+    final rechte = antwort['scope'] ?? '';
+    final bis = DateTime.now().add(Duration(seconds: (int.tryParse(antwort['expires_in'] ?? '') ?? 3600) - 120));
+    await Zugang.speichern((await Zugang.laden()).mit({
+      'google_token': 'browser',
+      'google_web_token': token,
+      'google_web_bis': bis.toIso8601String(),
+      'google_mail': mail,
+      'google_drive': rechte.contains('/auth/drive.file') ? '1' : '',
+      'google_appdata': rechte.contains('/auth/drive.appdata') ? '1' : '',
+    }));
+  }
+
+  /// Diese Adresse tragen Nutzer in ihrem Google-Zugang als Weiterleitung ein (und ihren Ursprung als JavaScript-Quelle).
+  static String get weiterleitungWeb => '${Uri.base.origin}/oauth/token.html';
+
   static Future<void> anmelden() async {
+    if (kIsWeb) return _anmeldenWeb();
     final z = await Zugang.laden();
     if (z.googleId.isEmpty || z.googleGeheimnis.isEmpty) {
       throw Exception('Tragen Sie zuerst unter Einstellungen, „Zugänge“ Client-ID und Clientschlüssel von Google ein.');
@@ -87,12 +131,13 @@ class GoogleDirekt {
 
   static Future<void> trennen() async {
     final z = await Zugang.laden();
-    if (z.googleToken.isNotEmpty) {
+    final widerruf = kIsWeb ? z.googleWebToken : z.googleToken;
+    if (widerruf.isNotEmpty) {
       try {
-        await http.post(Uri.parse('https://oauth2.googleapis.com/revoke'), body: {'token': z.googleToken});
+        await http.post(Uri.parse('https://oauth2.googleapis.com/revoke'), body: {'token': widerruf});
       } catch (_) {}
     }
-    await Zugang.speichern(z.mit({'google_token': '', 'google_mail': '', 'google_abgleich': '', 'google_drive': '', 'google_appdata': ''}));
+    await Zugang.speichern(z.mit({'google_token': '', 'google_mail': '', 'google_abgleich': '', 'google_drive': '', 'google_appdata': '', 'google_web_token': '', 'google_web_bis': ''}));
   }
 
   /// Anmelde-Kopfzeilen für weitere Google-Dienste.
@@ -101,6 +146,13 @@ class GoogleDirekt {
   static Future<Map<String, String>> _kopf(http.Client c) async {
     final z = await Zugang.laden();
     if (z.googleToken.isEmpty) throw Exception('Google ist nicht verbunden.');
+    if (kIsWeb) {
+      final bis = z.googleWebBis;
+      if (z.googleWebToken.isEmpty || bis == null || DateTime.now().isAfter(bis)) {
+        throw Exception('Die Google-Anmeldung im Browser gilt etwa eine Stunde. Bitte melden Sie sich neu an.');
+      }
+      return {'Authorization': 'Bearer ${z.googleWebToken}', 'Content-Type': 'application/json'};
+    }
     try {
       final t = await _tokenAnfrage(c, {
         'client_id': z.googleId,

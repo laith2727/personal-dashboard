@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -143,8 +142,7 @@ class _MailViewState extends State<MailView> {
       _fill();
     } catch (e) {
       if (mounted) setState(() => _loading = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Fehler: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Fehler: $e')));
     }
   }
 
@@ -155,11 +153,7 @@ class _MailViewState extends State<MailView> {
             ? _profil!.firmenname!
             : '[Ihr Name – bitte unter Einstellungen eintragen]');
     return s
-        .replaceAll(
-            '{anrede}',
-            _kunde == null
-                ? 'Sehr geehrte Damen und Herren,'
-                : 'Guten Tag ${_kunde!.name},')
+        .replaceAll('{anrede}', _kunde == null ? 'Sehr geehrte Damen und Herren,' : 'Guten Tag ${_kunde!.name},')
         .replaceAll('{projekt}', _projekt?.titel ?? 'Ihr Projekt')
         .replaceAll('{link}', _projekt?.lieferLink ?? '[Link]')
         .replaceAll('{absender}', absender);
@@ -225,8 +219,8 @@ class _MailViewState extends State<MailView> {
     );
     final ok = await launchUrl(uri);
     if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Mail-App konnte nicht geöffnet werden')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Mail-App konnte nicht geöffnet werden')));
     }
   }
 
@@ -263,13 +257,9 @@ class _MailViewState extends State<MailView> {
                       isExpanded: true,
                       decoration: const InputDecoration(labelText: 'Kunde'),
                       items: [
-                        const DropdownMenuItem(
-                            value: null, child: Text('– ohne –')),
+                        const DropdownMenuItem(value: null, child: Text('– ohne –')),
                         ..._customers.map((c) => DropdownMenuItem(
-                            value: c,
-                            child: Text(c.email?.isNotEmpty == true
-                                ? '${c.name} (${c.email})'
-                                : c.name))),
+                            value: c, child: Text(c.email?.isNotEmpty == true ? '${c.name} (${c.email})' : c.name))),
                       ],
                       onChanged: (v) {
                         _kunde = v;
@@ -282,10 +272,8 @@ class _MailViewState extends State<MailView> {
                       isExpanded: true,
                       decoration: const InputDecoration(labelText: 'Projekt'),
                       items: [
-                        const DropdownMenuItem(
-                            value: null, child: Text('– ohne –')),
-                        ..._projects.map((p) =>
-                            DropdownMenuItem(value: p, child: Text(p.titel))),
+                        const DropdownMenuItem(value: null, child: Text('– ohne –')),
+                        ..._projects.map((p) => DropdownMenuItem(value: p, child: Text(p.titel))),
                       ],
                       onChanged: (v) {
                         _projekt = v;
@@ -302,40 +290,29 @@ class _MailViewState extends State<MailView> {
                       controller: _text,
                       minLines: 10,
                       maxLines: 20,
-                      decoration: const InputDecoration(
-                          labelText: 'Text', alignLabelWithHint: true),
+                      decoration: const InputDecoration(labelText: 'Text', alignLabelWithHint: true),
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<Object?>(
                       initialValue: _anhang,
                       isExpanded: true,
-                      decoration: const InputDecoration(
-                          labelText:
-                              'PDF anhängen (nur beim Senden über Gmail)'),
+                      decoration: const InputDecoration(labelText: 'PDF anhängen (nur beim Senden über Gmail)'),
                       items: [
-                        const DropdownMenuItem(
-                            value: null, child: Text('– kein Anhang –')),
+                        const DropdownMenuItem(value: null, child: Text('– kein Anhang –')),
                         ..._dokumente.map((d) => DropdownMenuItem<Object?>(
-                            value: d,
-                            child: Text(
-                                '${d.typ == 'rechnung' ? 'Rechnung' : 'Angebot'} ${d.nummer}'))),
-                        ..._vertraege.map((v) => DropdownMenuItem<Object?>(
-                            value: v, child: Text('Vertrag: ${v.titel}'))),
+                            value: d, child: Text('${d.typ == 'rechnung' ? 'Rechnung' : 'Angebot'} ${d.nummer}'))),
+                        ..._vertraege
+                            .map((v) => DropdownMenuItem<Object?>(value: v, child: Text('Vertrag: ${v.titel}'))),
                       ],
                       onChanged: (v) => setState(() => _anhang = v),
                     ),
                     const SizedBox(height: 12),
-                    if (Betrieb.lokal && kIsWeb)
-                      const SizedBox.shrink()
-                    else if (_gmail?['connected'] == true)
-                      Text('Gmail verbunden: ${_gmail?['email'] ?? ''}',
-                          style: Theme.of(context).textTheme.bodySmall)
+                    if (_gmail?['connected'] == true)
+                      Text('Gmail verbunden: ${_gmail?['email'] ?? ''}', style: Theme.of(context).textTheme.bodySmall)
                     else
                       Row(children: [
                         Expanded(
-                          child: Text(
-                              _gmail?['message']?.toString() ??
-                                  'Gmail ist nicht verbunden.',
+                          child: Text(_gmail?['message']?.toString() ?? 'Gmail ist nicht verbunden.',
                               style: Theme.of(context).textTheme.bodySmall),
                         ),
                         TextButton(
@@ -355,20 +332,13 @@ class _MailViewState extends State<MailView> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        if (!Betrieb.lokal || !kIsWeb)
-                          FilledButton.icon(
-                            icon: _sending
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                        strokeWidth: 2))
-                                : const Icon(Icons.send),
-                            label: const Text('Über Gmail senden'),
-                            onPressed: _sending || _gmail?['connected'] != true
-                                ? null
-                                : _sendGmail,
-                          ),
+                        FilledButton.icon(
+                          icon: _sending
+                              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                              : const Icon(Icons.send),
+                          label: const Text('Über Gmail senden'),
+                          onPressed: _sending || _gmail?['connected'] != true ? null : _sendGmail,
+                        ),
                         OutlinedButton.icon(
                           icon: const Icon(Icons.mail_outline),
                           label: const Text('In Mail-App öffnen'),
@@ -378,11 +348,9 @@ class _MailViewState extends State<MailView> {
                           icon: const Icon(Icons.copy),
                           label: const Text('Text kopieren'),
                           onPressed: () async {
-                            await Clipboard.setData(ClipboardData(
-                                text: '${_betreff.text}\n\n${_text.text}'));
+                            await Clipboard.setData(ClipboardData(text: '${_betreff.text}\n\n${_text.text}'));
                             if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Kopiert')));
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Kopiert')));
                           },
                         ),
                       ],
