@@ -43,6 +43,8 @@ class _ProfilViewState extends State<ProfilView> {
       'email',
       'telefon',
       'prefix',
+      'vorname',
+      'nachname',
     ])
       k: TextEditingController()
   };
@@ -75,6 +77,8 @@ class _ProfilViewState extends State<ProfilView> {
         _p = p;
         _feedToken = t;
         _klein = p.kleinunternehmer;
+        _c['vorname']!.text = p.vorname ?? '';
+        _c['nachname']!.text = p.nachname ?? '';
         _c['firmenname']!.text = p.firmenname ?? '';
         _c['inhaber']!.text = p.inhaber ?? '';
         _c['adresse']!.text = p.adresse ?? '';
@@ -117,6 +121,10 @@ class _ProfilViewState extends State<ProfilView> {
         telefon: _v('telefon'),
         kleinunternehmer: _klein,
         rechnungsPrefix: _v('prefix') ?? 'R',
+        vorname: _v('vorname'),
+        nachname: _v('nachname'),
+        taetigkeit: p.taetigkeit,
+        eingerichtet: p.eingerichtet,
       ));
       _msg('Gespeichert');
     } catch (e) {
@@ -283,6 +291,9 @@ class _ProfilViewState extends State<ProfilView> {
                       ),
                     ],
                     const Divider(height: 40),
+                    _field('vorname', 'Vorname'),
+                    _field('nachname', 'Nachname'),
+                    const SizedBox(height: 8),
                     Text('Firmendaten (für Angebote & Rechnungen)',
                         style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 12),

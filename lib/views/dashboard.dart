@@ -5,10 +5,13 @@ import 'package:intl/intl.dart';
 
 import '../config/betrieb.dart';
 import '../models/calendar.dart';
+import '../models/customer.dart';
 import '../models/dokument.dart';
 import '../models/finanz.dart';
+import '../models/profil.dart';
 import '../models/project.dart';
 import '../services/supabase_service.dart';
+import '../services/uebersicht.dart';
 
 class DashboardView extends StatefulWidget {
   const DashboardView({super.key});
@@ -17,312 +20,221 @@ class DashboardView extends StatefulWidget {
   State<DashboardView> createState() => _DashboardViewState();
 }
 
-class _Tile {
-  final String route;
-  final String label;
-  final IconData icon;
-  final String group;
-  const _Tile(this.route, this.label, this.icon, this.group);
-}
-
-/// Brauchen einen Server (Instagram-Anmeldung, KI-Dienst) und gibt es in der lokalen Version nicht.
-const _nurOnline = {'/instagram', '/ki'};
-
-const _tiles = [
-  _Tile('/pipeline', 'Pipeline', Icons.view_kanban_outlined, 'Projekte'),
-  _Tile('/customers', 'Kunden', Icons.people_outline, 'Projekte'),
-  _Tile('/calendar', 'Kalender', Icons.calendar_month_outlined, 'Projekte'),
-  _Tile('/zeiten', 'Zeiterfassung', Icons.timer_outlined, 'Projekte'),
-  _Tile('/locations', 'Locations', Icons.place_outlined, 'Projekte'),
-  _Tile('/equipment', 'Equipment', Icons.photo_camera_outlined, 'Projekte'),
-  _Tile('/dokumente', 'Angebote & Rechnungen', Icons.receipt_long_outlined, 'Business'),
-  _Tile('/finanzen', 'Finanzen', Icons.account_balance_wallet_outlined, 'Business'),
-  _Tile('/vertraege', 'Verträge & Releases', Icons.draw_outlined, 'Business'),
-  _Tile('/mail', 'E-Mail-Vorlagen', Icons.mail_outline, 'Business'),
-  _Tile('/instagram', 'Instagram', Icons.insights_outlined, 'Marketing'),
-  _Tile('/social', 'Social-Analyse', Icons.query_stats_outlined, 'Marketing'),
-  _Tile('/content', 'Content-Planer', Icons.event_note_outlined, 'Marketing'),
-  _Tile('/ki', 'KI-Assistent', Icons.auto_awesome_outlined, 'Marketing'),
-  _Tile('/links', 'Links', Icons.link, 'Marketing'),
-  _Tile('/profil', 'Einstellungen', Icons.settings_outlined, 'Konto'),
-];
-
 class _DashboardViewState extends State<DashboardView> {
-  final _money = NumberFormat.currency(locale: 'de_DE', symbol: '€');
-  final _day = DateFormat('dd.MM.');
-  bool _loading = true;
+  static final _geld = NumberFormat.currency(locale: 'de_DE', symbol: '€');
+  static final _tag = DateFormat('E, d. MMM', 'de_DE');
 
-  double _einnahmen = 0, _ausgaben = 0, _offen = 0;
-  int _aktiv = 0;
-  List<CalendarItem> _heute = [];
-  List<Project> _deadlines = [];
-  List<Dokument> _ueberfaellig = [];
+  Profil? _profil;
+  List<CalendarItem> _kalender = [];
+  List<Project> _projekte = [];
+  List<FinanzEintrag> _finanzen = [];
+  List<Dokument> _dokumente = [];
+  List<Customer> _kunden = [];
+  bool _laedt = true;
+  String? _fehler;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _laden();
   }
 
-  Future<void> _load() async {
+  Future<void> _laden() async {
     try {
       final r = await Future.wait([
+        SupabaseService.getProfil(),
         SupabaseService.getCalendarItems(),
         SupabaseService.getProjects(),
         SupabaseService.getFinanzen(),
         SupabaseService.getDokumente(),
+        SupabaseService.getCustomers(),
       ]);
-      final kal = r[0] as List<CalendarItem>;
-      final proj = r[1] as List<Project>;
-      final fin = r[2] as List<FinanzEintrag>;
-      final dok = r[3] as List<Dokument>;
-      final now = DateTime.now();
-      final today = DateTime(now.year, now.month, now.day);
-
-      final monat = fin.where(
-          (f) => f.datum.year == now.year && f.datum.month == now.month);
-      final offen = dok.where((d) =>
-          d.typ == 'rechnung' && (d.status == 'gesendet' || d.status == 'entwurf'));
-
       if (!mounted) return;
       setState(() {
-        _heute = kal
-            .where((k) =>
-                !k.erledigt &&
-                DateTime(k.datumZeit.year, k.datumZeit.month, k.datumZeit.day) ==
-                    today)
-            .toList()
-          ..sort((a, b) => a.datumZeit.compareTo(b.datumZeit));
-        _aktiv = proj.where((p) => p.status != ProjektStatus.erledigt).length;
-        _deadlines = proj
-            .where((p) =>
-                p.status != ProjektStatus.erledigt &&
-                p.deadline != null &&
-                p.deadline!.isBefore(today.add(const Duration(days: 15))))
-            .toList()
-          ..sort((a, b) => a.deadline!.compareTo(b.deadline!));
-        _einnahmen =
-            monat.where((f) => f.istEinnahme).fold(0.0, (s, f) => s + f.betrag);
-        _ausgaben =
-            monat.where((f) => !f.istEinnahme).fold(0.0, (s, f) => s + f.betrag);
-        _offen = offen.fold(0.0, (s, d) => s + d.brutto);
-        _ueberfaellig = offen
-            .where((d) => d.faelligAm != null && d.faelligAm!.isBefore(today))
-            .toList();
-        _loading = false;
+        _profil = r[0] as Profil;
+        _kalender = r[1] as List<CalendarItem>;
+        _projekte = r[2] as List<Project>;
+        _finanzen = r[3] as List<FinanzEintrag>;
+        _dokumente = r[4] as List<Dokument>;
+        _kunden = r[5] as List<Customer>;
+        _fehler = null;
+        _laedt = false;
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _loading = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Fehler: $e')));
+      setState(() {
+        _fehler = '$e';
+        _laedt = false;
+      });
     }
   }
 
-  Future<void> _logout() async {
-    await SupabaseService.signOut();
-    if (mounted) Navigator.pushReplacementNamed(context, '/');
+  Future<void> _oeffnen(String route) async {
+    await Navigator.pushNamed(context, route);
+    _laden();
   }
 
-  static const _positiv = Color(0xFF4CC38A);
-  static const _negativ = Color(0xFFE5484D);
+  Widget _abschnitt(String titel, List<Widget> kinder, {String? route, String? leer}) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 32),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Text(titel, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w500))),
+          if (route != null) TextButton(onPressed: () => _oeffnen(route), child: const Text('Alle ansehen')),
+        ]),
+        const SizedBox(height: 4),
+        Divider(height: 1, color: theme.colorScheme.outlineVariant),
+        if (kinder.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Text(leer ?? '', style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+          )
+        else
+          ...kinder,
+      ]),
+    );
+  }
 
-  Widget _kpi(String label, String value, {Color? color}) {
-    final t = Theme.of(context);
-    return Card(
+  Widget _zeile(String links, String titel, {String? rechts, Color? farbe, String? route}) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: route == null ? null : () => _oeffnen(route),
       child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(label, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-            const SizedBox(height: 4),
-            Text(value,
-                style: t.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w500,
-                    color: color,
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(children: [
+          SizedBox(
+            width: 96,
+            child: Text(links,
+                style: TextStyle(
+                    color: farbe ?? theme.colorScheme.onSurfaceVariant,
                     fontFeatures: const [FontFeature.tabularFigures()])),
-          ],
-        ),
+          ),
+          Expanded(child: Text(titel, overflow: TextOverflow.ellipsis)),
+          if (rechts != null)
+            Text(rechts, style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()])),
+        ]),
       ),
     );
   }
 
-  Widget _card(String title, List<Widget> children, {String? empty}) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w500,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant)),
-            const SizedBox(height: 8),
-            if (children.isEmpty)
-              Text(empty ?? 'Nichts offen', style: Theme.of(context).textTheme.bodySmall)
-            else
-              ...children,
-          ],
-        ),
-      ),
+  Widget _betrag(String name, double wert, {Color? farbe, bool gross = false}) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+        Expanded(child: Text(name, style: TextStyle(color: theme.colorScheme.onSurfaceVariant))),
+        Text(_geld.format(wert),
+            style: (gross ? theme.textTheme.headlineSmall : theme.textTheme.bodyLarge)
+                ?.copyWith(color: farbe, fontFeatures: const [FontFeature.tabularFigures()])),
+      ]),
     );
+  }
+
+  Widget _ersteSchritte() {
+    final schritte = [
+      (_kunden.isNotEmpty, 'Ersten Kunden anlegen', '/customers'),
+      (_projekte.isNotEmpty, 'Erstes Projekt anlegen', '/pipeline'),
+      (_kalender.isNotEmpty, 'Einen Termin eintragen', '/calendar'),
+      ((_profil?.iban ?? '').isNotEmpty && (_profil?.adresse ?? '').isNotEmpty, 'Anschrift und Bankverbindung für Rechnungen ergänzen', '/profil'),
+      if (Betrieb.lokal) (false, 'Auf Wunsch Geräte abgleichen', '/profil'),
+    ];
+    final offen = schritte.where((s) => !s.$1 && s.$2 != 'Auf Wunsch Geräte abgleichen');
+    if (offen.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return _abschnitt('Erste Schritte', [
+      for (final s in schritte)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(s.$1 ? Icons.check_circle : Icons.circle_outlined,
+              color: s.$1 ? theme.colorScheme.primary : theme.colorScheme.outline),
+          title: Text(s.$2),
+          trailing: s.$1 ? null : const Icon(Icons.chevron_right),
+          onTap: () => _oeffnen(s.$3),
+        ),
+    ]);
   }
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    final groups = <String, List<_Tile>>{};
-    for (final tile in _tiles) {
-      if (Betrieb.lokal && _nurOnline.contains(tile.route)) continue;
-      groups.putIfAbsent(tile.group, () => []).add(tile);
-    }
-    final gewinn = _einnahmen - _ausgaben;
+    if (_laedt) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    final theme = Theme.of(context);
+    final jetzt = DateTime.now();
+    final u = Uebersicht.berechnen(jetzt, _kalender, _projekte, _finanzen, _dokumente);
+    final name = _profil?.vorname;
+
+    final links = <Widget>[
+      _ersteSchritte(),
+      _abschnitt('Heute', [
+        for (final k in u.heute)
+          _zeile(k.ganztaegig ? 'ganztägig' : DateFormat('HH:mm').format(k.datumZeit), k.titel, route: '/calendar'),
+      ], route: '/calendar', leer: 'Heute steht nichts im Kalender.'),
+      _abschnitt('Nächste sieben Tage', [
+        for (final k in u.demnaechst.take(6)) _zeile(_tag.format(k.datumZeit), k.titel, route: '/calendar'),
+      ], leer: 'Keine weiteren Termine in dieser Woche.'),
+    ];
+    final rechts = <Widget>[
+      _abschnitt('Zu erledigen', [
+        for (final d in u.ueberfaellig)
+          _zeile('überfällig', d.nummer, rechts: _geld.format(d.brutto), farbe: theme.colorScheme.error, route: '/dokumente'),
+        for (final p in u.deadlines) _zeile(_tag.format(p.deadline!), p.titel, route: '/pipeline'),
+      ], leer: 'Keine offenen Fristen oder überfälligen Rechnungen.'),
+      _abschnitt(DateFormat('MMMM', 'de_DE').format(jetzt), [
+        _betrag('Gewinn', u.einnahmen - u.ausgaben,
+            gross: true, farbe: u.einnahmen - u.ausgaben < 0 ? theme.colorScheme.error : null),
+        _betrag('Einnahmen', u.einnahmen),
+        _betrag('Ausgaben', u.ausgaben),
+        _betrag('Noch offene Rechnungen', u.offen),
+      ], route: '/finanzen'),
+      _abschnitt('Laufende Projekte', [
+        for (final s in ProjektStatus.values.where((s) => s != ProjektStatus.erledigt))
+          if ((u.jeStatus[s] ?? 0) > 0) _zeile('${u.jeStatus[s]}', s.label, route: '/pipeline'),
+      ], route: '/pipeline', leer: 'Zurzeit läuft kein Projekt.'),
+    ];
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Personal Dashboard'),
-        actions: [
-          IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
-          if (!Betrieb.lokal)
-            IconButton(
-                tooltip: 'Abmelden', onPressed: _logout, icon: const Icon(Icons.logout)),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1000),
-            child: ListView(
-              padding: const EdgeInsets.all(24),
-              children: [
-                Text(DateFormat('MMMM yyyy', 'de_DE').format(DateTime.now()),
-                    style: t.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w500)),
-                const SizedBox(height: 16),
-                if (_loading)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                else ...[
-                  GridView(
-                    // feste Höhe: das Seitenverhältnis ließ die Karten auf schmalen Fenstern überlaufen
-                    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 220,
-                      mainAxisExtent: 88,
-                      mainAxisSpacing: 8,
-                      crossAxisSpacing: 8,
-                    ),
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    children: [
-                      _kpi('Einnahmen (Monat)', _money.format(_einnahmen)),
-                      _kpi('Ausgaben (Monat)', _money.format(_ausgaben)),
-                      _kpi('Gewinn (Monat)', _money.format(gewinn),
-                          color: gewinn < 0 ? _negativ : _positiv),
-                      _kpi('Offene Rechnungen', _money.format(_offen)),
-                      _kpi('Aktive Projekte', '$_aktiv'),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  LayoutBuilder(builder: (ctx, c) {
-                    final wide = c.maxWidth > 700;
-                    final heute = _card(
-                      'Heute',
-                      _heute
-                          .map((k) => ListTile(
-                                dense: true,
-                                contentPadding: EdgeInsets.zero,
-                                leading: Icon(k.typ == 'event'
-                                    ? Icons.event
-                                    : Icons.check_circle_outline),
-                                title: Text(k.titel),
-                                trailing: Text(DateFormat('HH:mm').format(k.datumZeit)),
-                              ))
-                          .toList(),
-                      empty: 'Keine Termine oder Aufgaben heute',
-                    );
-                    final warn = _card(
-                      'Deadlines & Zahlungen',
-                      [
-                        for (final p in _deadlines)
-                          ListTile(
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            leading: const Icon(Icons.flag_outlined),
-                            title: Text(p.titel),
-                            trailing: Text(_day.format(p.deadline!)),
-                          ),
-                        for (final d in _ueberfaellig)
-                          ListTile(
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            leading: Icon(Icons.warning_amber, color: t.colorScheme.error),
-                            title: Text('Überfällig: ${d.nummer}'),
-                            trailing: Text(_money.format(d.brutto)),
-                          ),
-                      ],
-                      empty: 'Keine Deadlines in den nächsten 14 Tagen',
-                    );
-                    return wide
-                        ? Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(child: heute),
-                              Expanded(child: warn),
-                            ],
-                          )
-                        : Column(children: [heute, warn]);
-                  }),
-                ],
-                for (final e in groups.entries) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 24, 4, 8),
-                    child: Text(e.key,
-                        style: t.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w500, color: t.colorScheme.onSurfaceVariant)),
-                  ),
-                  GridView.extent(
-                    maxCrossAxisExtent: 180,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                    childAspectRatio: 1.25,
-                    children: [
-                      for (final tile in e.value)
-                        Card(
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(12),
-                            onTap: () async {
-                              await Navigator.pushNamed(context, tile.route);
-                              _load();
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(tile.icon, size: 24, color: t.colorScheme.onSurfaceVariant),
-                                  const SizedBox(height: 8),
-                                  Text(tile.label,
-                                      textAlign: TextAlign.center,
-                                      style: t.textTheme.bodyMedium),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: 24),
-              ],
-            ),
-          ),
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _laden,
+          child: LayoutBuilder(builder: (context, c) {
+            final breit = c.maxWidth >= 840;
+            return ListView(padding: EdgeInsets.symmetric(horizontal: breit ? 40 : 20, vertical: 32), children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1080),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text(DateFormat('EEEE, d. MMMM', 'de_DE').format(jetzt),
+                        style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+                    const SizedBox(height: 4),
+                    Text(begruessung(jetzt, name),
+                        style: theme.textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w500)),
+                    const SizedBox(height: 8),
+                    Text(_fehler ?? u.satz,
+                        style: TextStyle(
+                            color: _fehler != null ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant)),
+                    const SizedBox(height: 20),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      FilledButton.icon(
+                          onPressed: () => _oeffnen('/calendar'), icon: const Icon(Icons.add), label: const Text('Termin')),
+                      OutlinedButton(onPressed: () => _oeffnen('/customers'), child: const Text('Kunden')),
+                      OutlinedButton(onPressed: () => _oeffnen('/dokumente'), child: const Text('Rechnung schreiben')),
+                      OutlinedButton(onPressed: () => _oeffnen('/zeiten'), child: const Text('Zeit erfassen')),
+                      IconButton(tooltip: 'Aktualisieren', onPressed: _laden, icon: const Icon(Icons.refresh)),
+                    ]),
+                    const SizedBox(height: 40),
+                    if (breit)
+                      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Expanded(flex: 3, child: Column(children: links)),
+                        const SizedBox(width: 48),
+                        Expanded(flex: 2, child: Column(children: rechts)),
+                      ])
+                    else
+                      ...[...links, ...rechts],
+                  ]),
+                ),
+              ),
+            ]);
+          }),
         ),
       ),
     );

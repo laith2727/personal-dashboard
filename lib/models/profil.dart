@@ -13,6 +13,10 @@ class Profil {
   final String? telefon;
   final bool kleinunternehmer;
   final String rechnungsPrefix;
+  final String? vorname;
+  final String? nachname;
+  final String? taetigkeit; // foto | video | foto_video | content
+  final bool eingerichtet;
 
   Profil({
     this.userId = '',
@@ -29,6 +33,10 @@ class Profil {
     this.telefon,
     this.kleinunternehmer = true,
     this.rechnungsPrefix = 'R',
+    this.vorname,
+    this.nachname,
+    this.taetigkeit,
+    this.eingerichtet = false,
   });
 
   bool get istPro => plan == 'pro';
@@ -48,6 +56,10 @@ class Profil {
         telefon: json['telefon'] as String?,
         kleinunternehmer: json['kleinunternehmer'] as bool? ?? true,
         rechnungsPrefix: json['rechnungs_prefix'] as String? ?? 'R',
+        vorname: json['vorname'] as String?,
+        nachname: json['nachname'] as String?,
+        taetigkeit: json['taetigkeit'] as String?,
+        eingerichtet: json['eingerichtet'] as bool? ?? false,
       );
 
   Map<String, dynamic> toJson() => {
@@ -63,6 +75,10 @@ class Profil {
         'telefon': telefon,
         'kleinunternehmer': kleinunternehmer,
         'rechnungs_prefix': rechnungsPrefix,
+        'vorname': vorname,
+        'nachname': nachname,
+        'taetigkeit': taetigkeit,
+        'eingerichtet': eingerichtet,
       };
 
   Profil copyWith({
@@ -80,6 +96,10 @@ class Profil {
     String? telefon,
     bool? kleinunternehmer,
     String? rechnungsPrefix,
+    String? vorname,
+    String? nachname,
+    String? taetigkeit,
+    bool? eingerichtet,
   }) =>
       Profil(
         userId: userId ?? this.userId,
@@ -96,5 +116,9 @@ class Profil {
         telefon: telefon ?? this.telefon,
         kleinunternehmer: kleinunternehmer ?? this.kleinunternehmer,
         rechnungsPrefix: rechnungsPrefix ?? this.rechnungsPrefix,
+        vorname: vorname ?? this.vorname,
+        nachname: nachname ?? this.nachname,
+        taetigkeit: taetigkeit ?? this.taetigkeit,
+        eingerichtet: eingerichtet ?? this.eingerichtet,
       );
 }

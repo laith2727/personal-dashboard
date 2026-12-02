@@ -14,6 +14,8 @@ import 'services/supabase_service.dart';
 import 'views/auth_view.dart';
 import 'views/legal/legal_views.dart';
 import 'views/dashboard.dart';
+import 'views/einrichtung/einrichtung_view.dart';
+import 'views/shell/app_shell.dart';
 import 'views/tools/calendar_help_view.dart';
 import 'views/tools/calendar_view.dart';
 import 'views/tools/customer_view.dart';
@@ -80,8 +82,11 @@ Future<void> main() async {
 class PersonalDashboardApp extends StatelessWidget {
   const PersonalDashboardApp({super.key});
 
-  Widget _guard(Widget Function() build) =>
-      SupabaseService.currentUser == null ? const AuthView() : build();
+  Widget _guard(Widget Function() build, [String? pfad]) {
+    if (SupabaseService.currentUser == null) return const AuthView();
+    final seite = build();
+    return EinrichtungsGate(child: pfad != null && imGeruest(pfad) ? AppShell(route: pfad, child: seite) : seite);
+  }
 
   Route<dynamic> _route(RouteSettings s) {
     final path = Uri.tryParse(s.name ?? '/')?.path ?? '/';
@@ -89,19 +94,21 @@ class PersonalDashboardApp extends StatelessWidget {
     switch (path) {
       case '/passwort-neu':
         page = NeuesPasswortView(onFertig: () => passwortNeuErwartet = false);
+      case '/mehr':
+        page = _guard(() => const MehrView(), path);
       case '/dashboard':
-        page = _guard(() => const DashboardView());
+        page = _guard(() => const DashboardView(), path);
       case '/customers':
-        page = _guard(() => const CustomerView());
+        page = _guard(() => const CustomerView(), path);
       case '/pipeline':
-        page = _guard(() => const PipelineView());
+        page = _guard(() => const PipelineView(), path);
       case '/shotlist':
         final p = s.arguments;
         page = p is Project
             ? _guard(() => ShotlistView(project: p))
-            : _guard(() => const PipelineView());
+            : _guard(() => const PipelineView(), path);
       case '/calendar':
-        page = _guard(() => const CalendarView());
+        page = _guard(() => const CalendarView(), path);
       case '/impressum':
         page = const ImpressumView();
       case '/datenschutz':
@@ -111,44 +118,45 @@ class PersonalDashboardApp extends StatelessWidget {
       case '/calendar-help':
         page = const CalendarHelpView();
       case '/instagram':
-        page = _guard(() => const InstagramView());
+        page = _guard(() => const InstagramView(), path);
       case '/ki':
-        page = _guard(() => const KiAssistantView());
+        page = _guard(() => const KiAssistantView(), path);
       case '/links':
-        page = _guard(() => const LinksView());
+        page = _guard(() => const LinksView(), path);
       case '/social':
-        page = _guard(() => const SocialAnalyticsView());
+        page = _guard(() => const SocialAnalyticsView(), path);
       case '/content':
-        page = _guard(() => const ContentPlanerView());
+        page = _guard(() => const ContentPlanerView(), path);
       case '/equipment':
-        page = _guard(() => const EquipmentView());
+        page = _guard(() => const EquipmentView(), path);
       case '/zeiten':
-        page = _guard(() => const ZeitenView());
+        page = _guard(() => const ZeitenView(), path);
       case '/locations':
-        page = _guard(() => const LocationsView());
+        page = _guard(() => const LocationsView(), path);
       case '/finanzen':
-        page = _guard(() => const FinanzenView());
+        page = _guard(() => const FinanzenView(), path);
       case '/dokumente':
-        page = _guard(() => const DokumenteView());
+        page = _guard(() => const DokumenteView(), path);
       case '/mail':
-        page = _guard(() => const MailView());
+        page = _guard(() => const MailView(), path);
       case '/vertraege':
-        page = _guard(() => const VertraegeView());
+        page = _guard(() => const VertraegeView(), path);
       case '/profil':
-        page = _guard(() => const ProfilView());
+        page = _guard(() => const ProfilView(), path);
       case '/project':
         final pr = s.arguments;
         page = pr is Project
             ? _guard(() => ProjectDetailView(project: pr))
-            : _guard(() => const PipelineView());
+            : _guard(() => const PipelineView(), path);
       default:
         page = passwortNeuErwartet && SupabaseService.currentUser != null
             ? NeuesPasswortView(onFertig: () => passwortNeuErwartet = false)
-            : SupabaseService.currentUser == null
-                ? const AuthView()
-                : const DashboardView();
+            : _guard(() => const DashboardView(), '/dashboard');
     }
-    return MaterialPageRoute(settings: s, builder: (_) => page);
+    // Bereichswechsel in der Navigation ohne Seitenanimation
+    return imGeruest(path)
+        ? PageRouteBuilder(settings: s, pageBuilder: (_, __, ___) => page, transitionDuration: Duration.zero)
+        : MaterialPageRoute(settings: s, builder: (_) => page);
   }
 
   @override

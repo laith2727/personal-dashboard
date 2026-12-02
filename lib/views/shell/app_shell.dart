@@ -1,0 +1,161 @@
+import 'package:flutter/material.dart';
+
+import '../../config/betrieb.dart';
+import '../../services/supabase_service.dart';
+import '../einrichtung/einrichtung_view.dart';
+
+class Ziel {
+  const Ziel(this.route, this.name, this.icon, {this.nurOnline = false});
+  final String route;
+  final String name;
+  final IconData icon;
+
+  /// Braucht einen Server (Instagram-Anmeldung, KI-Dienst).
+  final bool nurOnline;
+}
+
+const navigation = <String, List<Ziel>>{
+  '': [Ziel('/dashboard', 'Start', Icons.home_outlined)],
+  'Arbeit': [
+    Ziel('/pipeline', 'Pipeline', Icons.view_kanban_outlined),
+    Ziel('/customers', 'Kunden', Icons.people_outline),
+    Ziel('/calendar', 'Kalender', Icons.calendar_month_outlined),
+    Ziel('/zeiten', 'Zeiterfassung', Icons.timer_outlined),
+    Ziel('/locations', 'Locations', Icons.place_outlined),
+    Ziel('/equipment', 'Equipment', Icons.photo_camera_outlined),
+  ],
+  'Geschäft': [
+    Ziel('/dokumente', 'Angebote & Rechnungen', Icons.receipt_long_outlined),
+    Ziel('/finanzen', 'Finanzen', Icons.account_balance_wallet_outlined),
+    Ziel('/vertraege', 'Verträge und Releases', Icons.draw_outlined),
+    Ziel('/mail', 'E-Mail-Vorlagen', Icons.mail_outline),
+  ],
+  'Reichweite': [
+    Ziel('/content', 'Content-Planer', Icons.event_note_outlined),
+    Ziel('/social', 'Social-Analyse', Icons.query_stats_outlined),
+    Ziel('/instagram', 'Instagram', Icons.insights_outlined, nurOnline: true),
+    Ziel('/ki', 'KI-Assistent', Icons.forum_outlined, nurOnline: true),
+    Ziel('/links', 'Links', Icons.link),
+  ],
+  'Konto': [Ziel('/profil', 'Einstellungen', Icons.settings_outlined)],
+};
+
+bool _sichtbar(Ziel z) => !(Betrieb.lokal && z.nurOnline);
+
+/// Seiten, die im Gerüst mit Navigation erscheinen.
+bool imGeruest(String pfad) =>
+    pfad == '/mehr' || navigation.values.any((l) => l.any((z) => z.route == pfad));
+
+Future<void> abmelden(BuildContext context) async {
+  await SupabaseService.signOut();
+  EinrichtungsGate.fertigFuer = null;
+  if (context.mounted) Navigator.pushNamedAndRemoveUntil(context, '/', (_) => false);
+}
+
+/// Seitenleiste auf breiten Fenstern, untere Leiste auf dem Handy.
+class AppShell extends StatelessWidget {
+  const AppShell({super.key, required this.route, required this.child});
+
+  final String route;
+  final Widget child;
+
+  static const _unten = [
+    Ziel('/dashboard', 'Start', Icons.home_outlined),
+    Ziel('/pipeline', 'Projekte', Icons.view_kanban_outlined),
+    Ziel('/calendar', 'Kalender', Icons.calendar_month_outlined),
+    Ziel('/finanzen', 'Finanzen', Icons.account_balance_wallet_outlined),
+    Ziel('/mehr', 'Mehr', Icons.menu),
+  ];
+
+  void _gehe(BuildContext context, String ziel) {
+    if (ziel != route) Navigator.pushNamedAndRemoveUntil(context, ziel, (_) => false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    if (MediaQuery.sizeOf(context).width < 1000) {
+      final i = _unten.indexWhere((z) => z.route == route);
+      return Scaffold(
+        body: child,
+        bottomNavigationBar: NavigationBar(
+          height: 64,
+          backgroundColor: scheme.surfaceContainerLowest,
+          selectedIndex: i < 0 ? _unten.length - 1 : i,
+          onDestinationSelected: (n) => _gehe(context, _unten[n].route),
+          destinations: [for (final z in _unten) NavigationDestination(icon: Icon(z.icon), label: z.name)],
+        ),
+      );
+    }
+    return Scaffold(
+      body: Row(children: [
+        Material(
+          color: scheme.surfaceContainerLowest,
+          child: SizedBox(width: 264, child: SafeArea(child: Menue(aktiv: route, onWahl: (z) => _gehe(context, z)))),
+        ),
+        VerticalDivider(width: 1, thickness: 1, color: scheme.outlineVariant),
+        Expanded(child: child),
+      ]),
+    );
+  }
+}
+
+class Menue extends StatelessWidget {
+  const Menue({super.key, required this.aktiv, required this.onWahl});
+
+  final String aktiv;
+  final ValueChanged<String> onWahl;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    Widget zeile(String name, IconData icon, bool an, VoidCallback tap) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+          child: Material(
+            color: an ? scheme.surfaceContainerHigh : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: tap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Row(children: [
+                  Icon(icon, size: 18, color: an ? scheme.primary : scheme.onSurfaceVariant),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(name,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: an ? scheme.onSurface : scheme.onSurfaceVariant)),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        );
+
+    return ListView(padding: const EdgeInsets.symmetric(vertical: 16), children: [
+      for (final gruppe in navigation.entries) ...[
+        if (gruppe.key.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
+            child: Text(gruppe.key, style: theme.textTheme.labelMedium?.copyWith(color: scheme.outline)),
+          ),
+        for (final z in gruppe.value.where(_sichtbar))
+          zeile(z.name, z.icon, z.route == aktiv, () => onWahl(z.route)),
+      ],
+      if (!Betrieb.lokal) zeile('Abmelden', Icons.logout, false, () => abmelden(context)),
+    ]);
+  }
+}
+
+/// Auf dem Handy: alle Bereiche als Liste.
+class MehrView extends StatelessWidget {
+  const MehrView({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Alle Bereiche')),
+        body: Menue(aktiv: '/mehr', onWahl: (z) => Navigator.pushNamed(context, z)),
+      );
+}

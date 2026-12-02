@@ -1,0 +1,293 @@
+import 'package:flutter/material.dart';
+
+import '../../config/betrieb.dart';
+import '../../models/profil.dart';
+import '../../services/supabase_service.dart';
+import '../widgets/abgleich_karte.dart';
+
+/// Zeigt vor dem ersten Gebrauch die Einrichtung, danach [child].
+class EinrichtungsGate extends StatefulWidget {
+  const EinrichtungsGate({super.key, required this.child});
+
+  final Widget child;
+
+  /// Nutzer, für den die Einrichtung schon geprüft ist (spart eine Abfrage je Seitenwechsel).
+  static String? fertigFuer;
+
+  @override
+  State<EinrichtungsGate> createState() => _EinrichtungsGateState();
+}
+
+class _EinrichtungsGateState extends State<EinrichtungsGate> {
+  Profil? _profil;
+  Object? _fehler;
+
+  bool get _fertig => EinrichtungsGate.fertigFuer == SupabaseService.currentUser?.id;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_fertig) _pruefen();
+  }
+
+  Future<void> _pruefen() async {
+    setState(() => _fehler = null);
+    try {
+      final p = await SupabaseService.getProfil();
+      if (!mounted) return;
+      setState(() {
+        if (p.eingerichtet) EinrichtungsGate.fertigFuer = SupabaseService.currentUser?.id;
+        _profil = p;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _fehler = e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_fertig) return widget.child;
+    // Bei einem Ladefehler nie den Assistenten zeigen: er würde vorhandene Angaben überschreiben
+    if (_fehler != null) {
+      return Scaffold(
+        body: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('Ihr Profil konnte nicht geladen werden.\n$_fehler', textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            FilledButton(onPressed: _pruefen, child: const Text('Erneut versuchen')),
+          ]),
+        ),
+      );
+    }
+    final p = _profil;
+    if (p == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    return EinrichtungView(
+      profil: p,
+      onFertig: () => setState(() => EinrichtungsGate.fertigFuer = SupabaseService.currentUser?.id),
+      onNeuPruefen: _pruefen,
+    );
+  }
+}
+
+class EinrichtungView extends StatefulWidget {
+  const EinrichtungView({super.key, required this.profil, required this.onFertig, required this.onNeuPruefen});
+
+  final Profil profil;
+  final VoidCallback onFertig;
+  final VoidCallback onNeuPruefen;
+
+  @override
+  State<EinrichtungView> createState() => _EinrichtungViewState();
+}
+
+class _EinrichtungViewState extends State<EinrichtungView> {
+  static const _taetigkeiten = {
+    'foto': ('Fotografie', 'Shootings, Porträts, Hochzeiten, Produkte'),
+    'video': ('Videografie', 'Drehs, Schnitt, Imagefilme, Reels'),
+    'foto_video': ('Foto und Video', 'Beides aus einer Hand'),
+    'content': ('Content und Social Media', 'Inhalte planen und veröffentlichen'),
+  };
+  static const _titel = ['Wie heißen Sie?', 'Was machen Sie?', 'Angaben für Rechnungen'];
+  static const _texte = [
+    'So begrüßen wir Sie, und Ihr Name steht auf Angeboten und Verträgen.',
+    'Das hilft beim Einordnen. Sie können es jederzeit ändern.',
+    'Alles auf dieser Seite ist freiwillig und lässt sich später in den Einstellungen ergänzen.',
+  ];
+
+  final _form = GlobalKey<FormState>();
+  int _schritt = 0;
+  bool _speichert = false;
+  late String? _taetigkeit = widget.profil.taetigkeit;
+  late bool _klein = widget.profil.kleinunternehmer;
+  late final Map<String, TextEditingController> _f = {
+    'vorname': TextEditingController(text: widget.profil.vorname),
+    'nachname': TextEditingController(text: widget.profil.nachname),
+    'firma': TextEditingController(text: widget.profil.firmenname),
+    'adresse': TextEditingController(text: widget.profil.adresse),
+    'ort': TextEditingController(text: widget.profil.plzOrt),
+    'email': TextEditingController(text: widget.profil.email ?? SupabaseService.currentUser?.email),
+    'telefon': TextEditingController(text: widget.profil.telefon),
+    'steuer': TextEditingController(text: widget.profil.steuernummer),
+    'iban': TextEditingController(text: widget.profil.iban),
+  };
+
+  @override
+  void dispose() {
+    for (final c in _f.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  String? _wert(String k) => _f[k]!.text.trim().isEmpty ? null : _f[k]!.text.trim();
+
+  Future<void> _weiter() async {
+    if (!(_form.currentState?.validate() ?? true)) return;
+    if (_schritt < _titel.length - 1) {
+      setState(() => _schritt++);
+      return;
+    }
+    setState(() => _speichert = true);
+    final p = widget.profil;
+    final name = [_wert('vorname'), _wert('nachname')].whereType<String>().join(' ');
+    try {
+      await SupabaseService.saveProfil(Profil(
+        userId: p.userId,
+        plan: p.plan,
+        vorname: _wert('vorname'),
+        nachname: _wert('nachname'),
+        taetigkeit: _taetigkeit,
+        eingerichtet: true,
+        firmenname: _wert('firma'),
+        inhaber: p.inhaber ?? name,
+        adresse: _wert('adresse'),
+        plzOrt: _wert('ort'),
+        email: _wert('email'),
+        telefon: _wert('telefon'),
+        steuernummer: _wert('steuer'),
+        ustId: p.ustId,
+        iban: _wert('iban'),
+        bic: p.bic,
+        kleinunternehmer: _klein,
+        rechnungsPrefix: p.rechnungsPrefix,
+      ));
+      widget.onFertig();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _speichert = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Speichern fehlgeschlagen: $e')));
+    }
+  }
+
+  Future<void> _anderesGeraet() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const Text('Von einem anderen Gerät übernehmen')),
+          body: const Center(
+            child: SizedBox(width: 560, child: SingleChildScrollView(padding: EdgeInsets.all(24), child: AbgleichKarte())),
+          ),
+        ),
+      ),
+    );
+    widget.onNeuPruefen();
+  }
+
+  Widget _feld(String k, String label, {bool pflicht = false, TextInputType? art}) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: TextFormField(
+          controller: _f[k],
+          keyboardType: art,
+          textInputAction: TextInputAction.next,
+          decoration: InputDecoration(labelText: label),
+          validator: pflicht ? (v) => (v ?? '').trim().isEmpty ? 'Bitte ausfüllen' : null : null,
+        ),
+      );
+
+  Widget _inhalt(ThemeData theme) => switch (_schritt) {
+        0 => Column(children: [
+            _feld('vorname', 'Vorname', pflicht: true),
+            _feld('nachname', 'Nachname'),
+          ]),
+        1 => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final e in _taetigkeiten.entries)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    side: BorderSide(
+                        color: _taetigkeit == e.key ? theme.colorScheme.primary : theme.colorScheme.outlineVariant),
+                  ),
+                  selected: _taetigkeit == e.key,
+                  title: Text(e.value.$1),
+                  subtitle: Text(e.value.$2),
+                  trailing: _taetigkeit == e.key ? const Icon(Icons.check) : null,
+                  onTap: () => setState(() => _taetigkeit = e.key),
+                ),
+              ),
+            const SizedBox(height: 8),
+            _feld('firma', 'Firmen- oder Künstlername (freiwillig)'),
+          ]),
+        _ => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _feld('adresse', 'Straße und Hausnummer'),
+            _feld('ort', 'PLZ und Ort'),
+            _feld('email', 'E-Mail', art: TextInputType.emailAddress),
+            _feld('telefon', 'Telefon', art: TextInputType.phone),
+            _feld('steuer', 'Steuernummer'),
+            _feld('iban', 'IBAN'),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Kleinunternehmer (§ 19 UStG)'),
+              subtitle: const Text('Rechnungen ohne Umsatzsteuer'),
+              value: _klein,
+              onChanged: (v) => setState(() => _klein = v),
+            ),
+          ]),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final leise = theme.colorScheme.onSurfaceVariant;
+    final letzter = _schritt == _titel.length - 1;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Form(
+              key: _form,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Schritt ${_schritt + 1} von ${_titel.length}', style: TextStyle(color: leise)),
+                    const SizedBox(height: 8),
+                    LinearProgressIndicator(
+                        value: (_schritt + 1) / _titel.length, minHeight: 4, borderRadius: BorderRadius.circular(2)),
+                    const SizedBox(height: 32),
+                    Text(_titel[_schritt], style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w500)),
+                    const SizedBox(height: 8),
+                    Text(_texte[_schritt], style: TextStyle(color: leise)),
+                  ]),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    key: ValueKey(_schritt),
+                    padding: const EdgeInsets.all(24),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      _inhalt(theme),
+                      if (_schritt == 0 && Betrieb.lokal)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            icon: const Icon(Icons.sync),
+                            label: const Text('Ich nutze die App schon auf einem anderen Gerät'),
+                            onPressed: _anderesGeraet,
+                          ),
+                        ),
+                    ]),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                  child: Row(children: [
+                    if (_schritt > 0)
+                      TextButton(onPressed: _speichert ? null : () => setState(() => _schritt--), child: const Text('Zurück')),
+                    const Spacer(),
+                    FilledButton(
+                      onPressed: _speichert ? null : _weiter,
+                      child: Text(letzter ? 'Einrichtung abschließen' : 'Weiter'),
+                    ),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

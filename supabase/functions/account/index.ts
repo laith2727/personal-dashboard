@@ -33,7 +33,7 @@ async function authUser(req: Request) {
 // Tabellen mit Nutzerdaten; sensible Spalten (Tokens) werden nicht exportiert.
 const TABELLEN: Record<string, string> = {
   profiles:
-    "user_id,plan,firmenname,inhaber,adresse,plz_ort,steuernummer,ust_id,iban,bic,email,telefon,kleinunternehmer,rechnungs_prefix,created_at",
+    "user_id,plan,firmenname,inhaber,adresse,plz_ort,steuernummer,ust_id,iban,bic,email,telefon,kleinunternehmer,rechnungs_prefix,vorname,nachname,taetigkeit,eingerichtet,created_at",
   kunden: "*",
   projekte: "*",
   kalender: "*",
