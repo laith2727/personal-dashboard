@@ -317,14 +317,15 @@ class _ProfilViewState extends State<ProfilView> {
                     Text('Konto & Daten',
                         style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 8),
-                    const Text(
-                        'Sie können alle Ihre Daten als Datei herunterladen oder Ihr Konto samt '
-                        'aller Daten endgültig löschen.'),
+                    Text(Betrieb.lokal
+                        ? 'Sie können alle Ihre Daten als Datei sichern oder vollständig löschen.'
+                        : 'Sie können alle Ihre Daten als Datei herunterladen oder Ihr Konto samt aller Daten endgültig löschen.'),
                     const SizedBox(height: 12),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: [
+                        if (!Betrieb.lokal)
                         OutlinedButton.icon(
                           icon: const Icon(Icons.lock_reset),
                           label: const Text('Passwort ändern'),
