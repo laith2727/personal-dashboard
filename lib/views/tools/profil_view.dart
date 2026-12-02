@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/betrieb.dart';
 import '../../models/profil.dart';
 import '../../services/abgleich.dart';
+import '../../services/darstellung.dart';
 import '../../services/edge_api.dart';
 import '../../services/erinnerungen.dart';
 import '../../services/file_export.dart';
@@ -173,8 +174,8 @@ class _ProfilViewState extends State<ProfilView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(Betrieb.lokal
-                  ? 'Kunden, Projekte, Rechnungen, Verträge, Ihr Profil und die Abgleich-Einstellung werden '
-                      'unwiderruflich gelöscht. Exportieren Sie vorher Ihre Daten.'
+                  ? 'Kunden, Projekte, Rechnungen, Verträge, Ihr Profil, alle Zugänge und Schlüssel sowie die Abgleich-Einstellung werden '
+                      'unwiderruflich gelöscht. Die App beginnt danach mit der Einrichtung. Exportieren Sie vorher Ihre Daten.'
                   : 'Alle Ihre Daten (Kunden, Projekte, Rechnungen, Verträge, Chats …) werden '
                       'unwiderruflich gelöscht und Verbindungen zu Google getrennt. '
                       'Exportieren Sie vorher Ihre Daten.'),
@@ -260,6 +261,20 @@ class _ProfilViewState extends State<ProfilView> {
       (
         'Profil',
         () => [
+              _abschnitt('Darstellung', [
+                ValueListenableBuilder<ThemeMode>(
+                  valueListenable: Darstellung.modus,
+                  builder: (_, m, __) => SegmentedButton<ThemeMode>(
+                    segments: const [
+                      ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_outlined), label: Text('Hell')),
+                      ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode_outlined), label: Text('Dunkel')),
+                      ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.contrast), label: Text('Wie das Gerät')),
+                    ],
+                    selected: {m},
+                    onSelectionChanged: (s) => Darstellung.setze(s.first),
+                  ),
+                ),
+              ]),
               if (Erinnerungen.moeglich) _abschnitt('Erinnerungen', const [ErinnerungSchalter()]),
               _abschnitt('Persönlich', [
                 if ((SupabaseService.currentUser?.email ?? '').isNotEmpty)
@@ -393,7 +408,7 @@ class _ProfilViewState extends State<ProfilView> {
               _abschnitt('Papierkorb', const [Papierkorb()]),
               _abschnitt('Konto und Daten', [
                 Text(Betrieb.lokal
-                    ? 'Sie können alle Ihre Daten als Datei sichern oder vollständig löschen.'
+                    ? 'Sichern Sie alle Daten als Datei, holen Sie eine Sicherung zurück oder löschen Sie alles endgültig: Daten, Zugänge, Abgleich-Einstellung und auf Wunsch auch auf allen abgeglichenen Geräten.'
                     : 'Sie können alle Ihre Daten als Datei herunterladen oder Ihr Konto samt aller Daten endgültig löschen.'),
                 const SizedBox(height: 12),
                 Wrap(
@@ -423,7 +438,7 @@ class _ProfilViewState extends State<ProfilView> {
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
                       icon: const Icon(Icons.delete_forever_outlined),
-                      label: Text(Betrieb.lokal ? 'Alle Daten löschen' : 'Konto löschen'),
+                      label: Text(Betrieb.lokal ? 'Alles endgültig löschen' : 'Konto löschen'),
                       onPressed: _deleteAccount,
                     ),
                   ],

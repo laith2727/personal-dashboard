@@ -28,7 +28,7 @@ class ZugaengeState extends State<Zugaenge> {
   final _adresse = TextEditingController();
   String _anbieter = KiAnbieter.groq.id;
   bool _laedt = false;
-  final _weitere = {for (final k in const ['youtube_kanal', 'youtube_schluessel', 'cloud_adresse', 'cloud_nutzer', 'cloud_passwort', 'apple_id', 'apple_passwort', 'apple_server', 'google_web_id']) k: TextEditingController()};
+  final _weitere = {for (final k in const ['youtube_kanal', 'youtube_schluessel', 'cloud_adresse', 'cloud_nutzer', 'cloud_passwort', 'apple_id', 'apple_passwort', 'apple_server', 'google_web_id', 'tiktok_key', 'tiktok_geheimnis']) k: TextEditingController()};
   final _ig = TextEditingController();
   final _gId = TextEditingController();
   final _gGeheim = TextEditingController();
@@ -364,6 +364,16 @@ class ZugaengeState extends State<Zugaenge> {
           if ((_alt?.googleToken ?? '').isNotEmpty)
             TextButton(onPressed: () => _google(false), child: const Text('Trennen')),
         ]),
+      ],
+      if (!kIsWeb) ...[
+        const SizedBox(height: 24),
+        Text('TikTok', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        const Text('Mit Ihrer eigenen TikTok-Entwickler-App. Verbinden und abrufen unter „Statistik“, Reiter „Konto“.'),
+        const SizedBox(height: 12),
+        TextField(controller: _weitere['tiktok_key'], decoration: const InputDecoration(labelText: 'TikTok Client Key')),
+        const SizedBox(height: 12),
+        TextField(controller: _weitere['tiktok_geheimnis'], obscureText: true, decoration: const InputDecoration(labelText: 'TikTok Client Secret')),
       ],
       if (!kIsWeb) ...[
         const SizedBox(height: 24),

@@ -39,6 +39,12 @@ class Zugang {
   String get appleKalender => _w['apple_kalender'] ?? '';
   String get appleKalenderName => _w['apple_kalender_name'] ?? '';
 
+  /// TikTok-Entwickler-App des Nutzers; das Erneuerungs-Token gilt ein Jahr.
+  String get tiktokKey => _w['tiktok_key'] ?? '';
+  String get tiktokGeheimnis => _w['tiktok_geheimnis'] ?? '';
+  String get tiktokRefresh => _w['tiktok_refresh'] ?? '';
+  String get tiktokName => _w['tiktok_name'] ?? '';
+
   String get youtubeSchluessel => _w['youtube_schluessel'] ?? '';
   String get youtubeKanal => _w['youtube_kanal'] ?? '';
 

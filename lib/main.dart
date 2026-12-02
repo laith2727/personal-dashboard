@@ -10,6 +10,7 @@ import 'models/project.dart';
 import 'config/betrieb.dart';
 import 'services/abgleich.dart';
 import 'services/recovery.dart';
+import 'services/darstellung.dart';
 import 'services/supabase_service.dart';
 import 'services/zugang.dart';
 import 'views/auth_view.dart';
@@ -63,8 +64,8 @@ Future<void> _verbindeSupabase() async {
   );
   final sitzung = Supabase.instance.client.auth.currentSession;
   if (sitzung != null &&
-      istRecoverySitzung(sitzung.accessToken,
-          Supabase.instance.client.auth.currentUser?.recoverySentAt, DateTime.now())) {
+      istRecoverySitzung(
+          sitzung.accessToken, Supabase.instance.client.auth.currentUser?.recoverySentAt, DateTime.now())) {
     passwortNeuErwartet = true;
   }
   Supabase.instance.client.auth.onAuthStateChange.listen((d) {
@@ -86,6 +87,7 @@ Future<void> main() async {
     await _verbindeSupabase();
     Zugang.konto = () => SupabaseService.currentUser?.id ?? '';
   }
+  await Darstellung.laden();
   runApp(const PersonalDashboardApp());
 }
 
@@ -125,9 +127,7 @@ class PersonalDashboardApp extends StatelessWidget {
         page = _guard(() => const PipelineView(), path);
       case '/shotlist':
         final p = s.arguments;
-        page = p is Project
-            ? _guard(() => ShotlistView(project: p))
-            : _guard(() => const PipelineView(), path);
+        page = p is Project ? _guard(() => ShotlistView(project: p)) : _guard(() => const PipelineView(), path);
       case '/calendar':
         page = _guard(() => const CalendarView(), path);
       case '/impressum':
@@ -169,9 +169,7 @@ class PersonalDashboardApp extends StatelessWidget {
         page = _guard(() => const ProfilView(), path);
       case '/project':
         final pr = s.arguments;
-        page = pr is Project
-            ? _guard(() => ProjectDetailView(project: pr))
-            : _guard(() => const PipelineView(), path);
+        page = pr is Project ? _guard(() => ProjectDetailView(project: pr)) : _guard(() => const PipelineView(), path);
       default:
         page = passwortNeuErwartet && SupabaseService.currentUser != null
             ? NeuesPasswortView(onFertig: () => passwortNeuErwartet = false)
@@ -183,96 +181,121 @@ class PersonalDashboardApp extends StatelessWidget {
         : MaterialPageRoute(settings: s, builder: (_) => page);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    const hairline = Color(0x14EDEDED);
-    const scheme = ColorScheme.dark(
-      primary: Color(0xFFE8A33D),
-      onPrimary: Color(0xFF1A1305),
-      primaryContainer: Color(0xFF2E2414),
-      onPrimaryContainer: Color(0xFFF3D9A8),
-      secondary: Color(0xFFB8B2A6),
-      onSecondary: Color(0xFF141415),
-      secondaryContainer: Color(0xFF2A2A2C),
-      onSecondaryContainer: Color(0xFFEDEDED),
-      tertiary: Color(0xFF7FB7A4),
-      onTertiary: Color(0xFF0F1A16),
-      error: Color(0xFFE5484D),
-      surface: Color(0xFF141415),
-      onSurface: Color(0xFFEDEDED),
-      onSurfaceVariant: Color(0xFFA1A1A6),
-      outline: Color(0xFF85858B),
-      outlineVariant: hairline,
-      surfaceContainerLowest: Color(0xFF0F0F10),
-      surfaceContainerLow: Color(0xFF19191B),
-      surfaceContainer: Color(0xFF19191B),
-      surfaceContainerHigh: Color(0xFF232325),
-      surfaceContainerHighest: Color(0xFF232325),
-    );
-    final control =
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(10));
+  static ThemeData _thema(Brightness hell) {
+    final dunkel = hell == Brightness.dark;
+    // ein Grau für Text, Linien und Flächen; Bernstein als einziger Akzent (auf Hell dunkler, für Kontrast)
+    final text = dunkel ? const Color(0xFFEDEDED) : const Color(0xFF1B1B1D);
+    final hairline = text.withAlpha(dunkel ? 0x14 : 0x1A);
+    final scheme = dunkel
+        ? ColorScheme.dark(
+            primary: const Color(0xFFE8A33D),
+            onPrimary: const Color(0xFF1A1305),
+            primaryContainer: const Color(0xFF2E2414),
+            onPrimaryContainer: const Color(0xFFF3D9A8),
+            secondary: const Color(0xFFB8B2A6),
+            onSecondary: const Color(0xFF141415),
+            secondaryContainer: const Color(0xFF2A2A2C),
+            onSecondaryContainer: text,
+            tertiary: const Color(0xFF7FB7A4),
+            onTertiary: const Color(0xFF0F1A16),
+            error: const Color(0xFFE5484D),
+            surface: const Color(0xFF141415),
+            onSurface: text,
+            onSurfaceVariant: const Color(0xFFA1A1A6),
+            outline: const Color(0xFF85858B),
+            outlineVariant: hairline,
+            surfaceContainerLowest: const Color(0xFF0F0F10),
+            surfaceContainerLow: const Color(0xFF19191B),
+            surfaceContainer: const Color(0xFF19191B),
+            surfaceContainerHigh: const Color(0xFF232325),
+            surfaceContainerHighest: const Color(0xFF232325),
+          )
+        : ColorScheme.light(
+            primary: const Color(0xFFA9680C),
+            onPrimary: Colors.white,
+            primaryContainer: const Color(0xFFF6E3C2),
+            onPrimaryContainer: const Color(0xFF3A2603),
+            secondary: const Color(0xFF6B665C),
+            onSecondary: Colors.white,
+            secondaryContainer: const Color(0xFFE9E8E5),
+            onSecondaryContainer: text,
+            tertiary: const Color(0xFF2F7A63),
+            onTertiary: Colors.white,
+            error: const Color(0xFFC62E34),
+            surface: const Color(0xFFF7F7F6),
+            onSurface: text,
+            onSurfaceVariant: const Color(0xFF5E5E64),
+            outline: const Color(0xFF85858B),
+            outlineVariant: hairline,
+            surfaceContainerLowest: const Color(0xFFEFEFED),
+            surfaceContainerLow: Colors.white,
+            surfaceContainer: Colors.white,
+            surfaceContainerHigh: const Color(0xFFEAEAE8),
+            surfaceContainerHighest: const Color(0xFFE3E3E1),
+          );
+    final rand = text.withAlpha(0x1F);
+    final control = RoundedRectangleBorder(borderRadius: BorderRadius.circular(10));
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: scheme.surface,
-      dividerTheme: const DividerThemeData(color: hairline, space: 1),
+      dividerTheme: DividerThemeData(color: hairline, space: 1),
       appBarTheme: AppBarTheme(
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w500,
-            color: Color(0xFFEDEDED)),
+        titleTextStyle: TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: text),
       ),
       cardTheme: CardThemeData(
         color: scheme.surfaceContainerLow,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: hairline),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: hairline)),
       ),
-      filledButtonTheme:
-          FilledButtonThemeData(style: FilledButton.styleFrom(shape: control)),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-            shape: control, side: const BorderSide(color: Color(0x1FEDEDED))),
-      ),
+      filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(shape: control)),
+      outlinedButtonTheme:
+          OutlinedButtonThemeData(style: OutlinedButton.styleFrom(shape: control, side: BorderSide(color: rand))),
       inputDecorationTheme: InputDecorationTheme(
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: Color(0x1FEDEDED)),
-        ),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: rand)),
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: scheme.surfaceContainerHigh,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
-      snackBarTheme: SnackBarThemeData(
-          behavior: SnackBarBehavior.floating, shape: control),
+      snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, shape: control),
     );
-    return MaterialApp(
-      title: 'Personal Dashboard',
-      navigatorKey: navigatorKey,
-      debugShowCheckedModeBanner: false,
-      theme: base.copyWith(
-          textTheme: GoogleFonts.instrumentSansTextTheme(base.textTheme)),
-      locale: const Locale('de', 'DE'),
-      supportedLocales: const [Locale('de', 'DE')],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      initialRoute: '/',
-      onGenerateRoute: _route,
-      // Ein Direktlink öffnet genau diese Seite, nicht zusätzlich die Startseite darunter (kein sinnloser Zurück-Pfeil)
-      onGenerateInitialRoutes: (name) => [_route(RouteSettings(name: name))],
+    return base.copyWith(textTheme: GoogleFonts.instrumentSansTextTheme(base.textTheme));
+  }
+
+  static final _hell = _thema(Brightness.light);
+  static final _dunkel = _thema(Brightness.dark);
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: Darstellung.modus,
+      builder: (_, modus, __) => MaterialApp(
+        title: 'Personal Dashboard',
+        navigatorKey: navigatorKey,
+        debugShowCheckedModeBanner: false,
+        theme: _hell,
+        darkTheme: _dunkel,
+        themeMode: modus,
+        locale: const Locale('de', 'DE'),
+        supportedLocales: const [Locale('de', 'DE')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        initialRoute: '/',
+        onGenerateRoute: _route,
+        // Ein Direktlink öffnet genau diese Seite, nicht zusätzlich die Startseite darunter (kein sinnloser Zurück-Pfeil)
+        onGenerateInitialRoutes: (name) => [_route(RouteSettings(name: name))],
+      ),
     );
   }
 }

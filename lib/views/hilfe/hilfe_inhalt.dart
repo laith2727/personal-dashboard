@@ -487,6 +487,13 @@ const hilfeThemen = <HilfeThema>[
     'Solange Ihr Google-Projekt im Testmodus ist, tragen Sie Ihre eigene Google-Adresse als Testnutzer ein.',
   ], route: '/profil'),
 
+  HilfeThema('Reichweite', 'TikTok verbinden', 'Follower und Videos mit eigener TikTok-App (in den Apps).', [
+    'Legen Sie unter developers.tiktok.com eine App an, mit „Login Kit“ für Desktop und der „Display API“. Rechte: user.info.basic, user.info.stats, video.list.',
+    'Tragen Sie als Weiterleitung http://localhost:8723/callback/ ein. Solange die App nicht von TikTok geprüft ist, fügen Sie Ihr eigenes TikTok-Konto als Testnutzer hinzu.',
+    'In der App: „Statistik“, Reiter „Konto“, Karte „TikTok“: Client Key und Client Secret eintragen und „Mit TikTok verbinden“.',
+    'Ohne eigene App geht weiterhin der Import Ihres TikTok-Datenexports unter „Statistik“, Reiter „Daten“.',
+  ], route: '/social'),
+
   // Konto und Daten
   HilfeThema(
       'Konto und Daten',
