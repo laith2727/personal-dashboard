@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../models/customer.dart';
 import '../../models/project.dart';
 import '../../services/supabase_service.dart';
+import '../widgets/leer.dart';
 
 class PipelineView extends StatefulWidget {
   const PipelineView({super.key});
@@ -93,7 +95,7 @@ class _PipelineViewState extends State<PipelineView> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String?>(
-                  value: kundeId,
+                  initialValue: kundeId,
                   isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Kunde'),
                   items: [
@@ -109,7 +111,7 @@ class _PipelineViewState extends State<PipelineView> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<ProjektTyp>(
-                  value: typ,
+                  initialValue: typ,
                   decoration: const InputDecoration(labelText: 'Projekttyp'),
                   items: ProjektTyp.values
                       .map((t) => DropdownMenuItem(
@@ -125,7 +127,7 @@ class _PipelineViewState extends State<PipelineView> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<ProjektStatus>(
-                  value: status,
+                  initialValue: status,
                   decoration: const InputDecoration(labelText: 'Status'),
                   items: ProjektStatus.values
                       .map((s) =>
@@ -207,32 +209,37 @@ class _PipelineViewState extends State<PipelineView> {
   }
 
   Widget _card(Project p) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final done = p.shotlist.where((s) => s.istErledigt).length;
+    final d = p.deadline;
+    final heute = DateTime.now();
+    final zuSpaet = d != null &&
+        p.status != ProjektStatus.erledigt &&
+        d.isBefore(DateTime(heute.year, heute.month, heute.day));
+    final leise = theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
     final card = Card(
       margin: const EdgeInsets.only(bottom: 8),
+      color: scheme.surfaceContainerHigh,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () => _openShotlist(p),
+        onTap: () => _openDetail(p),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
-          child: Row(
-            children: [
-              Icon(p.typ.icon),
-              const SizedBox(width: 10),
+          padding: const EdgeInsets.fromLTRB(12, 8, 4, 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(p.titel,
-                        style: const TextStyle(fontWeight: FontWeight.w600)),
-                    Text(_customerName(p.kundeId),
-                        style: Theme.of(context).textTheme.bodySmall),
-                    Text('Shotlist: $done/${p.shotlist.length}',
-                        style: Theme.of(context).textTheme.bodySmall),
-                  ],
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(p.titel, style: const TextStyle(fontWeight: FontWeight.w500)),
+                    const SizedBox(height: 2),
+                    Text('${_customerName(p.kundeId)} · ${p.typ.label}', style: leise),
+                  ]),
                 ),
               ),
               PopupMenuButton<String>(
+                tooltip: 'Aktionen',
                 onSelected: (v) {
                   if (v == 'edit') _edit(p);
                   if (v == 'del') _delete(p);
@@ -243,59 +250,85 @@ class _PipelineViewState extends State<PipelineView> {
                   }
                 },
                 itemBuilder: (_) => [
-                  const PopupMenuItem(value: 'detail', child: Text('Details & Checkliste')),
-                  const PopupMenuItem(value: 'shot', child: Text('Shotlist öffnen')),
+                  const PopupMenuItem(value: 'detail', child: Text('Öffnen')),
+                  const PopupMenuItem(value: 'shot', child: Text('Shotlist')),
                   const PopupMenuItem(value: 'edit', child: Text('Bearbeiten')),
+                  const PopupMenuDivider(),
                   for (final s in ProjektStatus.values)
-                    if (s != p.status)
-                      PopupMenuItem(value: 's:${s.db}', child: Text('→ ${s.label}')),
+                    if (s != p.status) PopupMenuItem(value: 's:${s.db}', child: Text('Nach „${s.label}“')),
+                  const PopupMenuDivider(),
                   const PopupMenuItem(value: 'del', child: Text('Löschen')),
                 ],
               ),
+            ]),
+            if (d != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                '${zuSpaet ? 'Überfällig seit' : 'Frist'} ${DateFormat('d. MMM', 'de_DE').format(d)}',
+                style: leise?.copyWith(color: zuSpaet ? scheme.error : null),
+              ),
             ],
-          ),
+            if (p.shotlist.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Row(children: [
+                  Expanded(
+                    child: LinearProgressIndicator(
+                        value: done / p.shotlist.length, minHeight: 4, borderRadius: BorderRadius.circular(2)),
+                  ),
+                  const SizedBox(width: 8),
+                  Text('$done/${p.shotlist.length}', style: leise),
+                ]),
+              ),
+            ],
+          ]),
         ),
       ),
     );
-    return LongPressDraggable<Project>(
-      data: p,
-      feedback: Material(
-        color: Colors.transparent,
-        child: SizedBox(width: 260, child: Opacity(opacity: .85, child: card)),
-      ),
-      childWhenDragging: Opacity(opacity: .3, child: card),
-      child: card,
+    final feedback = Material(
+      color: Colors.transparent,
+      child: SizedBox(width: 260, child: Opacity(opacity: .9, child: card)),
     );
+    final blass = Opacity(opacity: .3, child: card);
+    // Am Rechner sofort ziehen, am Handy erst nach langem Drücken (sonst lässt sich nicht scrollen)
+    final mitMaus = const {TargetPlatform.macOS, TargetPlatform.windows, TargetPlatform.linux}
+        .contains(theme.platform);
+    return mitMaus
+        ? Draggable<Project>(data: p, feedback: feedback, childWhenDragging: blass, child: card)
+        : LongPressDraggable<Project>(data: p, feedback: feedback, childWhenDragging: blass, child: card);
   }
 
   Widget _column(ProjektStatus s, double width) {
-    final items = _projects.where((p) => p.status == s).toList();
-    final scheme = Theme.of(context).colorScheme;
+    final items = _projects.where((p) => p.status == s).toList()
+      ..sort((a, b) => (a.deadline ?? DateTime(9999)).compareTo(b.deadline ?? DateTime(9999)));
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return DragTarget<Project>(
       onAcceptWithDetails: (d) => _move(d.data, s),
       builder: (ctx, cand, _) => Container(
         width: width,
         margin: const EdgeInsets.only(right: 12),
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: cand.isNotEmpty
-              ? scheme.primaryContainer.withOpacity(.4)
-              : scheme.surfaceContainerHighest.withOpacity(.4),
-          borderRadius: BorderRadius.circular(16),
+          color: scheme.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: cand.isNotEmpty ? scheme.primary : scheme.outlineVariant),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8, left: 4),
-              child: Text('${s.label} (${items.length})',
-                  style: Theme.of(context).textTheme.titleSmall),
-            ),
-            Expanded(
-              child: ListView(children: items.map(_card).toList()),
-            ),
-          ],
-        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
+            child: Row(children: [
+              Expanded(child: Text(s.label, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w500))),
+              Text('${items.length}', style: TextStyle(color: scheme.onSurfaceVariant)),
+            ]),
+          ),
+          Expanded(
+            child: items.isEmpty
+                ? Center(child: Text('Hierher ziehen', style: TextStyle(color: scheme.outline)))
+                : ListView(children: items.map(_card).toList()),
+          ),
+        ]),
       ),
     );
   }
@@ -304,30 +337,34 @@ class _PipelineViewState extends State<PipelineView> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Pipeline'), actions: [
-        IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+        IconButton(tooltip: 'Aktualisieren', onPressed: _load, icon: const Icon(Icons.refresh)),
+        Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: FilledButton.icon(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text('Neues Projekt')),
+        ),
       ]),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _edit(),
-        icon: const Icon(Icons.add),
-        label: const Text('Projekt'),
-      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : LayoutBuilder(builder: (ctx, c) {
-              final w = c.maxWidth;
-              final colW = w < 700 ? w * .82 : (w - 48) / 4 < 260 ? 260.0 : (w - 48) / 4;
-              return RefreshIndicator(
-                onRefresh: _load,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 0, 80),
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children:
-                        ProjektStatus.values.map((s) => _column(s, colW)).toList(),
-                  ),
-                ),
-              );
-            }),
+          : _projects.isEmpty
+              ? LeerZustand(
+                  icon: Icons.view_kanban_outlined,
+                  titel: 'Noch keine Projekte',
+                  text: 'Verfolgen Sie jeden Auftrag vom Konzept über den Dreh bis zur Übergabe, mit Frist und Shotlist.',
+                  aktion: 'Erstes Projekt anlegen',
+                  onAktion: () => _edit(),
+                )
+              : LayoutBuilder(builder: (ctx, c) {
+                  final anzahl = ProjektStatus.values.length;
+                  final frei = (c.maxWidth - 24 - anzahl * 12) / anzahl;
+                  final colW = c.maxWidth < 700 ? c.maxWidth * .82 : (frei < 240 ? 240.0 : frei);
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 0, 12),
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: ProjektStatus.values.map((s) => _column(s, colW)).toList(),
+                    ),
+                  );
+                }),
     );
   }
 }
