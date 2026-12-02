@@ -445,6 +445,13 @@ const hilfeThemen = <HilfeThema>[
     'Kunden importieren: „Kunden“, Symbol oben rechts, CSV-Datei mit Kopfzeile (Name oder Vorname und Nachname, Firma, E-Mail, Telefon, Straße, PLZ, Ort). Schon vorhandene werden übersprungen.',
   ], route: '/customers'),
 
+  HilfeThema('Geschäft', 'Kosten und Preise kalkulieren', 'Welchen Tages- und Stundensatz Sie brauchen.', [
+    'Die Kalkulation ist ein Schritt der Einrichtung. Später öffnen Sie sie unter „Einstellungen“, Reiter „Profil“, oder im Preisrechner mit „Sätze berechnen“.',
+    'Tragen Sie Betriebsausgaben je Monat oder Jahr ein (nach Gruppen wie Räume, Technik, Unterwegs und Versicherungen), ergänzen Sie eigene Posten, den Neuwert Ihrer Ausrüstung, Ihr gewünschtes Netto, Versicherungen, Vorsorge, Steuersatz und Ihre Arbeitszeit.',
+    'Unten stehen nötiger Jahresumsatz, abrechenbare Tage, Tagessatz und Stundensatz. Beim Speichern übernimmt der Preisrechner die Sätze.',
+    'Das Ergebnis ist eine Orientierung ohne Umsatzsteuer und ersetzt keine Steuerberatung.',
+  ], route: '/dokumente'),
+
   // Konto und Daten
   HilfeThema(
       'Konto und Daten',

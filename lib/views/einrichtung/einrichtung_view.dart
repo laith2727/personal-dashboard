@@ -3,7 +3,12 @@ import 'package:flutter/material.dart';
 import '../../config/betrieb.dart';
 import '../../models/profil.dart';
 import '../../services/supabase_service.dart';
+import '../shell/app_shell.dart';
 import '../widgets/abgleich_karte.dart';
+import '../widgets/erinnerung_schalter.dart';
+import '../widgets/kalkulation_formular.dart';
+import '../widgets/zugaenge.dart';
+import '../../services/erinnerungen.dart';
 import '../widgets/sicherung_dialoge.dart';
 
 /// Zeigt vor dem ersten Gebrauch die Einrichtung, danach [child].
@@ -101,18 +106,26 @@ class _EinrichtungViewState extends State<EinrichtungView> {
       'Inhalte planen und veröffentlichen'
     ),
   };
-  static const _titel = [
+  static final _titel = [
     'Bevor es losgeht',
     'Wie heißen Sie?',
     'Was machen Sie?',
-    'Angaben für Rechnungen'
+    'Angaben für Rechnungen',
+    'Kosten und Preise',
+    if (Betrieb.lokal) 'Ihre Zugänge',
+    if (Betrieb.lokal) 'Geräte und Erinnerungen',
   ];
-  static const _texte = [
+  static final _texte = [
     'Bitte lesen Sie kurz, wo Ihre Daten liegen und was Sie selbst tun müssen.',
     'So begrüßen wir Sie, und Ihr Name steht auf Angeboten und Verträgen.',
     'Das hilft beim Einordnen. Sie können es jederzeit ändern.',
-    'Alles auf dieser Seite ist freiwillig und lässt sich später in den Einstellungen ergänzen.',
+    'Diese Angaben stehen auf Angeboten, Rechnungen und in der E-Rechnung.',
+    'Je genauer Ihre Angaben, desto verlässlicher der Tages- und Stundensatz. Was Sie noch nicht wissen, lassen Sie leer.',
+    if (Betrieb.lokal) 'Für KI, Instagram, YouTube, Google und Ihre Cloud. Alles bleibt auf diesem Gerät. Was Sie nicht nutzen, lassen Sie leer.',
+    if (Betrieb.lokal) 'Zum Schluss: Abgleich mit weiteren Geräten und Mitteilungen.',
   ];
+  final _kalkulation = GlobalKey<KalkulationFormularState>();
+  final _zugaenge = GlobalKey<ZugaengeState>();
 
   final _form = GlobalKey<FormState>();
   int _schritt = 0;
@@ -124,6 +137,7 @@ class _EinrichtungViewState extends State<EinrichtungView> {
     'vorname': TextEditingController(text: widget.profil.vorname),
     'nachname': TextEditingController(text: widget.profil.nachname),
     'firma': TextEditingController(text: widget.profil.firmenname),
+    'inhaber': TextEditingController(text: widget.profil.inhaber),
     'adresse': TextEditingController(text: widget.profil.adresse),
     'ort': TextEditingController(text: widget.profil.plzOrt),
     'email': TextEditingController(
@@ -131,6 +145,9 @@ class _EinrichtungViewState extends State<EinrichtungView> {
     'telefon': TextEditingController(text: widget.profil.telefon),
     'steuer': TextEditingController(text: widget.profil.steuernummer),
     'iban': TextEditingController(text: widget.profil.iban),
+    'bic': TextEditingController(text: widget.profil.bic),
+    'ustid': TextEditingController(text: widget.profil.ustId),
+    'prefix': TextEditingController(text: widget.profil.rechnungsPrefix),
   };
 
   @override
@@ -144,8 +161,21 @@ class _EinrichtungViewState extends State<EinrichtungView> {
   String? _wert(String k) =>
       _f[k]!.text.trim().isEmpty ? null : _f[k]!.text.trim();
 
+  /// Kalkulation und Zugänge beim Verlassen ihres Schritts speichern.
+  Future<bool> _sichern() async {
+    try {
+      await _kalkulation.currentState?.speichern();
+      await _zugaenge.currentState?.speichern();
+      return true;
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Speichern fehlgeschlagen: $e')));
+      return false;
+    }
+  }
+
   Future<void> _weiter() async {
     if (!(_form.currentState?.validate() ?? true)) return;
+    if (!await _sichern()) return;
     if (_schritt < _titel.length - 1) {
       setState(() => _schritt++);
       return;
@@ -163,17 +193,17 @@ class _EinrichtungViewState extends State<EinrichtungView> {
         taetigkeit: _taetigkeit,
         eingerichtet: true,
         firmenname: _wert('firma'),
-        inhaber: p.inhaber ?? name,
+        inhaber: _wert('inhaber') ?? name,
         adresse: _wert('adresse'),
         plzOrt: _wert('ort'),
         email: _wert('email'),
         telefon: _wert('telefon'),
         steuernummer: _wert('steuer'),
-        ustId: p.ustId,
+        ustId: _wert('ustid'),
         iban: _wert('iban'),
-        bic: p.bic,
+        bic: _wert('bic'),
         kleinunternehmer: _klein,
-        rechnungsPrefix: p.rechnungsPrefix,
+        rechnungsPrefix: _wert('prefix') ?? 'R',
       ));
       widget.onFertig();
     } catch (e) {
@@ -317,15 +347,26 @@ class _EinrichtungViewState extends State<EinrichtungView> {
                 ),
               ),
             const SizedBox(height: 8),
-            _feld('firma', 'Firmen- oder Künstlername (freiwillig)'),
+            _feld('firma', 'Firmenname (freiwillig)'),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                  icon: const Icon(Icons.tune),
+                  label: const Text('Menü anpassen'),
+                  onPressed: () => menueAnpassen(context)),
+            ),
           ]),
-        _ => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        3 => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _feld('inhaber', 'Inhaber/in (leer: Ihr Name)'),
             _feld('adresse', 'Straße und Hausnummer'),
             _feld('ort', 'PLZ und Ort'),
             _feld('email', 'E-Mail', art: TextInputType.emailAddress),
             _feld('telefon', 'Telefon', art: TextInputType.phone),
             _feld('steuer', 'Steuernummer'),
+            _feld('ustid', 'USt-IdNr.'),
             _feld('iban', 'IBAN'),
+            _feld('bic', 'BIC'),
+            _feld('prefix', 'Rechnungs-Präfix (zum Beispiel R)'),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Kleinunternehmer (§ 19 UStG)'),
@@ -333,6 +374,13 @@ class _EinrichtungViewState extends State<EinrichtungView> {
               value: _klein,
               onChanged: (v) => setState(() => _klein = v),
             ),
+          ]),
+        4 => KalkulationFormular(key: _kalkulation),
+        5 => Zugaenge(key: _zugaenge, ohneKnopf: true),
+        _ => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (Erinnerungen.moeglich) const ErinnerungSchalter(),
+            const SizedBox(height: 12),
+            const AbgleichKarte(),
           ]),
       };
 
@@ -411,15 +459,24 @@ class _EinrichtungViewState extends State<EinrichtungView> {
                           TextButton(
                               onPressed: _speichert
                                   ? null
-                                  : () => setState(() => _schritt--),
+                                  : () async {
+                                      if (await _sichern() && mounted) setState(() => _schritt--);
+                                    },
                               child: const Text('Zurück')),
-                        const Spacer(),
-                        FilledButton(
-                          onPressed: _speichert || (_schritt == 0 && !_gelesen)
-                              ? null
-                              : _weiter,
-                          child: Text(
-                              letzter ? 'Einrichtung abschließen' : 'Weiter'),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: FilledButton(
+                              onPressed:
+                                  _speichert || (_schritt == 0 && !_gelesen)
+                                      ? null
+                                      : _weiter,
+                              child: Text(letzter
+                                  ? 'Einrichtung abschließen'
+                                  : 'Weiter'),
+                            ),
+                          ),
                         ),
                       ]),
                     ),

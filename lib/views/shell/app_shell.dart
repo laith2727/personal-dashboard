@@ -56,6 +56,42 @@ Future<void> speichereNavigation(Set<String> weg) async {
   await SupabaseService.saveExtra('navigation', {'ausgeblendet': weg.toList()}, id: e?.id ?? '');
 }
 
+/// Dialog zum Ausblenden von Menüpunkten (Einstellungen und Einrichtung).
+Future<void> menueAnpassen(BuildContext context) async {
+  final bote = ScaffoldMessenger.of(context);
+  final weg = {...ausgeblendet.value};
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setD) => AlertDialog(
+        title: const Text('Menü anpassen'),
+        content: SizedBox(
+          width: 360,
+          child: ListView(shrinkWrap: true, children: [
+            for (final z in navigation.values.expand((l) => l).where((z) => !festeZiele.contains(z.route)))
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(z.name),
+                value: !weg.contains(z.route),
+                onChanged: (v) => setD(() => v == true ? weg.remove(z.route) : weg.add(z.route)),
+              ),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Abbrechen')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Speichern')),
+        ],
+      ),
+    ),
+  );
+  if (ok != true) return;
+  try {
+    await speichereNavigation(weg);
+  } catch (e) {
+    bote.showSnackBar(SnackBar(content: Text('Speichern fehlgeschlagen: $e')));
+  }
+}
+
 /// Seiten, die im Gerüst mit Navigation erscheinen.
 bool imGeruest(String pfad) =>
     pfad == '/mehr' || navigation.values.any((l) => l.any((z) => z.route == pfad));

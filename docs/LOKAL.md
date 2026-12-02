@@ -53,6 +53,8 @@ Belege und Bilder liegen in derselben Datei wie Ihre Daten und wandern beim Abgl
 - **Galerien direkt zu Google Drive** (Mac, Windows): im Google-Cloud-Projekt zusätzlich die „Google Drive API“ aktivieren, in „Galerien“ auf „Google Drive verbinden“ tippen und den Drive-Haken setzen. Die App erhält nur das Recht `drive.file` (eigene Dateien). Kein Passwort und Ablaufdatum bei Drive-Links.
 
 ## Neu in 0.10
+- **Einrichtung mit allem:** Rechnungsangaben, Kosten- und Preiskalkulation, Zugänge (KI, Instagram, YouTube, Google, Cloud), Abgleich und Mitteilungen. Erneut aufrufbar unter Einstellungen, „Profil“.
+- **Kosten und Preise:** Betriebsausgaben, Ausrüstung, Lebensunterhalt und Arbeitszeit ergeben Tages- und Stundensatz.
 - **YouTube** anbinden (eigener API-Schlüssel, „YouTube Data API v3“): Abonnenten, Videos, Aufrufe, Likes, Kommentare. TikTok weiterhin per Datei-Import.
 - **Papierkorb** (30 Tage), **Stornieren** statt Löschen bei verschickten Rechnungen, Rechnungsnummern werden nie neu vergeben.
 - **Kunden aus CSV** importieren.

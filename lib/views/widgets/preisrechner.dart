@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../models/dokument.dart';
 import '../../services/preise.dart';
+import 'kalkulation_formular.dart';
 import '../../services/supabase_service.dart';
 
 const _felder = {
@@ -64,6 +65,12 @@ Future<List<Position>?> preisrechner(BuildContext context) async {
           ),
         ),
         actions: [
+          TextButton(
+              onPressed: () async {
+                await Navigator.push(ctx, MaterialPageRoute<void>(builder: (_) => const KalkulationView()));
+                if (ctx.mounted) Navigator.pop(ctx, false);
+              },
+              child: const Text('Sätze berechnen')),
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Abbrechen')),

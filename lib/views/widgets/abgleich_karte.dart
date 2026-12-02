@@ -75,6 +75,7 @@ class _AbgleichKarteState extends State<AbgleichKarte> {
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(
         initialValue: _art,
+        isExpanded: true,
         decoration: const InputDecoration(labelText: 'Abgleich über'),
         items: [
           const DropdownMenuItem(value: 'aus', child: Text('Aus')),

@@ -8,19 +8,23 @@ import '../../services/zugang.dart';
 
 /// Eigene Schlüssel für KI, Instagram und Google in der lokalen App.
 class Zugaenge extends StatefulWidget {
-  const Zugaenge({super.key});
+  const Zugaenge({super.key, this.ohneKnopf = false});
+
+  /// In der Einrichtung speichert „Weiter“.
+  final bool ohneKnopf;
 
   @override
-  State<Zugaenge> createState() => _ZugaengeState();
+  State<Zugaenge> createState() => ZugaengeState();
 }
 
-class _ZugaengeState extends State<Zugaenge> {
+class ZugaengeState extends State<Zugaenge> {
   /// Schlüssel und Modell je KI-Anbieter, damit beim Umschalten nichts verloren geht.
   final _schluessel = {for (final a in KiAnbieter.alle) a.id: TextEditingController()};
   final _modell = {for (final a in KiAnbieter.alle) a.id: TextEditingController()};
   final _adresse = TextEditingController();
   String _anbieter = KiAnbieter.groq.id;
   bool _laedt = false;
+  final _weitere = {for (final k in const ['youtube_kanal', 'youtube_schluessel', 'cloud_adresse', 'cloud_nutzer', 'cloud_passwort']) k: TextEditingController()};
   final _ig = TextEditingController();
   final _gId = TextEditingController();
   final _gGeheim = TextEditingController();
@@ -39,6 +43,9 @@ class _ZugaengeState extends State<Zugaenge> {
           _modell[a.id]!.text = z.kiModell(a.id);
         }
         _adresse.text = z.kiAdresse;
+        for (final e in _weitere.entries) {
+          e.value.text = z.werte[e.key] ?? '';
+        }
         _ig.text = z.instagram;
         _gId.text = z.googleId;
         _gGeheim.text = z.googleGeheimnis;
@@ -48,7 +55,7 @@ class _ZugaengeState extends State<Zugaenge> {
 
   @override
   void dispose() {
-    for (final c in [..._schluessel.values, ..._modell.values, _adresse]) {
+    for (final c in [..._schluessel.values, ..._modell.values, ..._weitere.values, _adresse]) {
       c.dispose();
     }
     _ig.dispose();
@@ -57,7 +64,12 @@ class _ZugaengeState extends State<Zugaenge> {
     super.dispose();
   }
 
-  Future<void> _speichern() async {
+  /// Speichert ohne Meldung; tut nichts, solange die gespeicherten Werte noch nicht geladen sind.
+  Future<void> speichern() async {
+    if (_alt != null) await _speichern(melden: false);
+  }
+
+  Future<void> _speichern({bool melden = true}) async {
     final ig = _ig.text.trim();
     final z = (await Zugang.laden()).mit({
       'ki_anbieter': _anbieter,
@@ -66,6 +78,7 @@ class _ZugaengeState extends State<Zugaenge> {
         'ki_modell_${a.id}': _modell[a.id]!.text.trim(),
       },
       'ki_adresse': _adresse.text.trim(),
+      for (final e in _weitere.entries) e.key: e.value.text.trim(),
       'instagram': ig,
       if (ig != _alt?.instagram) 'instagram_am': '',
       'google_id': _gId.text.trim(),
@@ -74,7 +87,9 @@ class _ZugaengeState extends State<Zugaenge> {
     await Zugang.speichern(z);
     if (!mounted) return;
     setState(() => _alt = z);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Zugänge gespeichert')));
+    if (melden) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Zugänge gespeichert')));
+    }
   }
 
   void _melde(Object e) {
@@ -197,8 +212,23 @@ class _ZugaengeState extends State<Zugaenge> {
               : OutlinedButton.icon(icon: const Icon(Icons.link_off), label: Text('Google trennen (${_alt!.googleMail})'), onPressed: () => _google(false)),
         ),
       ],
+      const SizedBox(height: 24),
+      TextField(controller: _weitere['youtube_kanal'], decoration: const InputDecoration(labelText: 'YouTube-Kanal (zum Beispiel @name)')),
+      const SizedBox(height: 12),
+      TextField(controller: _weitere['youtube_schluessel'], obscureText: true, decoration: const InputDecoration(labelText: 'YouTube-API-Schlüssel')),
+      _link('Schlüssel in der Google Cloud erstellen', 'https://console.cloud.google.com/apis/library/youtube.googleapis.com'),
+      if (!kIsWeb) ...[
+        const SizedBox(height: 16),
+        const Text('Eigene Nextcloud oder ownCloud für Kundengalerien. Verwenden Sie ein App-Passwort.'),
+        const SizedBox(height: 12),
+        TextField(controller: _weitere['cloud_adresse'], keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'Cloud-Adresse (https)')),
+        const SizedBox(height: 12),
+        TextField(controller: _weitere['cloud_nutzer'], autocorrect: false, decoration: const InputDecoration(labelText: 'Cloud-Benutzername')),
+        const SizedBox(height: 12),
+        TextField(controller: _weitere['cloud_passwort'], obscureText: true, decoration: const InputDecoration(labelText: 'Cloud-App-Passwort')),
+      ],
       const SizedBox(height: 8),
-      Align(alignment: Alignment.centerLeft, child: FilledButton.tonal(onPressed: _speichern, child: const Text('Zugänge speichern'))),
+      if (!widget.ohneKnopf) Align(alignment: Alignment.centerLeft, child: FilledButton.tonal(onPressed: () => _speichern(), child: const Text('Zugänge speichern'))),
     ]);
   }
 }

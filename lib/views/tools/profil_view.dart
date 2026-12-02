@@ -16,6 +16,8 @@ import '../neues_passwort_view.dart';
 import '../shell/app_shell.dart';
 import '../widgets/abgleich_karte.dart';
 import '../widgets/papierkorb.dart';
+import '../widgets/erinnerung_schalter.dart';
+import '../widgets/kalkulation_formular.dart';
 import '../widgets/sicherung_dialoge.dart';
 import '../widgets/zugaenge.dart';
 
@@ -243,40 +245,6 @@ class _ProfilViewState extends State<ProfilView> {
         ),
       );
 
-  Future<void> _navigationAnpassen() async {
-    final weg = {...ausgeblendet.value};
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: const Text('Menü anpassen'),
-          content: SizedBox(
-            width: 360,
-            child: ListView(shrinkWrap: true, children: [
-              for (final z in navigation.values.expand((l) => l).where((z) => !festeZiele.contains(z.route)))
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(z.name),
-                  value: !weg.contains(z.route),
-                  onChanged: (v) => setD(() => v == true ? weg.remove(z.route) : weg.add(z.route)),
-                ),
-            ]),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Abbrechen')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Speichern')),
-          ],
-        ),
-      ),
-    );
-    if (ok != true) return;
-    try {
-      await speichereNavigation(weg);
-    } catch (e) {
-      _msg('Speichern fehlgeschlagen: $e');
-    }
-  }
-
   Widget _seite(List<Widget> kinder) => Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
@@ -290,7 +258,7 @@ class _ProfilViewState extends State<ProfilView> {
       (
         'Profil',
         () => [
-              if (Erinnerungen.moeglich) _abschnitt('Erinnerungen', const [_ErinnerungSchalter()]),
+              if (Erinnerungen.moeglich) _abschnitt('Erinnerungen', const [ErinnerungSchalter()]),
               _abschnitt('Persönlich', [
                 if ((SupabaseService.currentUser?.email ?? '').isNotEmpty)
                   Padding(
@@ -320,13 +288,35 @@ class _ProfilViewState extends State<ProfilView> {
                   onChanged: (v) => setState(() => _klein = v),
                 ),
               ]),
+              _abschnitt('Kosten und Preise', [
+                const Text('Ihre Ausgaben, Zeiten und Ziele ergeben den nötigen Tages- und Stundensatz.'),
+                const SizedBox(height: 12),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  FilledButton.tonalIcon(
+                      icon: const Icon(Icons.calculate_outlined),
+                      label: const Text('Kalkulation öffnen'),
+                      onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const KalkulationView()))),
+                  TextButton(
+                    onPressed: () async {
+                      final p = await SupabaseService.getProfil();
+                      if (!context.mounted) return;
+                      await Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                              builder: (ctx) => EinrichtungView(profil: p, onFertig: () => Navigator.pop(ctx), onNeuPruefen: () {})));
+                      await _load();
+                    },
+                    child: const Text('Einrichtung noch einmal durchgehen'),
+                  ),
+                ]),
+              ]),
               _abschnitt('Menü', [
                 const Text('Blenden Sie Bereiche aus, die Sie nicht nutzen. Ihre Daten bleiben erhalten.'),
                 const SizedBox(height: 12),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: OutlinedButton.icon(
-                      icon: const Icon(Icons.tune), label: const Text('Menü anpassen'), onPressed: _navigationAnpassen),
+                      icon: const Icon(Icons.tune), label: const Text('Menü anpassen'), onPressed: () => menueAnpassen(context)),
                 ),
               ]),
             ]
@@ -492,42 +482,4 @@ class _ProfilViewState extends State<ProfilView> {
       ),
     );
   }
-}
-
-class _ErinnerungSchalter extends StatefulWidget {
-  const _ErinnerungSchalter();
-
-  @override
-  State<_ErinnerungSchalter> createState() => _ErinnerungSchalterState();
-}
-
-class _ErinnerungSchalterState extends State<_ErinnerungSchalter> {
-  bool _an = false;
-
-  @override
-  void initState() {
-    super.initState();
-    Erinnerungen.istAn().then((v) {
-      if (mounted) setState(() => _an = v);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const Text('Mitteilungen auf diesem Gerät'),
-        subtitle: const Text('Termine eine Stunde vorher, Fristen am Vortag, geplante Beiträge zur geplanten Zeit.'),
-        value: _an,
-        onChanged: (v) async {
-          try {
-            final neu = await Erinnerungen.setze(v);
-            if (mounted) setState(() => _an = neu);
-            if (v && !neu && context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Das Gerät erlaubt keine Mitteilungen. Bitte in den Systemeinstellungen freigeben.')));
-            }
-          } catch (e) {
-            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Nicht möglich: $e')));
-          }
-        },
-      );
 }
