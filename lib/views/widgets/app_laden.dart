@@ -61,8 +61,37 @@ class LadenHinweis extends StatelessWidget {
   }
 }
 
+/// Beim ersten Öffnen im Browser kommt zuerst die passende App, auch wenn man schon angemeldet ist.
+class LadenEinstieg extends StatefulWidget {
+  const LadenEinstieg({super.key, required this.child, this.imWeb = kIsWeb});
+
+  final Widget child;
+  final bool imWeb;
+
+  @override
+  State<LadenEinstieg> createState() => _LadenEinstiegState();
+}
+
+class _LadenEinstiegState extends State<LadenEinstieg> {
+  late bool _zeigen = widget.imWeb &&
+      !alsAppGestartet &&
+      !ladenGesehen &&
+      (appDateien.containsKey(defaultTargetPlatform) || defaultTargetPlatform == TargetPlatform.iOS);
+
+  @override
+  Widget build(BuildContext context) => _zeigen
+      ? LadenView(onWeiter: () {
+          merkeLadenGesehen();
+          setState(() => _zeigen = false);
+        })
+      : widget.child;
+}
+
 class LadenView extends StatelessWidget {
-  const LadenView({super.key});
+  const LadenView({super.key, this.onWeiter});
+
+  /// Gesetzt beim Einstieg: dann führt ein Knopf weiter zur Web-App.
+  final VoidCallback? onWeiter;
 
   @override
   Widget build(BuildContext context) {
@@ -72,14 +101,20 @@ class LadenView extends StatelessWidget {
     final datei = appDateien[p];
     Widget titel(String t) => Padding(
         padding: const EdgeInsets.only(top: 32, bottom: 12), child: Text(t, style: theme.textTheme.titleMedium));
+    final weiter = onWeiter == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: OutlinedButton(onPressed: onWeiter, child: const Text('Im Browser weitermachen')),
+          );
     return Scaffold(
-      appBar: AppBar(title: const Text('App installieren')),
+      appBar: AppBar(title: Text(onWeiter == null ? 'App installieren' : 'Personal Dashboard')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              if (p == TargetPlatform.iOS) const _IphoneAnleitung(),
+              if (p == TargetPlatform.iOS) ...[if (weiter != null) weiter, const _IphoneAnleitung()],
               if (datei != null) ...[
                 Text('Für ${datei.$1}', style: theme.textTheme.headlineSmall),
                 const SizedBox(height: 12),
@@ -89,6 +124,7 @@ class LadenView extends StatelessWidget {
                     onPressed: () => _laden(p)),
                 const SizedBox(height: 12),
                 Text(datei.$3, style: leise),
+                if (weiter != null) weiter,
               ],
               titel(datei == null && p != TargetPlatform.iOS ? 'Wählen Sie Ihr System' : 'Andere Systeme'),
               for (final e in appDateien.entries.where((e) => e.key != p))

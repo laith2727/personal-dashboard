@@ -41,7 +41,7 @@ const hilfeThemen = <HilfeThema>[
     'Fast alles, was Sie anlegen, lässt sich antippen oder über das Menü mit den drei Punkten bearbeiten und löschen. Vor dem Löschen fragt die App nach.',
   ]),
   HilfeThema('Anfangen', 'Installieren und aktualisieren', 'Die App für Mac, Windows, Android und iPhone.', [
-    'Im Browser zeigt die Anmeldeseite den passenden Download für Ihr System, auf iPhone und iPad eine Anleitung mit Bildern.',
+    'Beim ersten Öffnen im Browser sehen Sie den passenden Download für Ihr System, auf iPhone und iPad eine Anleitung mit Bildern. Mit „Im Browser weitermachen“ nutzen Sie die Web-App; den Download finden Sie danach auf der Anmeldeseite.',
     'Am schnellsten über das Terminal, auch zum Aktualisieren. Mac, Programm „Terminal“: curl -fsSL https://raw.githubusercontent.com/laith2727/personal-dashboard/main/tools/install.sh | bash',
     'Windows, Programm „PowerShell“: irm https://raw.githubusercontent.com/laith2727/personal-dashboard/main/tools/install.ps1 | iex',
     'Beenden Sie die App vorher. Ihre Daten bleiben erhalten. Oder laden Sie die Dateien von Hand:',

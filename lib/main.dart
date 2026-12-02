@@ -173,7 +173,7 @@ class PersonalDashboardApp extends StatelessWidget {
       default:
         page = passwortNeuErwartet && SupabaseService.currentUser != null
             ? NeuesPasswortView(onFertig: () => passwortNeuErwartet = false)
-            : _guard(() => const DashboardView(), '/dashboard');
+            : LadenEinstieg(child: _guard(() => const DashboardView(), '/dashboard'));
     }
     // Bereichswechsel in der Navigation ohne Seitenanimation
     return imGeruest(path)
