@@ -36,6 +36,8 @@ import 'views/tools/zeiten_view.dart';
 import 'views/neues_passwort_view.dart';
 import 'views/tools/pipeline_view.dart';
 import 'views/tools/shotlist_view.dart';
+import 'views/tools/suche_view.dart';
+import 'views/tools/woche_view.dart';
 
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
@@ -96,6 +98,10 @@ class PersonalDashboardApp extends StatelessWidget {
     switch (path) {
       case '/passwort-neu':
         page = NeuesPasswortView(onFertig: () => passwortNeuErwartet = false);
+      case '/suche':
+        page = _guard(() => const SucheView(), path);
+      case '/woche':
+        page = _guard(() => const WocheView(), path);
       case '/hilfe':
         page = _guard(() => const HilfeView(), path);
       case '/mehr':

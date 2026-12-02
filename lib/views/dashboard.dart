@@ -13,6 +13,7 @@ import '../models/finanz.dart';
 import '../models/profil.dart';
 import '../models/project.dart';
 import '../services/edge_api.dart';
+import '../services/erinnerungen.dart';
 import '../services/supabase_service.dart';
 import '../services/uebersicht.dart';
 
@@ -76,6 +77,7 @@ class _DashboardViewState extends State<DashboardView> {
         _fehler = null;
         _laedt = false;
       });
+      Erinnerungen.planen();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -258,6 +260,8 @@ class _DashboardViewState extends State<DashboardView> {
                       OutlinedButton(onPressed: () => _oeffnen('/customers'), child: const Text('Kunden')),
                       OutlinedButton(onPressed: () => _oeffnen('/dokumente'), child: const Text('Rechnung schreiben')),
                       OutlinedButton(onPressed: () => _oeffnen('/zeiten'), child: const Text('Zeit erfassen')),
+                      IconButton(tooltip: 'Suche', onPressed: () => _oeffnen('/suche'), icon: const Icon(Icons.search)),
+                      IconButton(tooltip: 'Wochenrückblick', onPressed: () => _oeffnen('/woche'), icon: const Icon(Icons.date_range_outlined)),
                       IconButton(tooltip: 'Hilfe und Anleitung', onPressed: () => Navigator.pushNamed(context, '/hilfe'), icon: const Icon(Icons.help_outline)),
                       IconButton(tooltip: 'Aktualisieren', onPressed: _laden, icon: const Icon(Icons.refresh)),
                     ]),

@@ -8,6 +8,7 @@ import '../../config/betrieb.dart';
 import '../../models/profil.dart';
 import '../../services/abgleich.dart';
 import '../../services/edge_api.dart';
+import '../../services/erinnerungen.dart';
 import '../../services/file_export.dart';
 import '../../services/supabase_service.dart';
 import '../einrichtung/einrichtung_view.dart';
@@ -288,6 +289,7 @@ class _ProfilViewState extends State<ProfilView> {
       (
         'Profil',
         () => [
+              if (Erinnerungen.moeglich) _abschnitt('Erinnerungen', const [_ErinnerungSchalter()]),
               _abschnitt('Persönlich', [
                 if ((SupabaseService.currentUser?.email ?? '').isNotEmpty)
                   Padding(
@@ -479,4 +481,42 @@ class _ProfilViewState extends State<ProfilView> {
       ),
     );
   }
+}
+
+class _ErinnerungSchalter extends StatefulWidget {
+  const _ErinnerungSchalter();
+
+  @override
+  State<_ErinnerungSchalter> createState() => _ErinnerungSchalterState();
+}
+
+class _ErinnerungSchalterState extends State<_ErinnerungSchalter> {
+  bool _an = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Erinnerungen.istAn().then((v) {
+      if (mounted) setState(() => _an = v);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Mitteilungen auf diesem Gerät'),
+        subtitle: const Text('Termine eine Stunde vorher, Fristen am Vortag, geplante Beiträge zur geplanten Zeit.'),
+        value: _an,
+        onChanged: (v) async {
+          try {
+            final neu = await Erinnerungen.setze(v);
+            if (mounted) setState(() => _an = neu);
+            if (v && !neu && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Das Gerät erlaubt keine Mitteilungen. Bitte in den Systemeinstellungen freigeben.')));
+            }
+          } catch (e) {
+            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Nicht möglich: $e')));
+          }
+        },
+      );
 }

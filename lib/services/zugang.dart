@@ -24,6 +24,8 @@ class Zugang {
   /// Sollen auch Termine, Projekte und Finanzen an die KI gehen?
   bool get kiGeschaeft => _w['ki_geschaeft'] == '1';
 
+  bool get erinnerungen => _w['erinnerungen'] == '1';
+
   String get instagram => _w['instagram'] ?? '';
   DateTime? get instagramAm => DateTime.tryParse(_w['instagram_am'] ?? '');
   String get googleId => _w['google_id'] ?? '';

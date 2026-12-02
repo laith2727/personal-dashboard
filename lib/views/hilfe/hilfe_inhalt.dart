@@ -66,6 +66,23 @@ const hilfeThemen = <HilfeThema>[
       ],
       route: '/dashboard'),
 
+  HilfeThema('Anfangen', 'Suche', 'Alles an einer Stelle finden.', [
+    'Öffnen Sie „Suche“ in der Leiste oder über die Lupe auf der Startseite.',
+    'Gesucht wird in Kunden, Projekten, Terminen, Angeboten, Rechnungen, Beiträgen, Orten, Geräten, Verträgen und Buchungen. Mehrere Wörter grenzen ein.',
+    'Ein Tipp auf den Treffer öffnet den Bereich, bei Projekten direkt das Projekt.',
+  ], route: '/suche'),
+  HilfeThema('Anfangen', 'Wochenrückblick', 'Was in den letzten sieben Tagen lief und was kommt.', [
+    'Der Rückblick vergleicht Beiträge, Aufrufe, Reichweite und Interaktionen mit der Vorwoche.',
+    'Darunter stehen erledigte Einträge, erfasste Stunden, Einnahmen, Ausgaben und offene Rechnungen.',
+    '„Als Nächstes“ zeigt die Einträge der kommenden Tage.',
+  ], route: '/woche'),
+  HilfeThema('Anfangen', 'Erinnerungen', 'Das Gerät meldet sich von selbst (Mac, Windows, Android).', [
+    'Schalten Sie unter „Einstellungen“, Reiter „Profil“, die „Mitteilungen auf diesem Gerät“ ein und erlauben Sie sie, wenn das System fragt.',
+    'Sie werden eine Stunde vor Terminen, um 8 Uhr bei ganztägigen Einträgen, am Vortag einer Projektfrist und zur geplanten Zeit eines Beitrags erinnert.',
+    'Geplant werden die nächsten 60 Erinnerungen, jedes Mal neu, wenn Sie die Startseite öffnen. Auf Android können sie sich um einige Minuten verschieben.',
+    'In der Web-App und auf dem iPhone gibt es diese Mitteilungen nicht. Nutzen Sie dort den Kalender Ihres Geräts.',
+  ], route: '/profil', nurLokal: true),
+
   // Arbeit
   HilfeThema(
       'Arbeit',
