@@ -5,6 +5,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../models/project.dart';
 import '../../services/supabase_service.dart';
 import '../widgets/projekt_bezug.dart';
+import '../widgets/anhang_dialog.dart';
+import '../../models/location.dart';
+import '../../services/drehplan.dart';
 
 final _money = NumberFormat.currency(locale: 'de_DE', symbol: '€');
 final _date = DateFormat('dd.MM.yyyy');
@@ -120,6 +123,33 @@ class _ProjectDetailViewState extends State<ProjectDetailView> {
     } catch (_) {}
   }
 
+  Future<void> _drehplan() async {
+    try {
+      final orte = await SupabaseService.getLocations();
+      final termine = await SupabaseService.getCalendarItems();
+      final bilder = await SupabaseService.getExtras('bild', bezug: _p.id);
+      if (!mounted) return;
+      final naechster = (termine.where((t) => t.projektId == _p.id && !t.erledigt && !t.datumZeit.isBefore(DateUtils.dateOnly(DateTime.now()))).toList()
+            ..sort((a, b) => a.datumZeit.compareTo(b.datumZeit)))
+          .firstOrNull;
+      final tag = await showDatePicker(
+          context: context, helpText: 'Drehtag', initialDate: naechster?.datumZeit ?? _p.deadline ?? DateTime.now(), firstDate: DateTime(2000), lastDate: DateTime(2100));
+      if (tag == null || !mounted) return;
+      final ort = orte.isEmpty
+          ? null
+          : await showDialog<LocationItem>(
+              context: context,
+              builder: (ctx) => SimpleDialog(title: const Text('Drehort'), children: [
+                for (final o in orte) SimpleDialogOption(onPressed: () => Navigator.pop(ctx, o), child: Text(o.name)),
+                SimpleDialogOption(onPressed: () => Navigator.pop(ctx), child: const Text('Ohne Ort')),
+              ]),
+            );
+      await shareDrehplan(_p, tag, ort, termine, bilder);
+    } catch (e) {
+      _msg('Drehplan fehlgeschlagen: $e');
+    }
+  }
+
   Future<void> _persist([Project? p]) async {
     final next = p ?? _p;
     setState(() {
@@ -207,6 +237,7 @@ class _ProjectDetailViewState extends State<ProjectDetailView> {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2)),
             ),
+          IconButton(tooltip: 'Drehplan als PDF', icon: const Icon(Icons.picture_as_pdf_outlined), onPressed: _drehplan),
           TextButton.icon(
             onPressed: () => Navigator.pushNamed(context, '/shotlist', arguments: _p),
             icon: const Icon(Icons.movie_creation_outlined),
@@ -298,6 +329,10 @@ class _ProjectDetailViewState extends State<ProjectDetailView> {
                 child: FilledButton(
                     onPressed: _saveFields, child: const Text('Details speichern')),
               ),
+              const Divider(height: 40),
+              Text('Moodboard', style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              AnhangListe(art: 'bild', bezug: _p.id, knopf: 'Referenzbild hinzufügen', nurBild: true),
               const Divider(height: 40),
               ProjektBezug(
                 projekt: _p,

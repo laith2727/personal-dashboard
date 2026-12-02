@@ -159,6 +159,17 @@ const hilfeThemen = <HilfeThema>[
       ],
       route: '/equipment'),
 
+  HilfeThema('Arbeit', 'Sonnenstand und goldene Stunde', 'Das Licht an Ihrem Drehort planen, auch ohne Netz.', [
+    'Tragen Sie beim Ort unter „Locations“ die Koordinaten ein, zum Beispiel 52.0270, 8.9010. Aus einem vollständigen Google-Maps-Link liest die App sie selbst.',
+    'Tippen Sie beim Ort auf das Sonnen-Symbol und wählen Sie den Tag.',
+    'Sie sehen Aufgang, Untergang, goldene und blaue Stunde in der Zeitzone Ihres Geräts. Gelände, Gebäude und Wetter sind nicht berücksichtigt.',
+  ], route: '/locations'),
+  HilfeThema('Arbeit', 'Moodboard und Drehplan', 'Referenzen sammeln und ein Blatt für alle erzeugen.', [
+    'Öffnen Sie ein Projekt und fügen Sie unter „Moodboard“ Referenzbilder hinzu.',
+    'Tippen Sie oben auf das PDF-Symbol, wählen Sie Drehtag und Ort.',
+    'Der Drehplan enthält Ort, Lichtzeiten, Termine des Tages, Shotlist, offene Punkte der Checkliste und das Moodboard.',
+  ], route: '/pipeline'),
+
   // Geschäft
   HilfeThema(
       'Geschäft',

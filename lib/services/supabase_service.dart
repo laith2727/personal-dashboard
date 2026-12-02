@@ -143,6 +143,7 @@ class SupabaseService {
 
   static Future<void> deleteProject(String id) async {
     await _db.from('projekte').delete().eq('id', id);
+    await _db.from('extras').delete().eq('art', 'bild').eq('bezug', id);
   }
 
   // Kalender

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../widgets/sonne_dialog.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -222,6 +224,7 @@ class _LocationsViewState extends State<LocationsView> {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  IconButton(tooltip: 'Sonnenstand', icon: const Icon(Icons.wb_twilight), onPressed: () => zeigeSonne(context, o)),
                   IconButton(
                     tooltip: 'Löschen',
                     icon: Icon(Icons.delete_outline, color: scheme.error),
@@ -289,6 +292,7 @@ class _LocationDialogState extends State<_LocationDialog> {
   late final _adresse = TextEditingController(text: widget.item?.adresse ?? '');
   late final _mapsUrl = TextEditingController(text: widget.item?.mapsUrl ?? '');
   late final _kontakt = TextEditingController(text: widget.item?.kontakt ?? '');
+  late final _koord = TextEditingController(text: widget.item?.koordinaten ?? '');
   late final _kosten = TextEditingController(
       text: widget.item?.kosten?.toStringAsFixed(2).replaceAll('.', ',') ?? '');
   late final _notizen = TextEditingController(text: widget.item?.notizen ?? '');
@@ -296,7 +300,7 @@ class _LocationDialogState extends State<_LocationDialog> {
 
   @override
   void dispose() {
-    for (final c in [_name, _adresse, _mapsUrl, _kontakt, _kosten, _notizen]) {
+    for (final c in [_name, _adresse, _mapsUrl, _koord, _kontakt, _kosten, _notizen]) {
       c.dispose();
     }
     super.dispose();
@@ -324,6 +328,7 @@ class _LocationDialogState extends State<_LocationDialog> {
         adresse: _opt(_adresse),
         mapsUrl: _opt(_mapsUrl),
         kontakt: _opt(_kontakt),
+        koordinaten: _opt(_koord),
         kosten: kosten,
         notizen: _opt(_notizen),
         createdAt: base?.createdAt ?? DateTime.now(),
@@ -360,6 +365,11 @@ class _LocationDialogState extends State<_LocationDialog> {
               decoration: const InputDecoration(
                 labelText: 'Google-Maps-Link (optional)',
               ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _koord,
+              decoration: const InputDecoration(labelText: 'Koordinaten (für den Sonnenstand)', hintText: '52.0270, 8.9010'),
             ),
             const SizedBox(height: 12),
             TextField(
