@@ -91,4 +91,26 @@ void main() {
     expect(const AbgleichEinstellung(art: 'ordner', ordner: '/tmp', passphrase: 'kurz').problem, isNotNull);
     expect(const AbgleichEinstellung().problem, null);
   });
+
+  test('Alles löschen: nur dieses Gerät oder überall', () async {
+    final a = LocalDb(_Mem()), b = LocalDb(_Mem());
+    final ablage = _Ablage();
+    await a.from('kunden').insert({'name': 'A'});
+    await abgleichen(a, ablage, null);
+    await abgleichen(b, ablage, null);
+
+    await allesLoeschen(a);
+    expect(await _namen(a), isEmpty);
+    await abgleichen(b, ablage, null);
+    expect(await _namen(b), ['A'], reason: 'nur dieses Gerät: andere behalten ihre Daten');
+
+    await abgleichen(a, ablage, null);
+    await b.from('kunden').insert({'name': 'B'});
+    await abgleichen(b, ablage, null);
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    await allesLoeschen(a, ueberall: ablage);
+    await abgleichen(b, ablage, null);
+    expect(await _namen(b), isEmpty);
+    expect(ablage.inhalt, isNot(contains('"name"')));
+  });
 }

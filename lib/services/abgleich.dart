@@ -30,6 +30,17 @@ Future<void> abgleichen(LocalDb db, SyncTransport transport, SyncCrypto? crypto)
   throw Exception('Der Abgleich wurde mehrfach unterbrochen. Er wird später wiederholt.');
 }
 
+/// Löscht die Daten dieses Geräts. Mit [ueberall] vorher auch in der Abgleich-Datei, damit andere Geräte nachziehen.
+/// Schlägt das Hochladen fehl, bleibt auf diesem Gerät nichts halb gelöscht zurück: der Fehler wird weitergereicht.
+Future<void> allesLoeschen(LocalDb db, {SyncTransport? ueberall, SyncCrypto? crypto}) async {
+  if (ueberall != null) {
+    await abgleichen(db, ueberall, crypto); // zuerst alles holen, damit auch fremde Einträge gelöscht werden
+    await db.deleteAll();
+    await abgleichen(db, ueberall, crypto);
+  }
+  await db.wipe();
+}
+
 class AbgleichEinstellung {
   const AbgleichEinstellung({
     this.art = 'aus',
@@ -125,6 +136,24 @@ class Abgleich {
   Future<void> speichern(AbgleichEinstellung e) async {
     _setze(e);
     await _speicher.save(jsonEncode(e.toJson()));
+  }
+
+  Future<void> kontoLoeschen({required bool ueberall}) async {
+    _verzoegert?.cancel();
+    while (_laeuft) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    _laeuft = true; // kein Abgleich während des Löschens
+    try {
+      await allesLoeschen(LocalDb.instance,
+          ueberall: ueberall ? einstellung.transport() : null, crypto: _crypto);
+      await speichern(const AbgleichEinstellung());
+      await speichern(const AbgleichEinstellung()); // auch die Sicherungskopie mit den Zugangsdaten leeren
+      status.value = const AbgleichStatus();
+    } finally {
+      _verzoegert?.cancel();
+      _laeuft = false;
+    }
   }
 
   Future<void> jetzt() async {

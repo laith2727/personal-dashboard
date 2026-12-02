@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../config/betreiber.dart';
+import '../../config/betrieb.dart';
 
 class _Abschnitt {
   final String titel;
@@ -77,11 +78,28 @@ class ImpressumView extends StatelessWidget {
       );
 }
 
+/// Datenschutz der lokalen Version: es gibt keinen Server.
+List<_Abschnitt> get _datenschutzLokal => [
+      _Abschnitt('Verantwortlich für die Veröffentlichung der App', _kontakt),
+      const _Abschnitt('Keine Datenübertragung an uns',
+          'Die lokale Version hat kein Konto und keinen Server von uns. Ihre Eingaben werden ausschließlich auf Ihrem Gerät gespeichert. Wir erhalten sie nicht und können sie nicht einsehen.'),
+      const _Abschnitt('Abgleich zwischen Geräten',
+          'Nur wenn Sie ihn einrichten, legt die App eine Datei in dem Ordner oder auf dem WebDAV-Server ab, den Sie wählen. Es gelten die Bedingungen dieses Anbieters. Mit einer Passphrase ist die Datei verschlüsselt.'),
+      const _Abschnitt('Schriftart',
+          'Die App lädt ihre Schrift beim Start von Google Fonts. Dabei erfährt Google Ihre IP-Adresse. Ohne Netz verwendet die App eine Standardschrift.'),
+      const _Abschnitt('Daten über andere Personen',
+          'Speichern Sie Angaben über Kunden, Modelle oder andere Personen, sind Sie dafür selbst verantwortlich.'),
+      const _Abschnitt('Löschen und Mitnehmen',
+          'Unter Einstellungen können Sie alle Daten exportieren oder vollständig löschen, auf Wunsch auch auf abgeglichenen Geräten.'),
+    ];
+
 class DatenschutzView extends StatelessWidget {
   const DatenschutzView({super.key});
 
   @override
-  Widget build(BuildContext context) => _LegalPage(
+  Widget build(BuildContext context) => Betrieb.lokal
+      ? _LegalPage(titel: 'Datenschutzerklärung', abschnitte: _datenschutzLokal)
+      : _LegalPage(
         titel: 'Datenschutzerklärung',
         abschnitte: [
           _Abschnitt('1. Verantwortlicher', _kontakt),

@@ -109,6 +109,14 @@ class LocalDb {
     return anzahl;
   }
 
+  /// Entfernt alles von diesem Gerät, ohne Spuren (auch Löschmarken und Sicherungskopie).
+  Future<void> wipe() async {
+    _tables = {};
+    _loaded = true;
+    await _flush();
+    await _flush(); // zweimal: auch die Sicherungskopie des vorigen Stands wird leer
+  }
+
   /// Stand mit Löschmarken, so wie er zwischen Geräten abgeglichen wird.
   Future<String> snapshotJson() async {
     await ensureLoaded();

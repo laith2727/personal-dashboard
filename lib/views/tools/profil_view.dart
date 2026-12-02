@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/betrieb.dart';
 import '../../models/profil.dart';
+import '../../services/abgleich.dart';
 import '../../services/edge_api.dart';
 import '../../services/local_db.dart';
 import '../../services/file_export.dart';
@@ -177,19 +178,32 @@ class _ProfilViewState extends State<ProfilView> {
 
   Future<void> _deleteAccount() async {
     final ctrl = TextEditingController();
+    final mitAbgleich = Betrieb.lokal && Abgleich.instance.einstellung.art != 'aus';
+    var ueberall = false;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-          title: const Text('Konto endgültig löschen?'),
+          title: Text(Betrieb.lokal ? 'Alle Daten löschen?' : 'Konto endgültig löschen?'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                  'Alle Ihre Daten (Kunden, Projekte, Rechnungen, Verträge, Chats …) werden '
-                  'unwiderruflich gelöscht und Verbindungen zu Google getrennt. '
-                  'Exportieren Sie vorher Ihre Daten.'),
+              Text(Betrieb.lokal
+                  ? 'Kunden, Projekte, Rechnungen, Verträge, Ihr Profil und die Abgleich-Einstellung werden '
+                      'unwiderruflich gelöscht. Exportieren Sie vorher Ihre Daten.'
+                  : 'Alle Ihre Daten (Kunden, Projekte, Rechnungen, Verträge, Chats …) werden '
+                      'unwiderruflich gelöscht und Verbindungen zu Google getrennt. '
+                      'Exportieren Sie vorher Ihre Daten.'),
+              if (mitAbgleich)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: ueberall,
+                  onChanged: (v) => setD(() => ueberall = v ?? false),
+                  title: const Text('Auch auf allen abgeglichenen Geräten löschen'),
+                  subtitle: const Text('Ohne Haken bleiben die Daten auf den anderen Geräten und in der Abgleich-Datei.'),
+                ),
               const SizedBox(height: 12),
               TextField(
                 controller: ctrl,
@@ -217,7 +231,8 @@ class _ProfilViewState extends State<ProfilView> {
     if (ok != true) return;
     try {
       if (Betrieb.lokal) {
-        await LocalDb.instance.deleteAll();
+        await Abgleich.instance.kontoLoeschen(ueberall: ueberall);
+        EinrichtungsGate.fertigFuer = null;
       } else {
         await EdgeApi.accountDelete();
       }
