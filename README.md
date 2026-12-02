@@ -1,8 +1,18 @@
 # Personal Dashboard
 
-Kostenloses Open-Source-Dashboard für **Foto- und Videografen**: Kunden, Projekte, Shotlists, Kalender, Angebote und Rechnungen, Verträge und Releases, Finanzen, Zeiten, Equipment, Locations, E-Mail-Vorlagen und ein KI-Assistent in einer App (Web und Android, gebaut mit Flutter und Supabase).
+Kostenloses Open-Source-Dashboard für **Foto- und Videografen**: Kunden, Projekte, Shotlists, Kalender, Angebote und Rechnungen, Verträge und Releases, Finanzen, Zeiten, Equipment, Locations, E-Mail-Vorlagen und ein KI-Assistent in einer App für Mac, Windows, Android, iPhone und Web (gebaut mit Flutter).
 
-**Neu: [Lokale Version für Mac und Windows](docs/LOKAL.md)** – ohne Konto und ohne Server, die Daten bleiben auf Ihrem Rechner.
+## Herunterladen
+Die lokale Version läuft ohne Konto und ohne Server, die Daten bleiben auf Ihrem Gerät. Optional gleichen sich Geräte über Ihren eigenen Cloud-Ordner oder WebDAV ab.
+
+| Gerät | Download |
+|---|---|
+| Mac | [Personal-Dashboard-macOS.zip](https://github.com/laith2727/personal-dashboard/releases/latest/download/Personal-Dashboard-macOS.zip) |
+| Windows | [Personal-Dashboard-Windows.zip](https://github.com/laith2727/personal-dashboard/releases/latest/download/Personal-Dashboard-Windows.zip) |
+| Android | [Personal-Dashboard-Android.apk](https://github.com/laith2727/personal-dashboard/releases/latest/download/Personal-Dashboard-Android.apk) |
+| iPhone, iPad | [Web-App öffnen](https://personaldashboard.duckdns.org/lokal/), dann „Zum Home-Bildschirm“ |
+
+Installation und Abgleich: [docs/LOKAL.md](docs/LOKAL.md). Daneben gibt es die Online-Version mit Supabase zum Selbst-Hosten: [docs/SELBST_HOSTEN.md](docs/SELBST_HOSTEN.md).
 
 *English: a free, open-source all-in-one dashboard for photographers and videographers (Flutter + Supabase). Self-hostable. AGPL-3.0.*
 
