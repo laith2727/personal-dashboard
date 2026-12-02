@@ -42,6 +42,7 @@ const hilfeThemen = <HilfeThema>[
   ]),
   HilfeThema('Anfangen', 'Installieren und aktualisieren', 'Die App für Mac, Windows, Android und iPhone.', [
     'Beim ersten Öffnen im Browser sehen Sie den passenden Download für Ihr System, auf iPhone und iPad eine Anleitung mit Bildern. Mit „Im Browser weitermachen“ nutzen Sie die Web-App; den Download finden Sie danach auf der Anmeldeseite.',
+    'Mit Konto (E-Mail und Passwort) nutzen Sie auf allen Geräten die Web-App, auf dem Mac zum Beispiel in Safari über „Ablage“, „Zum Dock hinzufügen“. Die Apps zum Herunterladen speichern nur auf dem Gerät und gleichen nicht mit dem Konto ab.',
     'Am schnellsten über das Terminal, auch zum Aktualisieren. Mac, Programm „Terminal“: curl -fsSL https://raw.githubusercontent.com/laith2727/personal-dashboard/main/tools/install.sh | bash',
     'Windows, Programm „PowerShell“: irm https://raw.githubusercontent.com/laith2727/personal-dashboard/main/tools/install.ps1 | iex',
     'Beenden Sie die App vorher. Ihre Daten bleiben erhalten. Oder laden Sie die Dateien von Hand:',

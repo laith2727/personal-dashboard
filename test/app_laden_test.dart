@@ -39,8 +39,18 @@ void main() {
     await t.tap(find.text('Im Browser weitermachen'));
     await t.pump();
     expect(find.text('Inhalt der App'), findsOneWidget);
-    await t.pumpWidget(const MaterialApp(home: LadenEinstieg(key: ValueKey(2), imWeb: true, child: Text('Inhalt der App'))));
+    await t.pumpWidget(
+        const MaterialApp(home: LadenEinstieg(key: ValueKey(2), imWeb: true, child: Text('Inhalt der App'))));
     expect(find.text('Inhalt der App'), findsOneWidget);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('Mit Konto steht der Hinweis zum Dock da, ohne Konto nicht', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    await t.pumpWidget(const MaterialApp(home: LadenView(mitKonto: true)));
+    expect(find.textContaining('Zum Dock hinzufügen'), findsOneWidget);
+    await t.pumpWidget(const MaterialApp(home: LadenView(mitKonto: false)));
+    expect(find.textContaining('Zum Dock hinzufügen'), findsNothing);
     debugDefaultTargetPlatformOverride = null;
   });
 }

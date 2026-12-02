@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../config/betrieb.dart';
 import '../../services/standalone_stub.dart' if (dart.library.js_interop) '../../services/standalone_web.dart';
 
 const _basis = 'https://github.com/laith2727/personal-dashboard/releases/latest/download';
@@ -23,6 +24,13 @@ const appDateien = <TargetPlatform, (String, String, String)>{
     'Personal-Dashboard-Android.apk',
     'Die geladene Datei antippen und die Installation aus dieser Quelle erlauben.'
   ),
+};
+
+/// Für Nutzer mit Konto: wie die Web-App selbst zur App wird.
+const _alsWebApp = <TargetPlatform, String>{
+  TargetPlatform.macOS: 'in Safari „Ablage“, dann „Zum Dock hinzufügen“',
+  TargetPlatform.windows: 'in Edge oder Chrome im Menü „App installieren“',
+  TargetPlatform.android: 'in Chrome im Menü „App installieren“ oder „Zum Startbildschirm hinzufügen“',
 };
 
 String appAdresse(TargetPlatform p) => '$_basis/${appDateien[p]!.$2}';
@@ -88,10 +96,13 @@ class _LadenEinstiegState extends State<LadenEinstieg> {
 }
 
 class LadenView extends StatelessWidget {
-  const LadenView({super.key, this.onWeiter});
+  const LadenView({super.key, this.onWeiter, this.mitKonto = !Betrieb.lokal});
 
   /// Gesetzt beim Einstieg: dann führt ein Knopf weiter zur Web-App.
   final VoidCallback? onWeiter;
+
+  /// Web-Version mit Konto: die heruntergeladene App kennt dieses Konto nicht.
+  final bool mitKonto;
 
   @override
   Widget build(BuildContext context) {
@@ -118,6 +129,18 @@ class LadenView extends StatelessWidget {
               if (datei != null) ...[
                 Text('Für ${datei.$1}', style: theme.textTheme.headlineSmall),
                 const SizedBox(height: 12),
+                if (mitKonto) ...[
+                  Card(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text('Sie nutzen ein Konto mit E-Mail und Passwort? Dann brauchen Sie keinen Download: '
+                          'Wählen Sie ${_alsWebApp[p]} und melden Sie sich an. So haben alle Geräte dieselben Daten. '
+                          'Die App zum Herunterladen speichert nur auf diesem Gerät und gleicht nicht mit dem Konto ab.'),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 FilledButton.icon(
                     icon: const Icon(Icons.download),
                     label: Text('App für ${datei.$1} laden'),
