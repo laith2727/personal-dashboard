@@ -226,7 +226,7 @@ class _ZeitenViewState extends State<ZeitenView> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Zeiten')),
+      appBar: AppBar(title: const Text('Zeiterfassung')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _manuell(),
         icon: const Icon(Icons.add),

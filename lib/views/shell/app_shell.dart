@@ -12,7 +12,7 @@ class Ziel {
 }
 
 const navigation = <String, List<Ziel>>{
-  '': [Ziel('/dashboard', 'Start', Icons.home_outlined), Ziel('/suche', 'Suche', Icons.search), Ziel('/woche', 'Wochenrückblick', Icons.date_range_outlined), Ziel('/hilfe', 'Hilfe und Anleitung', Icons.help_outline)],
+  '': [Ziel('/dashboard', 'Start', Icons.home_outlined), Ziel('/suche', 'Suche', Icons.search), Ziel('/hilfe', 'Hilfe und Anleitung', Icons.help_outline)],
   'Arbeit': [
     Ziel('/pipeline', 'Pipeline', Icons.view_kanban_outlined),
     Ziel('/customers', 'Kunden', Icons.people_outline),
@@ -24,7 +24,7 @@ const navigation = <String, List<Ziel>>{
     Ziel('/equipment', 'Equipment', Icons.photo_camera_outlined),
   ],
   'Geschäft': [
-    Ziel('/dokumente', 'Angebote & Rechnungen', Icons.receipt_long_outlined),
+    Ziel('/dokumente', 'Angebote und Rechnungen', Icons.receipt_long_outlined),
     Ziel('/finanzen', 'Finanzen', Icons.account_balance_wallet_outlined),
     Ziel('/vertraege', 'Verträge und Releases', Icons.draw_outlined),
     Ziel('/mail', 'E-Mail-Vorlagen', Icons.mail_outline),
@@ -33,7 +33,6 @@ const navigation = <String, List<Ziel>>{
     Ziel('/content', 'Content-Planer', Icons.event_note_outlined),
     Ziel('/social', 'Instagram und Social', Icons.query_stats_outlined),
     Ziel('/ki', 'KI-Assistent', Icons.forum_outlined),
-    Ziel('/links', 'Links', Icons.link),
   ],
   'Konto': [Ziel('/profil', 'Einstellungen', Icons.settings_outlined)],
 };

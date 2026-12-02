@@ -9,16 +9,16 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/social.dart';
-import '../../services/edge_api.dart';
 import '../../services/social_analytics.dart';
 import '../../services/social_import.dart';
 import '../../services/supabase_service.dart';
 import '../widgets/confirm.dart';
+import '../../services/zahl.dart';
 
 String _n(num? v) {
   if (v == null) return '–';
-  if (v.abs() >= 1e6) return '${(v / 1e6).toStringAsFixed(1)} Mio.';
-  if (v.abs() >= 1e4) return '${(v / 1e3).toStringAsFixed(1)} Tsd.';
+  if (v.abs() >= 1e6) return '${komma(v / 1e6)} Mio.';
+  if (v.abs() >= 1e4) return '${komma(v / 1e3)} Tsd.';
   return NumberFormat.decimalPattern('de').format(v.round());
 }
 
@@ -101,20 +101,6 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
   void _snack(String t) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
-  }
-
-  Future<void> _sync() async {
-    setState(() => _busy = true);
-    try {
-      final r = await EdgeApi.instagramSync();
-      _snack(
-          'Instagram aktualisiert: ${r['beitraege']} Beiträge, ${r['tage']} Tage.');
-      await _laden();
-    } catch (e) {
-      _snack('Synchronisierung fehlgeschlagen: $e');
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
   }
 
   Future<void> _import() async {
@@ -586,7 +572,7 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
               child: Tooltip(
                 message: map[d]?[b] == null
                     ? 'Keine Beiträge'
-                    : '${map[d]![b]!.anzahl} Beiträge · Ø ${map[d]![b]!.score.toStringAsFixed(1)}',
+                    : '${map[d]![b]!.anzahl} Beiträge · Ø ${komma(map[d]![b]!.score)}',
                 child: Container(
                   height: 34,
                   margin: const EdgeInsets.all(1.5),
@@ -719,27 +705,9 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
         k: _alle.where((x) => x.plattform == k).length,
     };
     return ListView(padding: const EdgeInsets.all(12), children: [
-      _titel('Instagram'),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text(
-                  'Ruft Ihre Beiträge, Kennzahlen, den 30-Tage-Verlauf und die Zielgruppe ab. '
-                  'Voraussetzung: Instagram ist verbunden (Business- oder Creator-Konto). In der lokalen App tragen Sie dafür unter Einstellungen, „Zugänge“ Ihr Token ein.'),
-              const SizedBox(height: 8),
-              FilledButton.icon(
-                onPressed: _busy ? null : _sync,
-                icon: const Icon(Icons.sync),
-                label: Text(_busy ? 'Bitte warten …' : 'Jetzt synchronisieren'),
-              ),
-              const SizedBox(height: 4),
-              Text('${anz['instagram']} Instagram-Beiträge gespeichert'),
-            ]),
-          ),
-        ),
-            _titel('TikTok und weitere: Datei importieren'),
+      _titel('Gespeichert'),
+      Text('${anz['instagram']} Instagram-, ${anz['tiktok']} TikTok- und ${anz['youtube']} YouTube-Beiträge. Instagram und YouTube rufen Sie im Reiter „Konto“ ab.'),
+      _titel('TikTok und weitere: Datei importieren'),
       Card(
         child: Padding(
           padding: const EdgeInsets.all(12),

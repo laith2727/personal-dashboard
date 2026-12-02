@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 import '../../models/calendar.dart';
 import '../../models/customer.dart';
 import '../../models/dokument.dart';
-import '../../models/equipment.dart';
 import '../../models/profil.dart';
 import '../../models/project.dart';
 import '../../models/vertrag.dart';
@@ -19,11 +18,9 @@ class ProjektBezug extends StatefulWidget {
   const ProjektBezug(
       {super.key,
       required this.projekt,
-      required this.onPackliste,
       required this.onGeaendert});
 
   final Project projekt;
-  final ValueChanged<List<String>> onPackliste;
   final VoidCallback onGeaendert;
 
   @override
@@ -40,7 +37,6 @@ class _ProjektBezugState extends State<ProjektBezug> {
   List<Vertrag> _vertraege = [];
   List<Customer> _kunden = [];
   List<Project> _projekte = [];
-  List<Equipment> _equipment = [];
   Profil _profil = Profil();
   bool _arbeitet = false;
 
@@ -66,7 +62,6 @@ class _ProjektBezugState extends State<ProjektBezug> {
         SupabaseService.getVertraege(),
         SupabaseService.getCustomers(),
         SupabaseService.getProjects(),
-        SupabaseService.getEquipment(),
         SupabaseService.getProfil(),
       ]);
       if (!mounted) return;
@@ -82,8 +77,7 @@ class _ProjektBezugState extends State<ProjektBezug> {
             (r[3] as List<Vertrag>).where((x) => x.projektId == _id).toList();
         _kunden = r[4] as List<Customer>;
         _projekte = r[5] as List<Project>;
-        _equipment = r[6] as List<Equipment>;
-        _profil = r[7] as Profil;
+        _profil = r[6] as Profil;
       });
       widget.onGeaendert();
     } catch (e) {
@@ -198,46 +192,6 @@ class _ProjektBezugState extends State<ProjektBezug> {
     }
   }
 
-  Future<void> _packliste() async {
-    if (_equipment.isEmpty)
-      return _melde('Legen Sie zuerst Geräte unter „Equipment“ an.');
-    final wahl = <String>{};
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: const Text('Packliste'),
-          content: SizedBox(
-            width: 360,
-            child: ListView(shrinkWrap: true, children: [
-              for (final e in _equipment.where((e) => e.status != 'verkauft'))
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(e.name),
-                  subtitle: e.status == 'verfuegbar'
-                      ? null
-                      : Text(Equipment.statusLabels[e.status] ?? e.status),
-                  value: wahl.contains(e.name),
-                  onChanged: (v) => setD(
-                      () => v == true ? wahl.add(e.name) : wahl.remove(e.name)),
-                ),
-            ]),
-          ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Abbrechen')),
-            FilledButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Zur Checkliste')),
-          ],
-        ),
-      ),
-    );
-    if (ok == true && wahl.isNotEmpty)
-      widget.onPackliste([for (final n in wahl) 'Einpacken: $n']);
-  }
-
   Widget _gruppe(
       String titel, List<Widget> aktionen, List<Widget> zeilen, String leer) {
     final theme = Theme.of(context);
@@ -348,13 +302,6 @@ class _ProjektBezugState extends State<ProjektBezug> {
                 onTap: () => _gehe('/vertraege'))
         ],
         'Kein Vertrag zu diesem Projekt.',
-      ),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: OutlinedButton.icon(
-            icon: const Icon(Icons.backpack_outlined),
-            label: const Text('Packliste aus Equipment'),
-            onPressed: _packliste),
       ),
     ]);
   }

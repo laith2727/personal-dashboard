@@ -76,6 +76,9 @@ class Dokument {
 
   double get brutto => netto + ust;
 
+  /// Verschickt und noch nicht bezahlt. Entwürfe zählen nirgends als offen.
+  bool get offen => typ == 'rechnung' && status == 'gesendet';
+
   factory Dokument.fromJson(Map<String, dynamic> json) => Dokument(
         id: json['id'] as String? ?? '',
         userId: json['user_id'] as String? ?? '',

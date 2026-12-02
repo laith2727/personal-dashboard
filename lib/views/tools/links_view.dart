@@ -38,6 +38,15 @@ const _standard = [
   Link('Notion', 'https://www.notion.so'),
 ];
 
+/// Die gespeicherten Links, ohne eigene Liste die Standardliste. Gibt auch die Kennung der Liste zurück.
+Future<(List<Link>, String)> ladeLinks() async {
+  final e = (await SupabaseService.getExtras('links')).firstOrNull;
+  return (
+    e == null ? [..._standard] : [for (final l in e.daten['liste'] as List? ?? const []) Link('${(l as Map)['name']}', '${l['url']}')],
+    e?.id ?? '',
+  );
+}
+
 class LinksView extends StatefulWidget {
   const LinksView({super.key});
 
@@ -62,16 +71,11 @@ class _LinksViewState extends State<LinksView> {
 
   Future<void> _laden() async {
     try {
-      final e = (await SupabaseService.getExtras('links')).firstOrNull;
+      final (liste, id) = await ladeLinks();
       if (!mounted) return;
       setState(() {
-        _id = e?.id ?? '';
-        _links = e == null
-            ? [..._standard]
-            : [
-                for (final l in e.daten['liste'] as List? ?? const [])
-                  Link('${(l as Map)['name']}', '${l['url']}')
-              ];
+        _id = id;
+        _links = liste;
       });
     } catch (e) {
       if (mounted) setState(() => _links = [..._standard]);

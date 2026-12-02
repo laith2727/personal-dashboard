@@ -134,7 +134,7 @@ class _VertraegeViewState extends State<VertraegeView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Verträge & Releases')),
+      appBar: AppBar(title: const Text('Verträge und Releases')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _new,
         icon: const Icon(Icons.add),

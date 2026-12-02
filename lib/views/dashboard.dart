@@ -2,6 +2,7 @@ import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../config/betrieb.dart';
 import '../models/calendar.dart';
@@ -20,6 +21,7 @@ import '../services/edge_api.dart';
 import '../services/erinnerungen.dart';
 import '../services/supabase_service.dart';
 import '../services/uebersicht.dart';
+import 'tools/links_view.dart';
 
 class DashboardView extends StatefulWidget {
   const DashboardView({super.key});
@@ -43,6 +45,7 @@ class _DashboardViewState extends State<DashboardView> {
   List<SocialTag> _tage = [];
   List<Extra> _serien = [];
   List<Extra> _ziele = [];
+  List<Link> _links = [];
   bool _laedt = true;
   String? _fehler;
 
@@ -70,6 +73,7 @@ class _DashboardViewState extends State<DashboardView> {
         SupabaseService.getSocialTage(),
         SupabaseService.getExtras('serie'),
         SupabaseService.getExtras('ziel'),
+        ladeLinks().then((l) => l.$1),
       ]);
       if (!mounted) return;
       setState(() {
@@ -84,6 +88,7 @@ class _DashboardViewState extends State<DashboardView> {
         _tage = r[8] as List<SocialTag>;
         _serien = r[9] as List<Extra>;
         _ziele = r[10] as List<Extra>;
+        _links = r[11] as List<Link>;
         _fehler = null;
         _laedt = false;
       });
@@ -271,6 +276,21 @@ class _DashboardViewState extends State<DashboardView> {
         for (final s in ProjektStatus.values.where((s) => s != ProjektStatus.erledigt))
           if ((u.jeStatus[s] ?? 0) > 0) _zeile('${u.jeStatus[s]}', s.label, route: '/pipeline'),
       ], route: '/pipeline', leer: 'Zurzeit läuft kein Projekt.'),
+      _abschnitt('Links', [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final l in _links.take(8))
+              ActionChip(
+                label: Text(l.name),
+                onPressed: () {
+                  final a = Link.adresse(l.url);
+                  if (a != null) launchUrl(Uri.parse(a), mode: LaunchMode.externalApplication);
+                },
+              ),
+          ]),
+        ),
+      ], route: '/links', leer: ''),
     ];
 
     return Scaffold(
@@ -300,8 +320,10 @@ class _DashboardViewState extends State<DashboardView> {
                       OutlinedButton(onPressed: () => _oeffnen('/customers'), child: const Text('Kunden')),
                       OutlinedButton(onPressed: () => _oeffnen('/dokumente'), child: const Text('Rechnung schreiben')),
                       OutlinedButton(onPressed: () => _oeffnen('/zeiten'), child: const Text('Zeit erfassen')),
+                      if (MediaQuery.sizeOf(context).width < 1000)
                       IconButton(tooltip: 'Suche', onPressed: () => _oeffnen('/suche'), icon: const Icon(Icons.search)),
                       IconButton(tooltip: 'Wochenrückblick', onPressed: () => _oeffnen('/woche'), icon: const Icon(Icons.date_range_outlined)),
+                      if (MediaQuery.sizeOf(context).width < 1000)
                       IconButton(tooltip: 'Hilfe und Anleitung', onPressed: () => Navigator.pushNamed(context, '/hilfe'), icon: const Icon(Icons.help_outline)),
                       IconButton(tooltip: 'Aktualisieren', onPressed: _laden, icon: const Icon(Icons.refresh)),
                     ]),

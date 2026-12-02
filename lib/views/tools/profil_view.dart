@@ -341,7 +341,7 @@ class _ProfilViewState extends State<ProfilView> {
         (
           'Abgleich',
           () => [
-                _abschnitt('Synchronisierung', const [AbgleichKarte()])
+                const Card(child: Padding(padding: EdgeInsets.all(20), child: AbgleichKarte()))
               ]
         ),
       if (!Betrieb.lokal)
@@ -460,10 +460,19 @@ class _ProfilViewState extends State<ProfilView> {
         appBar: AppBar(
           title: const Text('Einstellungen'),
           actions: [
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: FilledButton(onPressed: _loading || _saving ? null : _save, child: const Text('Speichern')),
-            ),
+            // speichert nur das Profil; „Zugänge“ und „Abgleich“ haben eigene Knöpfe
+            Builder(builder: (context) {
+              final c = DefaultTabController.of(context);
+              return AnimatedBuilder(
+                animation: c,
+                builder: (context, _) => c.index != 0
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(right: 12),
+                        child: FilledButton(onPressed: _loading || _saving ? null : _save, child: const Text('Speichern')),
+                      ),
+              );
+            }),
           ],
           bottom: TabBar(isScrollable: true, tabs: [for (final r in reiter) Tab(text: r.$1)]),
         ),

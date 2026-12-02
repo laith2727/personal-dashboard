@@ -282,22 +282,36 @@ class _DokumenteViewState extends State<DokumenteView>
 
   bool _erzeugt = false;
 
+  Future<void> _setzeStatus(Dokument d, String status, String meldung) async {
+    try {
+      await SupabaseService.saveDokument(d.copyWith(status: status));
+      if (status == 'storniert') await SupabaseService.zeitenFreigeben(d.nummer);
+      _msg(meldung);
+      await _load();
+    } catch (e) {
+      _msg('Fehler: $e');
+    }
+  }
+
   Future<void> _delete(Dokument d) async {
-    final ok = await showDialog<bool>(
+    final verschickt = d.typ == 'rechnung' && d.status != 'entwurf' && d.status != 'storniert';
+    final wahl = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('${d.nummer} löschen?'),
+        content: verschickt
+            ? const Text('Diese Rechnung wurde schon verschickt oder bezahlt. In der Buchhaltung wird sie storniert und nicht gelöscht. '
+                'Eine bereits gebuchte Einnahme korrigieren Sie in den Finanzen.')
+            : const Text('Sie finden den Eintrag 30 Tage lang im Papierkorb. Die Nummer wird nicht neu vergeben.'),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Abbrechen')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Löschen')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Abbrechen')),
+          if (verschickt) TextButton(onPressed: () => Navigator.pop(ctx, 'loeschen'), child: const Text('Trotzdem löschen')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, verschickt ? 'storno' : 'loeschen'), child: Text(verschickt ? 'Stornieren' : 'Löschen')),
         ],
       ),
     );
-    if (ok != true) return;
+    if (wahl == null) return;
+    if (wahl == 'storno') return _setzeStatus(d, 'storniert', 'Rechnung ${d.nummer} storniert');
     try {
       await SupabaseService.deleteDokument(d.id);
       _load();
@@ -310,9 +324,7 @@ class _DokumenteViewState extends State<DokumenteView>
 
   bool _ueberfaellig(Dokument d) {
     final heute = DateTime.now();
-    return d.typ == 'rechnung' &&
-        d.status != 'bezahlt' &&
-        d.status != 'storniert' &&
+    return d.offen &&
         d.faelligAm != null &&
         d.faelligAm!.isBefore(DateTime(heute.year, heute.month, heute.day));
   }
@@ -355,7 +367,8 @@ class _DokumenteViewState extends State<DokumenteView>
           if (typ == 'rechnung') ...[
             ..._serienKarten(),
             Wrap(spacing: 40, runSpacing: 16, children: [
-              _summe('Offen', summe(alle.where((d) => d.status == 'gesendet' || d.status == 'entwurf'))),
+              _summe('Offen', summe(alle.where((d) => d.offen))),
+              _summe('Entwürfe', summe(alle.where((d) => d.status == 'entwurf'))),
               _summe('Überfällig', summe(alle.where(_ueberfaellig)),
                   farbe: alle.any(_ueberfaellig) ? scheme.error : null),
               _summe('Bezahlt $jahr', summe(alle.where((d) => d.status == 'bezahlt' && d.datum.year == jahr))),
@@ -399,6 +412,8 @@ class _DokumenteViewState extends State<DokumenteView>
                     if (v == 'invoice') _toInvoice(d);
                     if (v == 'paid') _paid(d);
                     if (v == 'del') _delete(d);
+                    if (v == 'gesendet') _setzeStatus(d, 'gesendet', 'Als gesendet markiert');
+                    if (v == 'storno') _setzeStatus(d, 'storniert', 'Rechnung ${d.nummer} storniert');
                   },
                   itemBuilder: (_) => [
                     const PopupMenuItem(value: 'pdf', child: Text('PDF exportieren')),
@@ -407,8 +422,10 @@ class _DokumenteViewState extends State<DokumenteView>
                     if (d.typ == 'rechnung') const PopupMenuItem(value: 'serie', child: Text('Wiederholen …')),
                     const PopupMenuItem(value: 'edit', child: Text('Bearbeiten')),
                     if (d.typ == 'angebot') const PopupMenuItem(value: 'invoice', child: Text('In Rechnung umwandeln')),
-                    if (d.typ == 'rechnung' && d.status != 'bezahlt')
+                    if (d.typ == 'rechnung' && d.status != 'bezahlt' && d.status != 'storniert')
                       const PopupMenuItem(value: 'paid', child: Text('Bezahlt und Einnahme buchen')),
+                    if (d.status == 'entwurf') const PopupMenuItem(value: 'gesendet', child: Text('Als gesendet markieren')),
+                    if (d.offen) const PopupMenuItem(value: 'storno', child: Text('Stornieren')),
                     const PopupMenuItem(value: 'del', child: Text('Löschen')),
                   ],
                 ),
@@ -425,20 +442,12 @@ class _DokumenteViewState extends State<DokumenteView>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Angebote & Rechnungen'),
+        title: const Text('Angebote und Rechnungen'),
         bottom: TabBar(
           controller: _tabs,
           tabs: const [Tab(text: 'Angebote'), Tab(text: 'Rechnungen')],
         ),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 4),
-            child: FilledButton.icon(
-              onPressed: _loading ? null : () => _open(),
-              icon: const Icon(Icons.add),
-              label: Text(_tabs.index == 0 ? 'Angebot' : 'Rechnung'),
-            ),
-          ),
           IconButton(tooltip: 'Preisrechner', icon: const Icon(Icons.calculate_outlined), onPressed: _loading ? null : _rechner),
           IconButton(
             tooltip: 'Firmendaten',
@@ -450,6 +459,7 @@ class _DokumenteViewState extends State<DokumenteView>
           ),
         ],
       ),
+      floatingActionButton: FloatingActionButton.extended(onPressed: _loading ? null : () => _open(), icon: const Icon(Icons.add), label: Text(_tabs.index == 0 ? 'Angebot' : 'Rechnung')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : Center(

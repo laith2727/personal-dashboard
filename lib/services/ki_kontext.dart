@@ -209,7 +209,7 @@ String kiKontext({
   ]);
   abschnitt('OFFENE RECHNUNGEN', [
     for (final d in dokumente
-        .where((d) => d.typ == 'rechnung' && d.status == 'gesendet')
+        .where((d) => d.offen)
         .take(30))
       '${d.nummer}: ${_zahl(d.brutto)} EUR${d.faelligAm == null ? '' : ', fällig ${_tag(d.faelligAm!)}'}'
   ]);

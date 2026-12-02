@@ -87,7 +87,16 @@ class _CustomerViewState extends State<CustomerView> {
   }
 
   Future<bool> _loeschen(Customer c) async {
-    if (!await confirmDelete(context, 'Kunde löschen?', hint: '„${c.name}“ wird dauerhaft entfernt.')) return false;
+    var anzahl = 0;
+    try {
+      anzahl = (await SupabaseService.getDokumente()).where((d) => d.kundeId == c.id).length;
+    } catch (_) {}
+    if (!mounted) return false;
+    final hinweis = anzahl == 0
+        ? '„${c.name}“ kommt für 30 Tage in den Papierkorb.'
+        : 'An „${c.name}“ hängen $anzahl Angebote oder Rechnungen. Ohne den Kunden fehlt ihnen der Empfänger. '
+            'Speichern Sie vorher die PDF-Dateien. Der Kunde bleibt 30 Tage im Papierkorb.';
+    if (!await confirmDelete(context, 'Kunde löschen?', hint: hinweis)) return false;
     try {
       await SupabaseService.deleteCustomer(c.id);
       if (mounted) setState(() => _gewaehlt = null);
@@ -138,12 +147,9 @@ class _CustomerViewState extends State<CustomerView> {
       appBar: AppBar(
         title: Text(_customers.isEmpty ? 'Kunden' : 'Kunden (${_customers.length})'),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: FilledButton.icon(onPressed: _openForm, icon: const Icon(Icons.add), label: const Text('Neuer Kunde')),
-          ),
         ],
       ),
+      floatingActionButton: FloatingActionButton.extended(onPressed: _openForm, icon: const Icon(Icons.add), label: const Text('Neuer Kunde')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _customers.isEmpty

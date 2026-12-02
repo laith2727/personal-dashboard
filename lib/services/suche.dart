@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 
+import '../models/project.dart';
 import 'supabase_service.dart';
 
 class Treffer {
@@ -45,7 +46,7 @@ Future<List<Treffer>> ladeSuchbares() async {
         heuhaufen:
             '${c.email} ${c.telefon} ${c.instagramHandle} ${c.notizen}'))),
     teil(() async => (await SupabaseService.getProjects()).map((p) => Treffer(
-        'Projekt', p.titel, p.status.name, '/project',
+        'Projekt', p.titel, p.status.label, '/project',
         heuhaufen: p.notizen ?? '', objekt: p))),
     teil(() async => (await SupabaseService.getCalendarItems()).map((k) =>
         Treffer('Termin', k.titel, tag.format(k.datumZeit), '/calendar',

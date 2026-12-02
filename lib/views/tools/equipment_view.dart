@@ -127,7 +127,7 @@ class _EquipmentViewState extends State<EquipmentView> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Ausrüstung')),
+      appBar: AppBar(title: const Text('Equipment')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openForm(),
         icon: const Icon(Icons.add),

@@ -39,8 +39,6 @@ class Profil {
     this.eingerichtet = false,
   });
 
-  bool get istPro => plan == 'pro';
-
   factory Profil.fromJson(Map<String, dynamic> json) => Profil(
         userId: json['user_id'] as String? ?? '',
         plan: json['plan'] as String? ?? 'free',

@@ -1,4 +1,5 @@
 import '../models/social.dart';
+import 'zahl.dart';
 
 class FormatStat {
   final String typ;
@@ -255,8 +256,8 @@ class SocialAnalytics {
       if (b.typ != s.typ && (b.avgEr ?? 0) > 0) {
         out.add(
           '${SocialPost.typLabels[b.typ] ?? b.typ}s erzielen mit durchschnittlich '
-          '${(b.avgEr ?? 0).toStringAsFixed(1)} % die höchste Engagement-Rate, '
-          '${SocialPost.typLabels[s.typ] ?? s.typ}s mit ${(s.avgEr ?? 0).toStringAsFixed(1)} % die niedrigste. '
+          '${komma(b.avgEr ?? 0)} % die höchste Engagement-Rate, '
+          '${SocialPost.typLabels[s.typ] ?? s.typ}s mit ${komma(s.avgEr ?? 0)} % die niedrigste. '
           'Setzen Sie bevorzugt auf das stärkere Format.',
         );
       }
@@ -286,7 +287,7 @@ class SocialAnalytics {
     final wochen = postsPerWeek(p, weeks: 8);
     final avgWoche = wochen.fold<int>(0, (a, e) => a + e.value) / wochen.length;
     if (avgWoche < 2) {
-      out.add('Sie veröffentlichen im Schnitt nur ${avgWoche.toStringAsFixed(1)} Beiträge pro Woche. '
+      out.add('Sie veröffentlichen im Schnitt nur ${komma(avgWoche)} Beiträge pro Woche. '
           'Für stetiges Wachstum werden 3 bis 5 Beiträge pro Woche empfohlen.');
     }
 

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../widgets/leer.dart';
@@ -135,28 +134,6 @@ class _FinanzenViewState extends State<FinanzenView>
     return _eintraege.where((e) => e.istEinnahme == einnahme).toList();
   }
 
-  Future<void> _csvKopieren() async {
-    final buf = StringBuffer('Datum;Typ;Kategorie;Beschreibung;Betrag\n');
-    for (final e in _gefiltert) {
-      buf.writeln([
-        _datumFmt.format(e.datum),
-        e.istEinnahme ? 'Einnahme' : 'Ausgabe',
-        e.kategorie ?? '',
-        (e.beschreibung ?? '').replaceAll(RegExp(r'[;\n\r]'), ','),
-        e.betrag.toStringAsFixed(2).replaceAll('.', ','),
-      ].join(';'));
-    }
-    try {
-      await Clipboard.setData(ClipboardData(text: buf.toString()));
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('CSV kopiert')),
-      );
-    } catch (e) {
-      _showError(e);
-    }
-  }
-
   Future<void> _belege(FinanzEintrag e) => showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -200,20 +177,7 @@ class _FinanzenViewState extends State<FinanzenView>
       appBar: AppBar(
         title: const Text('Finanzen'),
         actions: [
-          IconButton(
-            tooltip: 'CSV kopieren',
-            icon: const Icon(Icons.copy),
-            onPressed: _csvKopieren,
-          ),
           IconButton(tooltip: 'Jahresübersicht', icon: const Icon(Icons.summarize_outlined), onPressed: _loading ? null : _jahr),
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: FilledButton.icon(
-              onPressed: _loading ? null : () => _bearbeiten(),
-              icon: const Icon(Icons.add),
-              label: const Text('Buchung'),
-            ),
-          ),
         ],
         bottom: TabBar(
           controller: _tabs,
@@ -223,6 +187,7 @@ class _FinanzenViewState extends State<FinanzenView>
           ],
         ),
       ),
+      floatingActionButton: FloatingActionButton.extended(onPressed: _loading ? null : () => _bearbeiten(), icon: const Icon(Icons.add), label: const Text('Buchung')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : TabBarView(

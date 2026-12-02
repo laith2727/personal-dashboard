@@ -39,9 +39,9 @@ class Wochenrueckblick {
     bool inWoche(DateTime d) => !d.isBefore(ab) && !d.isAfter(jetzt);
     final diese = posts.where((p) => inWoche(p.veroeffentlichtAm)).toList();
     final finanz =
-        finanzen.where((f) => !f.datum.isBefore(ab) && f.datum.isBefore(bis));
+        finanzen.where((f) => !f.datum.isBefore(ab) && f.datum.isBefore(DateTime(jetzt.year, jetzt.month, jetzt.day + 1)));
     final offene =
-        dokumente.where((d) => d.typ == 'rechnung' && d.status == 'gesendet');
+        dokumente.where((d) => d.offen);
     return Wochenrueckblick(
       SocialAnalytics.summary(diese),
       SocialAnalytics.summary(posts

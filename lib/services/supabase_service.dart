@@ -259,13 +259,28 @@ class SupabaseService {
       (await _rows('dokumente', orderBy: 'datum'))
           .map(Dokument.fromJson)
           .toList();
-  static Future<void> saveDokument(Dokument d) =>
-      _save('dokumente', d.id, d.toJson());
+  static Future<void> saveDokument(Dokument d) async {
+    await _save('dokumente', d.id, d.toJson());
+    // höchste je vergebene Nummer merken, damit eine gelöschte nicht noch einmal erscheint
+    final m = RegExp(r'^(.+-\d{4})-(\d+)$').firstMatch(d.nummer);
+    if (m == null) return;
+    final alt = await getExtras('zaehler', bezug: m[1]);
+    final n = int.parse(m[2]!);
+    if (alt.every((e) => e.zahl('max') < n)) await saveExtra('zaehler', {'max': n}, id: alt.firstOrNull?.id ?? '', bezug: m[1]);
+  }
+
+  static Future<int> _hoechsteNummer(String reihe) async =>
+      (await getExtras('zaehler', bezug: reihe)).fold<int>(0, (a, e) => e.zahl('max').toInt() > a ? e.zahl('max').toInt() : a);
   static Future<void> deleteDokument(String id) async {
     final r = await _db.from('dokumente').select('nummer,typ').eq('id', id).maybeSingle();
     await _delete('dokumente', id);
     // abgerechnete Zeiten werden mit der gelöschten Rechnung wieder frei
-    if (r?['typ'] == 'rechnung') await _db.from('zeiten').update({'abgerechnet': null}).eq('abgerechnet', r!['nummer'] as String);
+    if (r?['typ'] == 'rechnung') await zeitenFreigeben(r!['nummer'] as String);
+  }
+
+  /// Zeiten einer gelöschten oder stornierten Rechnung wieder abrechenbar machen.
+  static Future<void> zeitenFreigeben(String nummer) async {
+    await _db.from('zeiten').update({'abgerechnet': null}).eq('abgerechnet', nummer);
   }
 
   /// Nächste freie Nummer, z. B. R-2026-003 / A-2026-001.
@@ -277,7 +292,7 @@ class SupabaseService {
         .select('nummer')
         .eq('typ', typ)
         .like('nummer', '$p-$year-%');
-    var max = 0;
+    var max = await _hoechsteNummer('$p-$year');
     for (final r in rows as List) {
       final n = int.tryParse((r['nummer'] as String).split('-').last) ?? 0;
       if (n > max) max = n;

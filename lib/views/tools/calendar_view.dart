@@ -293,13 +293,9 @@ class _CalendarViewState extends State<CalendarView> {
               const PopupMenuItem(value: 'hilfe', child: Text('So geht’s')),
             ],
           ),
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: FilledButton.icon(
-                onPressed: () => _edit(null, _tag), icon: const Icon(Icons.add), label: const Text('Eintrag')),
-          ),
         ],
       ),
+      floatingActionButton: FloatingActionButton.extended(onPressed: () => _edit(null, _tag), icon: const Icon(Icons.add), label: const Text('Eintrag')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : LayoutBuilder(builder: (context, c) {

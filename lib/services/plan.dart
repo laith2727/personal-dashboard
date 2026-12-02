@@ -1,3 +1,4 @@
+import '../config/betrieb.dart';
 import '../models/profil.dart';
 
 /// Die App ist kostenlos. Die Grenzen dienen nur dem Missbrauchsschutz und
@@ -23,7 +24,7 @@ class Plan {
   };
 
   static bool erlaubt(Profil p, String feature, int aktuell) {
-    if (!enforceLimits) return true;
+    if (!enforceLimits || Betrieb.lokal) return true;
     final limit = freeLimits[feature];
     return limit == null || aktuell < limit;
   }

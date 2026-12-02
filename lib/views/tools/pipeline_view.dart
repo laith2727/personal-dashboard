@@ -338,11 +338,8 @@ class _PipelineViewState extends State<PipelineView> {
     return Scaffold(
       appBar: AppBar(title: const Text('Pipeline'), actions: [
         IconButton(tooltip: 'Aktualisieren', onPressed: _load, icon: const Icon(Icons.refresh)),
-        Padding(
-          padding: const EdgeInsets.only(right: 12),
-          child: FilledButton.icon(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text('Neues Projekt')),
-        ),
       ]),
+      floatingActionButton: FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text('Neues Projekt')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _projects.isEmpty

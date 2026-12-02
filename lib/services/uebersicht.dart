@@ -73,7 +73,7 @@ class Uebersicht {
     final laufend = projekte.where((p) => p.status != ProjektStatus.erledigt).toList();
     final monat = finanzen.where((f) => f.datum.year == jetzt.year && f.datum.month == jetzt.month);
     final offeneRechnungen =
-        dokumente.where((d) => d.typ == 'rechnung' && (d.status == 'gesendet' || d.status == 'entwurf'));
+        dokumente.where((d) => d.offen);
     final jeStatus = <ProjektStatus, int>{};
     for (final p in laufend) {
       jeStatus[p.status] = (jeStatus[p.status] ?? 0) + 1;

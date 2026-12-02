@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/project.dart';
 import '../../services/supabase_service.dart';
+import '../../services/zahl.dart';
 import '../widgets/projekt_bezug.dart';
 import 'galerien_view.dart';
 import '../widgets/anhang_dialog.dart';
@@ -113,7 +114,7 @@ class _ProjectDetailViewState extends State<ProjectDetailView> {
       final fin = (r[0] as List).where((f) => f.projektId == _p.id);
       final zeit = (r[1] as List).where((z) => z.projektId == _p.id);
       final dok = (r[2] as List)
-          .where((d) => d.projektId == _p.id && d.typ == 'rechnung' && d.status != 'bezahlt' && d.status != 'storniert');
+          .where((d) => d.projektId == _p.id && d.offen);
       if (!mounted) return;
       setState(() {
         _einnahmen = fin.where((f) => f.istEinnahme).fold(0.0, (s, f) => s + f.betrag);
@@ -258,7 +259,7 @@ class _ProjectDetailViewState extends State<ProjectDetailView> {
               ]),
               Row(children: [
                 stat('Gewinn', _money.format(_einnahmen - _ausgaben)),
-                stat('Stunden', _stunden.toStringAsFixed(1)),
+                stat('Stunden', komma(_stunden)),
               ]),
               Row(children: [
                 stat('Offene Rechnungen', _money.format(_offen)),
@@ -356,11 +357,6 @@ class _ProjectDetailViewState extends State<ProjectDetailView> {
               ProjektBezug(
                 projekt: _p,
                 onGeaendert: _stats,
-                onPackliste: (punkte) {
-                  final da = _p.checkliste.map((c) => c.text).toSet();
-                  _persist(_p.copyWith(checkliste: [..._p.checkliste, for (final t in punkte) if (!da.contains(t)) ChecklistItem(text: t)]));
-                  _msg('Zur Checkliste hinzugefügt');
-                },
               ),
               const Divider(height: 40),
               Row(

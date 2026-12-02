@@ -60,7 +60,7 @@ const hilfeThemen = <HilfeThema>[
       [
         'Oben steht die Begrüßung mit dem Stand des Tages. Darunter folgen „Heute“, die nächsten sieben Tage und die Beiträge dieser Woche.',
         'Daneben sehen Sie Reichweite, Ihre Ziele, Fälliges unter „Zu erledigen“, die Zahlen des Monats und laufende Projekte.',
-        'Die Symbole oben öffnen Suche, Wochenrückblick und diese Anleitung.',
+        'Das Kalendersymbol oben öffnet den Wochenrückblick; auf dem Handy liegen daneben Suche und Anleitung. Unten rechts auf der Seite stehen Ihre Links.',
         'In der lokalen App holt die Startseite im Hintergrund neue Instagram-Zahlen, wenn der Stand älter als sechs Stunden ist.',
       ],
       route: '/dashboard'),
@@ -282,7 +282,7 @@ const hilfeThemen = <HilfeThema>[
       [
         'Öffnen Sie ein Projekt in der „Pipeline“. Sie sehen Termine, Zeiten, Angebote, Rechnungen und Verträge dieses Auftrags und legen sie dort an.',
         'Zeiten mit Stundensatz rechnen Sie mit „… abrechnen“ ab: Es entsteht ein Rechnungsentwurf, die Zeiten sind als berechnet markiert. Löschen Sie die Rechnung, sind sie wieder frei.',
-        '„Packliste aus Equipment“ übernimmt gewählte Geräte in die Checkliste.',
+        '„Ausrüstung planen“ erstellt die Packliste und übernimmt sie in die Checkliste.',
       ],
       route: '/pipeline'),
   HilfeThema(
