@@ -30,6 +30,22 @@ void main() {
     await expectLater(Direkt.ki('abc', 'x', null, [], client: MockClient((_) async => _json({}, 401))), throwsException);
   });
 
+  test('KI: ist das Modell weg, wird eines aus der Liste genommen', () async {
+    final versucht = <String>[];
+    final c = MockClient((r) async {
+      if (r.url.path.endsWith('/models')) {
+        return _json({'data': [{'id': 'whisper-large'}, {'id': 'gemma-x'}, {'id': 'llama-4-70b'}]});
+      }
+      final m = jsonDecode(r.body)['model'] as String;
+      versucht.add(m);
+      return m == 'llama-4-70b'
+          ? _json({'choices': [{'message': {'content': 'ok'}}]})
+          : _json({'error': {'message': 'The model `$m` does not exist or you do not have access to it.'}}, 404);
+    });
+    expect(await Direkt.ki('abc', 'hi', null, [], client: c), 'ok');
+    expect(versucht.last, 'llama-4-70b');
+  });
+
   test('Instagram: holen und lokal speichern, zweimal ohne Doppelte', () async {
     final c = MockClient((r) async {
       final p = r.url.path;

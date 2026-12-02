@@ -27,21 +27,41 @@ class Direkt {
         '${insights == null ? '' : ' Aktuelle Instagram-Zahlen des Nutzers: ${jsonEncode(insights.toJson())}'}';
     final letzte = verlauf.length > 12 ? verlauf.sublist(verlauf.length - 12) : verlauf;
     final kopf = {'Authorization': 'Bearer $schluessel', 'Content-Type': 'application/json'};
-    final r = await c.post(Uri.parse('$_groq/chat/completions'),
-        headers: kopf,
-        body: jsonEncode({
-          'model': _modell,
-          'temperature': 0.6,
-          'messages': [
-            {'role': 'system', 'content': system},
-            ...letzte,
-            {'role': 'user', 'content': nachricht},
-          ],
-        }));
-    final d = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+    Future<(http.Response, Map<String, dynamic>)> frage(String modell) async {
+      final r = await c.post(Uri.parse('$_groq/chat/completions'),
+          headers: kopf,
+          body: jsonEncode({
+            'model': modell,
+            'temperature': 0.6,
+            'messages': [
+              {'role': 'system', 'content': system},
+              ...letzte,
+              {'role': 'user', 'content': nachricht},
+            ],
+          }));
+      return (r, jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>);
+    }
+
+    var (r, d) = await frage(_modell);
+    // Groq ersetzt Modelle regelmäßig: dann eines aus der aktuellen Liste nehmen
+    if (r.statusCode != 200 && RegExp('does not exist|not found|decommission', caseSensitive: false).hasMatch('${d['error']}')) {
+      final ersatz = await _ersatzModell(c, kopf);
+      if (ersatz != null) (r, d) = await frage(ersatz);
+    }
     if (r.statusCode == 401) throw Exception('Der Groq-Schlüssel wurde abgelehnt.');
     if (r.statusCode != 200) throw Exception((d['error'] as Map?)?['message'] ?? 'Fehler ${r.statusCode}');
     return ((d['choices'] as List).first as Map)['message']['content'] as String? ?? '';
+  }
+
+  static Future<String?> _ersatzModell(http.Client c, Map<String, String> kopf) async {
+    final r = await c.get(Uri.parse('$_groq/models'), headers: kopf);
+    if (r.statusCode != 200) return null;
+    final ids = [for (final m in jsonDecode(r.body)['data'] as List) '${(m as Map)['id']}']
+        .where((i) => i != _modell && !RegExp('whisper|tts|guard|embed|orpheus', caseSensitive: false).hasMatch(i))
+        .toList();
+    return ids.where((i) => RegExp('llama.*70b', caseSensitive: false).hasMatch(i)).firstOrNull ??
+        ids.where((i) => i.toLowerCase().contains('llama')).firstOrNull ??
+        ids.firstOrNull;
   }
 
   static Future<Map<String, dynamic>> _get(http.Client c, Uri u) async {
