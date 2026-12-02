@@ -18,7 +18,7 @@ class GoogleDirekt {
   static const _token = 'https://oauth2.googleapis.com/token';
   static const _kalender = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
   static const _bereiche =
-      'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.appdata openid email';
+      'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/youtube.upload openid email';
 
   static String _zufall(int n) {
     final r = Random.secure();
@@ -70,6 +70,7 @@ class GoogleDirekt {
       'google_mail': mail,
       'google_drive': rechte.contains('/auth/drive.file') ? '1' : '',
       'google_appdata': rechte.contains('/auth/drive.appdata') ? '1' : '',
+      'google_youtube': rechte.contains('/auth/youtube.upload') ? '1' : '',
     }));
   }
 
@@ -117,7 +118,8 @@ class GoogleDirekt {
     await Zugang.speichern(z.mit({'google_token': t['refresh_token'] as String, 'google_mail': _mail(t['id_token']), 'google_abgleich': '',
       // Google lässt einzelne Rechte abwählen
       'google_drive': '${t['scope']}'.contains('/auth/drive.file') ? '1' : '',
-      'google_appdata': '${t['scope']}'.contains('/auth/drive.appdata') ? '1' : ''}));
+      'google_appdata': '${t['scope']}'.contains('/auth/drive.appdata') ? '1' : '',
+      'google_youtube': '${t['scope']}'.contains('/auth/youtube.upload') ? '1' : ''}));
   }
 
   static String _mail(Object? idToken) {
@@ -137,7 +139,7 @@ class GoogleDirekt {
         await http.post(Uri.parse('https://oauth2.googleapis.com/revoke'), body: {'token': widerruf});
       } catch (_) {}
     }
-    await Zugang.speichern(z.mit({'google_token': '', 'google_mail': '', 'google_abgleich': '', 'google_drive': '', 'google_appdata': '', 'google_web_token': '', 'google_web_bis': ''}));
+    await Zugang.speichern(z.mit({'google_token': '', 'google_mail': '', 'google_abgleich': '', 'google_drive': '', 'google_appdata': '', 'google_youtube': '', 'google_web_token': '', 'google_web_bis': ''}));
   }
 
   /// Anmelde-Kopfzeilen für weitere Google-Dienste.

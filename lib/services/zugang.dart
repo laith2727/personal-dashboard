@@ -60,6 +60,9 @@ class Zugang {
   String get googleWebToken => _w['google_web_token'] ?? '';
   DateTime? get googleWebBis => DateTime.tryParse(_w['google_web_bis'] ?? '');
 
+  /// Darf die Google-Anmeldung Videos auf YouTube hochladen?
+  bool get googleYouTube => googleToken.isNotEmpty && _w['google_youtube'] == '1';
+
   /// Darf die Google-Anmeldung den App-Bereich in Drive nutzen?
   bool get googleAppDaten => googleToken.isNotEmpty && _w['google_appdata'] == '1';
 

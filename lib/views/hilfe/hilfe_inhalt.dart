@@ -453,11 +453,11 @@ const hilfeThemen = <HilfeThema>[
     'Das Ergebnis ist eine Orientierung ohne Umsatzsteuer und ersetzt keine Steuerberatung.',
   ], route: '/dokumente'),
 
-  HilfeThema('Reichweite', 'Auf Instagram, TikTok und YouTube posten', 'Einmal vorbereiten, an alle Plattformen übergeben.', [
-    'Öffnen Sie „Posten“, wählen Sie ein Video oder Foto und schreiben Sie Beschreibung und Hashtags.',
-    'Auf dem Handy öffnet „Teilen“ das Teilen-Menü mit Ihrer Datei. Am Computer öffnet „Öffnen“ die Upload-Seite. Ihr Text liegt dabei in der Zwischenablage.',
-    'Markieren Sie fertige Plattformen mit „Veröffentlicht“ und wählen Sie „Im Content-Planer speichern“. Dort können Sie jeden Eintrag bearbeiten und löschen.',
-    'Ein vollautomatisches Hochladen auf alle drei gleichzeitig gibt es nicht: TikTok und YouTube erlauben es erst Apps, die sie geprüft haben.',
+  HilfeThema('Reichweite', 'Auf Instagram, TikTok und YouTube posten', 'Ein Klick lädt das Video überall hoch.', [
+    'Öffnen Sie „Posten“, wählen Sie ein Video, schreiben Sie Beschreibung und Hashtags, kreuzen Sie die Plattformen an und wählen Sie „Hochladen“.',
+    'Dafür braucht jede Plattform Ihren eigenen Zugang: YouTube über die Google-Anmeldung unter „Zugänge“ (mit Erlaubnis zum Hochladen), Instagram über ein Token Ihrer Meta-App mit dem Recht „instagram_business_content_publish“, TikTok über Ihre TikTok-App mit dem Recht „video.publish“. Instagram und TikTok laden nur aus den Apps hoch.',
+    'Solange Google oder TikTok Ihre eigene App nicht geprüft haben, erscheinen die Videos dort nur privat. Sie schalten sie in YouTube Studio oder in TikTok frei.',
+    'Fotos und Plattformen ohne Zugang übergeben Sie mit „Von Hand teilen“. Mit „Im Content-Planer speichern“ bleibt der Beitrag samt Links erhalten.',
   ], route: '/posten'),
 
   HilfeThema('Konto und Daten', 'Eigene Schlüssel: KI, Meta-API und YouTube', 'Auch in der Web-Version.', [

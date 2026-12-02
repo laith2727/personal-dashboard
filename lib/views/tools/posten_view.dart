@@ -5,9 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../config/betrieb.dart';
 import '../../models/content_plan.dart';
+import '../../services/hochladen.dart';
 import '../../services/supabase_service.dart';
+import '../../services/zugang.dart';
 
 const _ziele = {
   'instagram': ('Instagram', 'https://www.instagram.com/'),
@@ -28,6 +29,7 @@ List<ContentPlanItem> postenEintraege({
   required Set<String> plattformen,
   required Set<String> erledigt,
   required DateTime jetzt,
+  Map<String, String> links = const {},
 }) {
   final zeile = text.trim().split('\n').first;
   final titel = zeile.isNotEmpty ? (zeile.length > 60 ? '${zeile.substring(0, 60)}…' : zeile) : (datei ?? 'Beitrag');
@@ -42,6 +44,7 @@ List<ContentPlanItem> postenEintraege({
         geplantFuer: erledigt.contains(p) ? jetzt : null,
         caption: text.trim().isEmpty ? null : text.trim(),
         hashtags: hashtags.trim().isEmpty ? null : hashtags.trim(),
+        postUrl: links[p],
       ),
   ];
 }
@@ -62,6 +65,86 @@ class _PostenViewState extends State<PostenView> {
   final _gewaehlt = {..._ziele.keys};
   final _erledigt = <String>{};
   bool _speichert = false;
+  bool _laedtHoch = false;
+  Zugang _z = Zugang();
+
+  /// Stand je Plattform beim Hochladen: läuft, fertig (mit Link oder Hinweis) oder Fehler.
+  final _stand = <String, ({bool laeuft, String? text, String? link, bool fehler})>{};
+  final _links = <String, String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    Zugang.laden().then((z) {
+      if (mounted) setState(() => _z = z);
+    });
+  }
+
+  bool get _istVideo => _datei != null && _video.containsKey(_endung(_datei!.name));
+
+  /// Kann die App selbst auf diese Plattform hochladen? Sonst bleibt das Übergeben von Hand.
+  String? _automatisch(String p) {
+    if (!_istVideo) return 'Fotos übergeben Sie von Hand; die Schnittstellen laden nur Videos direkt.';
+    return switch (p) {
+      'youtube' => _z.googleYouTube ? null : 'Für YouTube bei Google anmelden (Zugänge).',
+      'instagram' => kIsWeb
+          ? 'Instagram lädt nur aus der App hoch.'
+          : (_z.instagram.isEmpty ? 'Instagram-Token fehlt (Zugänge).' : null),
+      'tiktok' => kIsWeb
+          ? 'TikTok lädt nur aus der App hoch.'
+          : (_z.tiktokRefresh.isEmpty ? 'TikTok verbinden (Statistik, Konto).' : null),
+      _ => null,
+    };
+  }
+
+  XFile _xfile() {
+    final d = _datei!;
+    final typ = _video[_endung(d.name)] ?? _bild[_endung(d.name)];
+    return kIsWeb ? XFile.fromData(d.bytes!, name: d.name, mimeType: typ) : XFile(d.path!, mimeType: typ);
+  }
+
+  Future<void> _hochladen() async {
+    final ziele = [
+      for (final p in _ziele.keys)
+        if (_gewaehlt.contains(p) && _automatisch(p) == null && !_erledigt.contains(p)) p
+    ];
+    if (ziele.isEmpty) return;
+    setState(() {
+      _laedtHoch = true;
+      for (final p in ziele) {
+        _stand[p] = (laeuft: true, text: 'Wird hochgeladen …', link: null, fehler: false);
+      }
+    });
+    final datei = _xfile();
+    final text = _beitragstext;
+    final erste = _text.text.trim().split('\n').first;
+    final titel = (erste.isEmpty ? _datei!.name : erste).characters.take(100).toString();
+    final tags = [
+      for (final w in _hashtags.text.split(RegExp(r'\s+')))
+        if (w.startsWith('#')) w
+    ];
+    final h = Hochladen();
+    // nacheinander: große Videos nicht dreimal gleichzeitig senden
+    for (final p in ziele) {
+      try {
+        final r = switch (p) {
+          'youtube' => await h.youtube(datei, titel, text, tags),
+          'instagram' => await h.instagram(datei, text),
+          _ => await h.tiktok(datei, text),
+        };
+        if (r.link != null) _links[p] = r.link!;
+        _erledigt.add(p);
+        if (mounted)
+          setState(() => _stand[p] = (laeuft: false, text: r.hinweis ?? 'Veröffentlicht', link: r.link, fehler: false));
+      } catch (e) {
+        if (mounted) {
+          setState(() => _stand[p] =
+              (laeuft: false, text: e.toString().replaceFirst('Exception: ', ''), link: null, fehler: true));
+        }
+      }
+    }
+    if (mounted) setState(() => _laedtHoch = false);
+  }
 
   static bool get _teilbar =>
       defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android;
@@ -83,6 +166,8 @@ class _PostenViewState extends State<PostenView> {
       setState(() {
         _datei = r.files.single;
         _erledigt.clear();
+        _stand.clear();
+        _links.clear();
       });
     }
   }
@@ -123,6 +208,7 @@ class _PostenViewState extends State<PostenView> {
           datei: _datei?.name,
           plattformen: _gewaehlt,
           erledigt: _erledigt,
+          links: _links,
           jetzt: DateTime.now())) {
         await SupabaseService.saveContentPlan(c);
       }
@@ -132,6 +218,8 @@ class _PostenViewState extends State<PostenView> {
         _hashtags.clear();
         _datei = null;
         _erledigt.clear();
+        _stand.clear();
+        _links.clear();
       });
       _melde('Im Content-Planer gespeichert');
     } catch (e) {
@@ -155,7 +243,7 @@ class _PostenViewState extends State<PostenView> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('Einmal vorbereiten, dann nacheinander an jede Plattform übergeben.', style: leise),
+              Text('Video wählen, Text schreiben, Plattformen ankreuzen und hochladen.', style: leise),
               titel('Video oder Foto'),
               OutlinedButton.icon(
                   icon: Icon(_datei == null ? Icons.upload_file_outlined : Icons.movie_outlined),
@@ -176,38 +264,64 @@ class _PostenViewState extends State<PostenView> {
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
                   title: Text(z.value.$1),
+                  subtitle: Text(
+                      _stand[z.key]?.text ??
+                          (_datei == null
+                              ? 'Wählen Sie oben ein Video.'
+                              : _automatisch(z.key) ?? 'Wird direkt hochgeladen'),
+                      style: TextStyle(color: _stand[z.key]?.fehler == true ? theme.colorScheme.error : leise.color)),
+                  secondary: _stand[z.key]?.laeuft == true
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                      : _erledigt.contains(z.key)
+                          ? Icon(Icons.check_circle, color: theme.colorScheme.primary)
+                          : null,
                   value: _gewaehlt.contains(z.key),
-                  onChanged: (v) => setState(() => v == true ? _gewaehlt.add(z.key) : _gewaehlt.remove(z.key)),
+                  onChanged: _laedtHoch
+                      ? null
+                      : (v) => setState(() => v == true ? _gewaehlt.add(z.key) : _gewaehlt.remove(z.key)),
                 ),
-                if (_gewaehlt.contains(z.key))
+                if (_gewaehlt.contains(z.key) &&
+                    (_stand[z.key]?.link != null || (_automatisch(z.key) != null && !leer)))
                   Padding(
                     padding: const EdgeInsets.only(left: 48, bottom: 8),
                     child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                      FilledButton.tonal(
-                          onPressed: leer ? null : () => _uebergeben(z.key),
-                          child: Text(_teilbar && _datei != null ? 'Teilen' : 'Öffnen')),
-                      FilterChip(
-                          label: const Text('Veröffentlicht'),
-                          selected: _erledigt.contains(z.key),
-                          onSelected: (v) => setState(() => v ? _erledigt.add(z.key) : _erledigt.remove(z.key))),
+                      if (_stand[z.key]?.link != null)
+                        TextButton.icon(
+                            icon: const Icon(Icons.open_in_new, size: 16),
+                            label: const Text('Ansehen'),
+                            onPressed: () =>
+                                launchUrl(Uri.parse(_stand[z.key]!.link!), mode: LaunchMode.externalApplication)),
+                      if (_automatisch(z.key) != null && !leer) ...[
+                        OutlinedButton(
+                            onPressed: () => _uebergeben(z.key),
+                            child: Text(_teilbar && _datei != null ? 'Von Hand teilen' : 'Von Hand öffnen')),
+                        FilterChip(
+                            label: const Text('Veröffentlicht'),
+                            selected: _erledigt.contains(z.key),
+                            onSelected: (v) => setState(() => v ? _erledigt.add(z.key) : _erledigt.remove(z.key))),
+                      ],
                     ]),
                   ),
               ],
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                icon: const Icon(Icons.cloud_upload_outlined),
+                label: const Text('Hochladen'),
+                onPressed: _laedtHoch ||
+                        !_istVideo ||
+                        !_ziele.keys
+                            .any((p) => _gewaehlt.contains(p) && _automatisch(p) == null && !_erledigt.contains(p))
+                    ? null
+                    : _hochladen,
+              ),
               const SizedBox(height: 8),
               Text(
-                  _teilbar
-                      ? '„Teilen“ gibt die Datei an die gewählte App weiter und kopiert Ihren Text.'
-                      : '„Öffnen“ zeigt die Upload-Seite und kopiert Ihren Text. Die Datei wählen Sie dort aus.',
+                  'Mit Ihren eigenen Zugängen lädt die App das Video selbst auf alle gewählten Plattformen. '
+                  'Was keinen Zugang hat, übergeben Sie von Hand.',
                   style: leise),
-              if (!Betrieb.lokal)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text('Instagram kann auch automatisch zum Termin veröffentlichen: im Content-Planer.',
-                      style: leise),
-                ),
-              const SizedBox(height: 24),
-              FilledButton(
-                  onPressed: leer || _gewaehlt.isEmpty || _speichert ? null : _speichern,
+              const SizedBox(height: 16),
+              OutlinedButton(
+                  onPressed: leer || _gewaehlt.isEmpty || _speichert || _laedtHoch ? null : _speichern,
                   child: const Text('Im Content-Planer speichern')),
             ]),
           ),

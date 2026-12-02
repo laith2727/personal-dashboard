@@ -44,7 +44,7 @@ class TikTok {
     final antwort = await rueckweg.warteAufRueckweg((_) async {
       final url = Uri.https('www.tiktok.com', '/v2/auth/authorize/', {
         'client_key': z.tiktokKey,
-        'scope': 'user.info.basic,user.info.stats,video.list',
+        'scope': 'user.info.basic,user.info.stats,video.list,video.publish',
         'response_type': 'code',
         'redirect_uri': weiterleitung,
         'state': zustand,
@@ -65,6 +65,20 @@ class TikTok {
       'code_verifier': pruefwert,
     });
     await Zugang.speichern((await Zugang.laden()).mit({'tiktok_refresh': '${t['refresh_token']}'}));
+  }
+
+  /// Frischer Zugriffsschlüssel (gilt 24 Stunden); das neue Erneuerungs-Token wird gleich gespeichert.
+  static Future<String> zugriff(http.Client c) async {
+    final z = await Zugang.laden();
+    if (z.tiktokRefresh.isEmpty) throw Exception('TikTok ist nicht verbunden.');
+    final t = await _token(c, {
+      'client_key': z.tiktokKey,
+      'client_secret': z.tiktokGeheimnis,
+      'grant_type': 'refresh_token',
+      'refresh_token': z.tiktokRefresh,
+    });
+    await Zugang.speichern(z.mit({'tiktok_refresh': '${t['refresh_token'] ?? z.tiktokRefresh}'}));
+    return '${t['access_token']}';
   }
 
   static Future<void> trennen() async =>
@@ -102,14 +116,8 @@ class TikTok {
     final c = client ?? http.Client();
     var z = await Zugang.laden();
     if (z.tiktokRefresh.isEmpty) throw Exception('TikTok ist nicht verbunden.');
-    final t = await _token(c, {
-      'client_key': z.tiktokKey,
-      'client_secret': z.tiktokGeheimnis,
-      'grant_type': 'refresh_token',
-      'refresh_token': z.tiktokRefresh,
-    });
-    z = z.mit({'tiktok_refresh': '${t['refresh_token'] ?? z.tiktokRefresh}'});
-    final kopf = {'Authorization': 'Bearer ${t['access_token']}', 'Content-Type': 'application/json'};
+    final kopf = {'Authorization': 'Bearer ${await zugriff(c)}', 'Content-Type': 'application/json'};
+    z = await Zugang.laden();
     Map lies(http.Response r) {
       final d = jsonDecode(utf8.decode(r.bodyBytes)) as Map;
       final f = d['error'] as Map?;
