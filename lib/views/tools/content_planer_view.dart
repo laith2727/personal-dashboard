@@ -1,5 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+
+import '../widgets/bausteine.dart';
 import 'package:intl/intl.dart';
 
 import '../../config/betrieb.dart';
@@ -1050,7 +1052,15 @@ class _ContentEditViewState extends State<_ContentEditView> {
                       captionZu ? TextStyle(color: scheme.error) : null,
                 ),
               ),
-              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                    onPressed: () async {
+                      await zeigeBausteine(context, _caption, hashtags: false);
+                      setState(() {});
+                    },
+                    child: const Text('Caption-Vorlagen')),
+              ),
               TextField(
                 controller: _hashtags,
                 onChanged: (_) => setState(() {}),
@@ -1060,6 +1070,15 @@ class _ContentEditViewState extends State<_ContentEditView> {
                   counterText: '$tags / 30',
                   counterStyle: tagsZu ? TextStyle(color: scheme.error) : null,
                 ),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                    onPressed: () async {
+                      await zeigeBausteine(context, _hashtags, hashtags: true);
+                      setState(() {});
+                    },
+                    child: const Text('Hashtag-Sets')),
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String?>(

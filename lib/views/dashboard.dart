@@ -10,6 +10,8 @@ import '../models/social.dart';
 import '../models/customer.dart';
 import '../models/dokument.dart';
 import '../models/extra.dart';
+import '../services/ziele.dart';
+import 'widgets/ziel_dialog.dart';
 import '../services/serien.dart';
 import '../models/finanz.dart';
 import '../models/profil.dart';
@@ -40,6 +42,7 @@ class _DashboardViewState extends State<DashboardView> {
   List<SocialPost> _posts = [];
   List<SocialTag> _tage = [];
   List<Extra> _serien = [];
+  List<Extra> _ziele = [];
   bool _laedt = true;
   String? _fehler;
 
@@ -66,6 +69,7 @@ class _DashboardViewState extends State<DashboardView> {
         SupabaseService.getSocialPosts(),
         SupabaseService.getSocialTage(),
         SupabaseService.getExtras('serie'),
+        SupabaseService.getExtras('ziel'),
       ]);
       if (!mounted) return;
       setState(() {
@@ -79,6 +83,7 @@ class _DashboardViewState extends State<DashboardView> {
         _posts = r[7] as List<SocialPost>;
         _tage = r[8] as List<SocialTag>;
         _serien = r[9] as List<Extra>;
+        _ziele = r[10] as List<Extra>;
         _fehler = null;
         _laedt = false;
       });
@@ -154,6 +159,23 @@ class _DashboardViewState extends State<DashboardView> {
     );
   }
 
+  Widget _ziel(Extra z, DateTime jetzt, NumberFormat zahl) {
+    final art = z.text('art');
+    final stand = zielStand(art, jetzt, _posts, _tage, _finanzen);
+    final wert = zielWert(z);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Text(zielLabels[art] ?? art)),
+          Text('${stand == null ? '–' : zahl.format(stand.round())} von ${zahl.format(wert.round())}'),
+        ]),
+        const SizedBox(height: 6),
+        LinearProgressIndicator(value: stand == null || wert <= 0 ? 0 : (stand / wert).clamp(0.0, 1.0)),
+      ]),
+    );
+  }
+
   Widget _ersteSchritte() {
     final schritte = [
       (_kunden.isNotEmpty, 'Ersten Kunden anlegen', '/customers'),
@@ -219,6 +241,18 @@ class _DashboardViewState extends State<DashboardView> {
                       : null,
               route: '/social'),
       ], route: '/social', leer: 'Noch keine Instagram- oder TikTok-Zahlen.'),
+      _abschnitt('Ziele', [
+        for (final z in _ziele) _ziel(z, jetzt, zahl),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+              onPressed: () async {
+                await zeigeZiele(context, _ziele);
+                _laden();
+              },
+              child: Text(_ziele.isEmpty ? 'Ziel setzen' : 'Ziele ändern')),
+        ),
+      ]),
       _abschnitt('Zu erledigen', [
         for (final d in u.ueberfaellig)
           _zeile('überfällig', d.nummer, rechts: _geld.format(d.brutto), farbe: theme.colorScheme.error, route: '/dokumente'),

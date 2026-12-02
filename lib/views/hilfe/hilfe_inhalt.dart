@@ -358,6 +358,12 @@ const hilfeThemen = <HilfeThema>[
       ],
       route: '/links'),
 
+  HilfeThema('Reichweite', 'Ziele, Textbausteine und Ideen vom Assistenten', 'Dranbleiben und weniger tippen.', [
+    'Auf der Startseite wählen Sie unter „Ziele“ „Ziel setzen“: Follower, Beiträge pro Woche oder Einnahmen im Monat. Ein leeres Feld entfernt das Ziel.',
+    'Im Eintrag des Content-Planers speichern Sie unter „Caption-Vorlagen“ und „Hashtag-Sets“ wiederkehrende Texte. „Neu“ übernimmt, was im Feld steht; ein Tipp fügt ein.',
+    'Unter jeder Antwort des KI-Assistenten legt „Als Idee in den Content-Planer“ eine Idee an. Titel und Text prüfen Sie vorher.',
+  ], route: '/content'),
+
   // Konto und Daten
   HilfeThema(
       'Konto und Daten',
