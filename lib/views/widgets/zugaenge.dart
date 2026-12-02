@@ -188,7 +188,7 @@ class _ZugaengeState extends State<Zugaenge> {
         TextField(controller: _gId, decoration: const InputDecoration(labelText: 'Google Client-ID (Kalender und Gmail)')),
         const SizedBox(height: 12),
         TextField(controller: _gGeheim, obscureText: true, decoration: const InputDecoration(labelText: 'Google Clientschlüssel')),
-        const Text('In der Google Cloud: Kalender- und Gmail-API aktivieren, OAuth-Client vom Typ „Desktop-App“ anlegen.'),
+        const Text('In der Google Cloud: Kalender- und Gmail-API (für Galerien auch die Drive-API) aktivieren, OAuth-Client vom Typ „Desktop-App“ anlegen.'),
         _link('Google Cloud öffnen', 'https://console.cloud.google.com/apis/credentials'),
         Align(
           alignment: Alignment.centerLeft,

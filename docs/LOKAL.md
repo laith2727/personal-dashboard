@@ -36,6 +36,9 @@ Belege und Bilder liegen in derselben Datei wie Ihre Daten und wandern beim Abgl
 - **Galerien:** eigene Nextcloud/ownCloud verbinden (App-Passwort), Dateien hochladen, Link mit Passwort und Ablauf erzeugen; oder Freigabelinks jeder anderen Cloud einfügen. Verknüpft mit Kunden und Projekten. Hochladen nur in der installierten App.
 - **Ausrüstungsplaner:** Packliste nach Art und Dauer des Auftrags mit Speicherbedarf, Abgleich mit Ihrem Equipment, auf Wunsch von Ihrer KI ergänzt.
 
+## Neu in 0.9
+- **Galerien direkt zu Google Drive** (Mac, Windows): im Google-Cloud-Projekt zusätzlich die „Google Drive API“ aktivieren, in „Galerien“ auf „Google Drive verbinden“ tippen und den Drive-Haken setzen. Die App erhält nur das Recht `drive.file` (eigene Dateien). Kein Passwort und Ablaufdatum bei Drive-Links.
+
 ## Erste Einrichtung
 Beim ersten Start lesen Sie die Hinweise zu Ihren Daten, tragen Ihren Namen und Ihre Tätigkeit ein und, wenn Sie möchten, die Angaben für Rechnungen. Alles lässt sich später unter „Einstellungen“ ändern. Nutzen Sie die App schon auf einem anderen Gerät, tippen Sie bei der Namensfrage auf „Ich nutze die App schon auf einem anderen Gerät“.
 

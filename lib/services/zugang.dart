@@ -24,6 +24,9 @@ class Zugang {
   /// Sollen auch Termine, Projekte und Finanzen an die KI gehen?
   bool get kiGeschaeft => _w['ki_geschaeft'] == '1';
 
+  /// Darf die Google-Anmeldung auch in Drive schreiben?
+  bool get googleDrive => googleToken.isNotEmpty && _w['google_drive'] == '1';
+
   /// Eigene Nextcloud für Galerien (App-Passwort).
   String get cloudAdresse => _w['cloud_adresse'] ?? '';
   String get cloudNutzer => _w['cloud_nutzer'] ?? '';

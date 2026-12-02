@@ -16,7 +16,7 @@ class GoogleDirekt {
   static const _token = 'https://oauth2.googleapis.com/token';
   static const _kalender = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
   static const _bereiche =
-      'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.send openid email';
+      'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/drive.file openid email';
 
   static String _zufall(int n) {
     final r = Random.secure();
@@ -70,7 +70,9 @@ class GoogleDirekt {
       'code_verifier': pruefwert,
     });
     if (t['refresh_token'] == null) throw Exception('Google hat keinen Dauerzugriff erteilt.');
-    await Zugang.speichern(z.mit({'google_token': t['refresh_token'] as String, 'google_mail': _mail(t['id_token']), 'google_abgleich': ''}));
+    await Zugang.speichern(z.mit({'google_token': t['refresh_token'] as String, 'google_mail': _mail(t['id_token']), 'google_abgleich': '',
+      // Google lässt einzelne Rechte abwählen
+      'google_drive': '${t['scope']}'.contains('/auth/drive.file') ? '1' : ''}));
   }
 
   static String _mail(Object? idToken) {
@@ -89,8 +91,11 @@ class GoogleDirekt {
         await http.post(Uri.parse('https://oauth2.googleapis.com/revoke'), body: {'token': z.googleToken});
       } catch (_) {}
     }
-    await Zugang.speichern(z.mit({'google_token': '', 'google_mail': '', 'google_abgleich': ''}));
+    await Zugang.speichern(z.mit({'google_token': '', 'google_mail': '', 'google_abgleich': '', 'google_drive': ''}));
   }
+
+  /// Anmelde-Kopfzeilen für weitere Google-Dienste.
+  static Future<Map<String, String>> kopf(http.Client c) => _kopf(c);
 
   static Future<Map<String, String>> _kopf(http.Client c) async {
     final z = await Zugang.laden();
@@ -104,7 +109,7 @@ class GoogleDirekt {
       });
       return {'Authorization': 'Bearer ${t['access_token']}', 'Content-Type': 'application/json'};
     } on _Abgelaufen {
-      await Zugang.speichern(z.mit({'google_token': '', 'google_mail': ''}));
+      await Zugang.speichern(z.mit({'google_token': '', 'google_mail': '', 'google_drive': ''}));
       throw Exception('Die Google-Verbindung ist abgelaufen. Bitte verbinden Sie neu.');
     }
   }

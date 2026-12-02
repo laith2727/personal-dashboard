@@ -195,7 +195,9 @@ const hilfeThemen = <HilfeThema>[
   HilfeThema('Arbeit', 'Galerien für Kunden', 'Bilder über Ihre eigene Cloud teilen.', [
     'Mit eigener Nextcloud oder ownCloud (installierte App): Öffnen Sie „Galerien“, „Cloud verbinden“, und tragen Sie Adresse, Benutzername und ein App-Passwort ein. Das App-Passwort erzeugen Sie in der Cloud unter „Einstellungen“, „Sicherheit“.',
     '„Neue Galerie“: Titel, Kunde und Projekt wählen, Dateien auswählen, auf Wunsch Passwort und Ablaufdatum setzen. Die App lädt in den Ordner „Galerien“ und erzeugt einen Link zum Ansehen und Herunterladen.',
-    'Mit anderen Clouds (Google Drive, Dropbox, pCloud, WeTransfer und weitere): Laden Sie dort hoch, kopieren Sie den Freigabelink und fügen Sie ihn in „Neue Galerie“ ein.',
+    'Mit Google Drive (Mac und Windows): Richten Sie den Google-Zugang wie unter „Google-Kalender und Gmail verbinden“ ein und aktivieren Sie zusätzlich die „Google Drive API“. Tippen Sie in „Galerien“ auf „Google Drive verbinden“ und setzen Sie bei der Anmeldung den Haken für Drive. War Google schon verbunden, verbinden Sie dort neu.',
+    'Die App sieht in Drive nur Dateien, die sie selbst angelegt hat. Sie legt den Ordner „Galerien (Personal Dashboard)“ an. Passwort und Ablaufdatum gibt es bei Drive-Links nicht.',
+    'Mit anderen Clouds (Dropbox, pCloud, WeTransfer und weitere): Laden Sie dort hoch, kopieren Sie den Freigabelink und fügen Sie ihn in „Neue Galerie“ ein.',
     'Im Menü der Galerie: „Link kopieren“, „Nachricht kopieren“ oder „Per E-Mail senden“. Die Nachricht enthält Link, Passwort und Ablaufdatum. Sicherer ist es, das Passwort auf einem zweiten Weg zu schicken.',
     'Die Galerien erscheinen auch beim Kunden und auf der Projektseite.',
     'Beim Löschen einer selbst erzeugten Galerie sperrt die App den Link; die Dateien bleiben in der Cloud.',
@@ -436,7 +438,7 @@ const hilfeThemen = <HilfeThema>[
       [
         'Google verlangt für die Cloud-Konsole die Zwei-Faktor-Anmeldung und in der Regel ein volljähriges Konto.',
         'Öffnen Sie die Google Cloud, wählen Sie oben ein Projekt oder legen Sie eines an.',
-        'Aktivieren Sie unter „APIs und Dienste“ die „Google Calendar API“ und die „Gmail API“.',
+        'Aktivieren Sie unter „APIs und Dienste“ die „Google Calendar API“, die „Gmail API“ und für Galerien die „Google Drive API“.',
         'Richten Sie unter „Google Auth Platform“ den Zustimmungsbildschirm ein. Firmenkonten mit eigener Domain wählen „Intern“, alle anderen „Extern“ und veröffentlichen die App, sonst läuft die Anmeldung nach sieben Tagen ab.',
         'Legen Sie unter „Clients“ einen Client vom Typ „Desktop-App“ an und sichern Sie Client-ID und Clientschlüssel sofort.',
         'Tragen Sie beide in der App unter „Einstellungen“, „Zugänge“ ein und tippen Sie auf „Mit Google verbinden“. Bei „Google hat diese App nicht überprüft“ wählen Sie „Erweitert“ und dann den Weg zu Ihrer App.',

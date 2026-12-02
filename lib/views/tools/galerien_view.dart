@@ -12,6 +12,9 @@ import '../../models/extra.dart';
 import '../../models/profil.dart';
 import '../../models/project.dart';
 import '../../services/galerie.dart';
+import '../../services/google_direkt.dart';
+import '../../services/google_drive.dart';
+import '../../services/speicherziel.dart';
 import '../../services/nextcloud.dart';
 import '../../services/supabase_service.dart';
 import '../../services/zugang.dart';
@@ -86,8 +89,25 @@ class _GalerieListeState extends State<GalerieListe> {
 
   Customer? _kunde(String id) => _kunden.where((k) => k.id == id).firstOrNull;
 
-  Nextcloud _cloud() => Nextcloud(
-      _zugang.cloudAdresse, _zugang.cloudNutzer, _zugang.cloudPasswort);
+  /// Die verbundenen Clouds, in die hochgeladen werden kann.
+  Map<String, Speicherziel Function()> get _ziele => {
+        if (_zugang.cloudPasswort.isNotEmpty) 'Nextcloud': () => Nextcloud(_zugang.cloudAdresse, _zugang.cloudNutzer, _zugang.cloudPasswort),
+        if (_zugang.googleDrive) 'Google Drive': GoogleDrive.new,
+      };
+
+  Future<void> _verbindeDrive() async {
+    if (_zugang.googleId.isEmpty || _zugang.googleGeheimnis.isEmpty) {
+      return _melde('Tragen Sie zuerst unter Einstellungen, „Zugänge“, Client-ID und Clientschlüssel von Google ein. Die Anleitung steht in der Hilfe.');
+    }
+    try {
+      _melde('Bitte melden Sie sich im Browser an und erlauben Sie den Zugriff auf Drive.');
+      await GoogleDirekt.anmelden();
+      await _laden();
+      _melde(_zugang.googleDrive ? 'Google Drive verbunden' : 'Der Zugriff auf Drive wurde nicht erlaubt.');
+    } catch (e) {
+      _melde(e);
+    }
+  }
 
   Future<void> _verbinden() async {
     final adresse = TextEditingController(text: _zugang.cloudAdresse);
@@ -96,7 +116,7 @@ class _GalerieListeState extends State<GalerieListe> {
     final wahl = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Cloud verbinden'),
+        title: const Text('Nextcloud verbinden'),
         content: SizedBox(
           width: 400,
           child: SingleChildScrollView(
@@ -176,7 +196,7 @@ class _GalerieListeState extends State<GalerieListe> {
                 .firstOrNull
                 ?.kundeId,
         vorProjekt: widget.projektId,
-        cloud: _zugang.cloudPasswort.isEmpty ? null : _cloud,
+        ziele: _ziele,
       ),
     );
     if (gespeichert == true) await _laden();
@@ -219,10 +239,10 @@ class _GalerieListeState extends State<GalerieListe> {
             return;
           }
           if (cloud) {
-            if (_zugang.cloudPasswort.isEmpty)
-              throw Exception(
-                  'Verbinden Sie auf diesem Gerät die Cloud, damit der Link gesperrt werden kann.');
-            await _cloud().sperre(g.text('freigabe'));
+            final name = g.text('freigabe').startsWith(GoogleDrive.kennung) ? 'Google Drive' : 'Nextcloud';
+            final ziel = _ziele[name];
+            if (ziel == null) throw Exception('Verbinden Sie auf diesem Gerät $name, damit der Link gesperrt werden kann.');
+            await ziel().sperre(g.text('freigabe'));
           }
           await SupabaseService.deleteExtra(g.id);
           await _laden();
@@ -243,6 +263,9 @@ class _GalerieListeState extends State<GalerieListe> {
             onPressed: l == null ? null : _bearbeiten,
             icon: const Icon(Icons.add_photo_alternate_outlined),
             label: const Text('Neue Galerie')),
+        if (_kannLaden && !_zugang.googleDrive)
+          OutlinedButton.icon(onPressed: _verbindeDrive, icon: const Icon(Icons.add_to_drive), label: const Text('Google Drive verbinden')),
+        if (_zugang.googleDrive) Chip(avatar: const Icon(Icons.add_to_drive, size: 16), label: Text('Drive: ${_zugang.googleMail}')),
         if (_kannLaden)
           OutlinedButton.icon(
               onPressed: _verbinden,
@@ -250,7 +273,7 @@ class _GalerieListeState extends State<GalerieListe> {
                   ? Icons.cloud_off_outlined
                   : Icons.cloud_done_outlined),
               label: Text(_zugang.cloudPasswort.isEmpty
-                  ? 'Cloud verbinden'
+                  ? 'Nextcloud verbinden'
                   : 'Cloud: ${Uri.tryParse(_zugang.cloudAdresse)?.host ?? ''}')),
       ]),
       const SizedBox(height: 12),
@@ -319,15 +342,15 @@ class _GalerieDialog extends StatefulWidget {
       required this.projekte,
       this.vorKunde,
       this.vorProjekt,
-      this.cloud});
+      this.ziele = const {}});
 
   final Extra? galerie;
   final List<Customer> kunden;
   final List<Project> projekte;
   final String? vorKunde, vorProjekt;
 
-  /// null, wenn keine Cloud verbunden ist.
-  final Nextcloud Function()? cloud;
+  /// Leer, wenn keine Cloud verbunden ist.
+  final Map<String, Speicherziel Function()> ziele;
 
   @override
   State<_GalerieDialog> createState() => _GalerieDialogState();
@@ -351,7 +374,10 @@ class _GalerieDialogState extends State<_GalerieDialog> {
   List<PlatformFile> _dateien = [];
   String? _stand, _fehler;
 
-  bool get _neuMitCloud => widget.galerie == null && widget.cloud != null;
+  late String _ziel = widget.ziele.keys.firstOrNull ?? '';
+
+  bool get _neuMitCloud => widget.galerie == null && widget.ziele.isNotEmpty;
+  bool get _driveUpload => _dateien.isNotEmpty && _ziel == 'Google Drive';
 
   static String? _wert(String? id, Iterable<String> vorhanden) =>
       vorhanden.contains(id) ? id : null;
@@ -390,7 +416,7 @@ class _GalerieDialogState extends State<_GalerieDialog> {
       final a = Link.adresse(link);
       if (a == null)
         return setState(() => _fehler =
-            widget.cloud != null && widget.galerie == null
+            _neuMitCloud
                 ? 'Wählen Sie Dateien oder fügen Sie einen Link ein.'
                 : 'Bitte den Galerielink einfügen.');
       link = a;
@@ -401,7 +427,7 @@ class _GalerieDialogState extends State<_GalerieDialog> {
     });
     try {
       if (laden) {
-        final c = widget.cloud!();
+        final c = widget.ziele[_ziel]!();
         final ordner = await c.galerieOrdner(titel, DateTime.now());
         for (var i = 0; i < _dateien.length; i++) {
           final d = _dateien[i];
@@ -410,8 +436,7 @@ class _GalerieDialogState extends State<_GalerieDialog> {
                 _stand = 'Lade ${i + 1} von ${_dateien.length}: ${d.name}');
           await c.lade(ordner, d.name, d.readStream!, d.size);
         }
-        (link, freigabe) = await c.teile(ordner,
-            passwort: _passwort.text.trim(), ablauf: _ablauf);
+        (link, freigabe) = await c.teile(ordner, passwort: _driveUpload ? '' : _passwort.text.trim(), ablauf: _driveUpload ? null : _ablauf);
         anzahl = _dateien.length;
       }
       await SupabaseService.saveExtra(
@@ -419,8 +444,8 @@ class _GalerieDialogState extends State<_GalerieDialog> {
           {
             'titel': titel,
             'link': link,
-            'passwort': _passwort.text.trim(),
-            'ablauf': _ablauf?.toIso8601String().substring(0, 10) ?? '',
+            'passwort': laden && _ziel == 'Google Drive' ? '' : _passwort.text.trim(),
+            'ablauf': laden && _ziel == 'Google Drive' ? '' : _ablauf?.toIso8601String().substring(0, 10) ?? '',
             'kunde_id': _kunde ?? '',
             'projekt_id': _projekt ?? '',
             'freigabe': freigabe,
@@ -488,11 +513,19 @@ class _GalerieDialogState extends State<_GalerieDialog> {
                 ),
                 const SizedBox(height: 12),
                 if (_neuMitCloud) ...[
+                  if (widget.ziele.length > 1) ...[
+                    SegmentedButton<String>(
+                      segments: [for (final n in widget.ziele.keys) ButtonSegment(value: n, label: Text(n))],
+                      selected: {_ziel},
+                      onSelectionChanged: laeuft ? null : (v) => setState(() => _ziel = v.first),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   OutlinedButton.icon(
                       onPressed: laeuft ? null : _waehlen,
                       icon: const Icon(Icons.upload_file),
                       label: Text(_dateien.isEmpty
-                          ? 'Dateien in die Cloud laden'
+                          ? 'Dateien zu $_ziel laden'
                           : '${_dateien.length} Dateien gewählt')),
                   const SizedBox(height: 12),
                 ],
@@ -508,7 +541,7 @@ class _GalerieDialogState extends State<_GalerieDialog> {
                 const SizedBox(height: 12),
                 TextField(
                     controller: _passwort,
-                    enabled: !laeuft && !fest,
+                    enabled: !laeuft && !fest && !_driveUpload,
                     decoration: InputDecoration(
                         labelText: 'Passwort der Galerie (optional)',
                         suffixIcon: _dateien.isEmpty
@@ -523,7 +556,7 @@ class _GalerieDialogState extends State<_GalerieDialog> {
                   label: Text(_ablauf == null
                       ? 'Ablaufdatum (optional)'
                       : 'Gültig bis ${DateFormat('dd.MM.yyyy').format(_ablauf!)}'),
-                  onPressed: laeuft || fest
+                  onPressed: laeuft || fest || _driveUpload
                       ? null
                       : () async {
                           final morgen =
@@ -537,6 +570,10 @@ class _GalerieDialogState extends State<_GalerieDialog> {
                           if (d != null) setState(() => _ablauf = d);
                         },
                 ),
+                if (_driveUpload)
+                  const Padding(
+                      padding: EdgeInsets.only(top: 8),
+                      child: Text('Google Drive bietet für Links kein Passwort und kein Ablaufdatum. Wer den Link hat, kann die Galerie ansehen und herunterladen.')),
                 if (fest)
                   const Padding(
                       padding: EdgeInsets.only(top: 8),

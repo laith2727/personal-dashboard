@@ -2,9 +2,11 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'speicherziel.dart';
+
 /// Eigene Nextcloud (oder ownCloud): Dateien hochladen und einen öffentlichen Link anlegen.
 /// Anmeldung mit einem App-Passwort, nur über https.
-class Nextcloud {
+class Nextcloud implements Speicherziel {
   Nextcloud(String adresse, this.nutzer, this.passwort, {http.Client? client})
       : basis = pruefe(adresse),
         _c = client ?? http.Client();
@@ -73,6 +75,7 @@ class Nextcloud {
   Future<void> teste() => _ordner([wurzel]);
 
   /// Legt den Ordner einer Galerie an und gibt seinen Namen zurück.
+  @override
   Future<String> galerieOrdner(String titel, DateTime jetzt) async {
     await _ordner([wurzel]);
     final ordner = '${name(titel)} ${jetzt.millisecondsSinceEpoch ~/ 1000}';
@@ -80,6 +83,7 @@ class Nextcloud {
     return ordner;
   }
 
+  @override
   Future<void> lade(
       String ordner, String datei, Stream<List<int>> inhalt, int laenge) async {
     final r = http.StreamedRequest('PUT', _dav([wurzel, ordner, name(datei)]))
@@ -93,6 +97,7 @@ class Nextcloud {
   }
 
   /// Öffentlicher Nur-Lese-Link auf den Galerie-Ordner. Gibt (Link, Kennung der Freigabe) zurück.
+  @override
   Future<(String, String)> teile(String ordner,
       {String passwort = '', DateTime? ablauf}) async {
     final r = await _c.post(_shares(), headers: {
@@ -120,6 +125,7 @@ class Nextcloud {
   }
 
   /// Zieht den Link zurück. Die Dateien bleiben in der Cloud.
+  @override
   Future<void> sperre(String freigabe) async {
     final r = await _c.delete(_shares(freigabe),
         headers: {..._kopf, 'OCS-APIRequest': 'true'});
