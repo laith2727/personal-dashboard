@@ -31,11 +31,6 @@ jobs:
         with:
           name: Personal-Dashboard-macOS
           path: Personal-Dashboard-macOS.zip
-      - uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/')
-        with:
-          files: Personal-Dashboard-macOS.zip
-          generate_release_notes: true
 
   windows:
     runs-on: windows-latest
@@ -54,11 +49,6 @@ jobs:
         with:
           name: Personal-Dashboard-Windows
           path: Personal-Dashboard-Windows.zip
-      - uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/')
-        with:
-          files: Personal-Dashboard-Windows.zip
-          generate_release_notes: true
 
   android:
     runs-on: ubuntu-latest
@@ -88,8 +78,23 @@ jobs:
         with:
           name: Personal-Dashboard-Android
           path: Personal-Dashboard-Android.apk
-      # Nur mit festem Schlüssel ins Release: sonst ließe sich ein Update nur nach Deinstallieren (mit Datenverlust) einspielen
-      - uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/') && env.ANDROID_KEYSTORE_FILE != ''
+
+  # Das Release entsteht erst, wenn alle Apps gebaut sind: sonst zeigen die Download-Links kurzzeitig ins Leere
+  release:
+    needs: [macos, windows, android]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
         with:
-          files: Personal-Dashboard-Android.apk
+          path: dateien
+          merge-multiple: true
+      # Ohne festen Signierschlüssel keine Android-App ins Release: ein Update ginge nur mit Datenverlust
+      - name: APK nur mit festem Schlüssel
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: if [ -z "$KEYSTORE" ]; then rm -f dateien/*.apk; fi
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dateien/*
+          generate_release_notes: true
