@@ -27,7 +27,8 @@ Die lokale Version läuft ohne Konto und ohne Server, die Daten bleiben auf Ihre
 - **Kalender** mit Monatsansicht, CSV, optional Google-Kalender in beide Richtungen
 - **E-Mail-Vorlagen**, optional Versand über Gmail mit PDF-Anhang
 - **Content-Planer** und **Social-Analyse** (Instagram-Abruf, TikTok-Import, beste Zeiten, Hashtags, Publikum)
-- **KI-Assistent** mit eigenem, kostenlosem Schlüssel
+- **KI-Assistent**, der Ihre Instagram-Daten kennt, mit eigenem Schlüssel (Groq kostenlos, Claude, ChatGPT, Gemini oder Ihr eigener Server)
+- **Hilfe in der App:** jeder Bereich Schritt für Schritt erklärt
 - **Ihre Daten:** lokal gespeichert, tägliche Sicherungen, Export, Import, Abgleich (auch verschlüsselt), vollständiges Löschen
 
 ## Online-Version und Entwicklung

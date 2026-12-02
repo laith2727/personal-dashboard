@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../config/betrieb.dart';
 import '../../models/insights.dart';
 import '../../services/edge_api.dart';
+import '../../services/ki.dart';
+import '../../services/ki_kontext.dart';
 import '../../services/supabase_service.dart';
+import '../../services/zugang.dart';
 import '../widgets/confirm.dart';
 
 class KiAssistantView extends StatefulWidget {
@@ -20,14 +24,55 @@ class _KiAssistantViewState extends State<KiAssistantView> {
   bool _sending = false;
   String? _chatId;
   List<Map<String, dynamic>> _chats = [];
+  Zugang _zugang = Zugang();
+  bool _geschaeft = false;
+
+  static const _vorschlaege = [
+    'Was steht heute für mich an?',
+    'Welches Video lief am besten und warum?',
+    'Was sollte ich diese Woche posten?',
+    'Wie hat sich mein Konto entwickelt?',
+  ];
 
   @override
   void initState() {
     super.initState();
-    SupabaseService.getInsights().then((i) {
-      if (mounted) setState(() => _insights = i);
-    }).catchError((_) {});
+    _loadInsights();
+    EdgeApi.instagramAktuell().then((_) => _loadInsights());
+    if (Betrieb.lokal) {
+      Zugang.laden().then((z) {
+        if (mounted) {
+          setState(() {
+            _zugang = z;
+            _geschaeft = z.kiGeschaeft;
+          });
+        }
+      });
+    }
     _loadChats();
+  }
+
+  Future<void> _loadInsights() async {
+    try {
+      final i = await SupabaseService.getInsights();
+      if (mounted) setState(() => _insights = i);
+    } catch (_) {}
+  }
+
+  Future<void> _setzeGeschaeft(bool an) async {
+    setState(() => _geschaeft = an);
+    if (!Betrieb.lokal) return;
+    final z = (await Zugang.laden()).mit({'ki_geschaeft': an ? '1' : ''});
+    await Zugang.speichern(z);
+    if (mounted) setState(() => _zugang = z);
+  }
+
+  String get _kopfzeile {
+    final i = _insights;
+    final anbieter = !Betrieb.lokal
+        ? 'Groq'
+        : [KiAnbieter.von(_zugang.kiAnbieter).name, _zugang.kiModell(_zugang.kiAnbieter)].where((t) => t.isNotEmpty).join(', ');
+    return '$anbieter. ${i == null ? 'Noch keine Instagram-Daten.' : 'Instagram @${i.instaUsername ?? '?'} mit ${i.followerCount} Followern und allen gespeicherten Beiträgen.'}';
   }
 
   Future<void> _loadChats() async {
@@ -157,13 +202,18 @@ class _KiAssistantViewState extends State<KiAssistantView> {
       }
       final chatId = _chatId!;
       await SupabaseService.addChatMessage(chatId, 'user', text);
-      final reply = await EdgeApi.askAssistant(text, _insights, history: history);
+      final z = Betrieb.lokal ? await Zugang.laden() : Zugang();
+      final daten = await ladeKiKontext(
+          // online begrenzt der Server die Anfrage, dort läuft Groq
+          maxZeichen: Betrieb.lokal ? KiAnbieter.von(z.kiAnbieter).kontextZeichen : 12000,
+          geschaeft: _geschaeft);
+      final reply = await EdgeApi.askAssistant(text, _insights, daten: daten, history: history);
       if (mounted) setState(() => _msgs.add({'role': 'assistant', 'content': reply}));
       await SupabaseService.addChatMessage(chatId, 'assistant', reply);
       _loadChats();
     } catch (e) {
       if (mounted) {
-        setState(() => _msgs.add({'role': 'assistant', 'content': 'Fehler: $e'}));
+        setState(() => _msgs.add({'role': 'assistant', 'content': 'Fehler: ${e.toString().replaceFirst('Exception: ', '')}'}));
       }
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -249,22 +299,49 @@ class _KiAssistantViewState extends State<KiAssistantView> {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: scheme.surfaceContainerHighest.withOpacity(.4),
-            child: Text(
-              _insights == null
-                  ? 'Keine Instagram-Insights verbunden – Antworten ohne Kontext.'
-                  : 'Kontext: @${_insights!.instaUsername ?? '–'} · ${_insights!.followerCount} Follower · Reichweite ${_insights!.reach}',
-              style: Theme.of(context).textTheme.bodySmall,
+            color: scheme.surfaceContainerLow,
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(_kopfzeile, style: Theme.of(context).textTheme.bodySmall),
+                FilterChip(
+                  label: const Text('Termine, Projekte und Finanzen mitgeben'),
+                  selected: _geschaeft,
+                  onSelected: _setzeGeschaeft,
+                ),
+                if (Betrieb.lokal)
+                  TextButton(
+                    onPressed: () => Navigator.pushNamed(context, '/profil').then((_) async {
+                      final z = await Zugang.laden();
+                      if (mounted) setState(() => _zugang = z);
+                    }),
+                    child: const Text('KI wählen'),
+                  ),
+              ],
             ),
           ),
           Expanded(
             child: _msgs.isEmpty
-                ? const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                          'Fragen Sie z. B.: „Wie kann ich meine Reichweite steigern?“',
-                          textAlign: TextAlign.center),
+                ? Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(24),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          for (final v in _vorschlaege)
+                            ActionChip(
+                              label: Text(v),
+                              onPressed: () {
+                                _ctrl.text = v;
+                                _send();
+                              },
+                            ),
+                        ],
+                      ),
                     ),
                   )
                 : ListView.builder(

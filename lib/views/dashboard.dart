@@ -10,6 +10,7 @@ import '../models/dokument.dart';
 import '../models/finanz.dart';
 import '../models/profil.dart';
 import '../models/project.dart';
+import '../services/edge_api.dart';
 import '../services/supabase_service.dart';
 import '../services/uebersicht.dart';
 
@@ -36,6 +37,7 @@ class _DashboardViewState extends State<DashboardView> {
   @override
   void initState() {
     super.initState();
+    EdgeApi.instagramAktuell(); // hält die Zahlen für Analyse und Assistent frisch
     _laden();
   }
 
@@ -219,6 +221,7 @@ class _DashboardViewState extends State<DashboardView> {
                       OutlinedButton(onPressed: () => _oeffnen('/customers'), child: const Text('Kunden')),
                       OutlinedButton(onPressed: () => _oeffnen('/dokumente'), child: const Text('Rechnung schreiben')),
                       OutlinedButton(onPressed: () => _oeffnen('/zeiten'), child: const Text('Zeit erfassen')),
+                      IconButton(tooltip: 'Hilfe und Anleitung', onPressed: () => Navigator.pushNamed(context, '/hilfe'), icon: const Icon(Icons.help_outline)),
                       IconButton(tooltip: 'Aktualisieren', onPressed: _laden, icon: const Icon(Icons.refresh)),
                     ]),
                     const SizedBox(height: 40),

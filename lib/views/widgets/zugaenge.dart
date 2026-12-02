@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/google_direkt.dart';
+import '../../services/ki.dart';
 import '../../services/zugang.dart';
 
-/// Eigene Schlüssel für KI und Instagram in der lokalen App.
+/// Eigene Schlüssel für KI, Instagram und Google in der lokalen App.
 class Zugaenge extends StatefulWidget {
   const Zugaenge({super.key});
 
@@ -14,7 +15,12 @@ class Zugaenge extends StatefulWidget {
 }
 
 class _ZugaengeState extends State<Zugaenge> {
-  final _groq = TextEditingController();
+  /// Schlüssel und Modell je KI-Anbieter, damit beim Umschalten nichts verloren geht.
+  final _schluessel = {for (final a in KiAnbieter.alle) a.id: TextEditingController()};
+  final _modell = {for (final a in KiAnbieter.alle) a.id: TextEditingController()};
+  final _adresse = TextEditingController();
+  String _anbieter = KiAnbieter.groq.id;
+  bool _laedt = false;
   final _ig = TextEditingController();
   final _gId = TextEditingController();
   final _gGeheim = TextEditingController();
@@ -27,7 +33,12 @@ class _ZugaengeState extends State<Zugaenge> {
       if (!mounted) return;
       setState(() {
         _alt = z;
-        _groq.text = z.groq;
+        _anbieter = KiAnbieter.von(z.kiAnbieter).id;
+        for (final a in KiAnbieter.alle) {
+          _schluessel[a.id]!.text = z.kiSchluessel(a.id);
+          _modell[a.id]!.text = z.kiModell(a.id);
+        }
+        _adresse.text = z.kiAdresse;
         _ig.text = z.instagram;
         _gId.text = z.googleId;
         _gGeheim.text = z.googleGeheimnis;
@@ -37,7 +48,9 @@ class _ZugaengeState extends State<Zugaenge> {
 
   @override
   void dispose() {
-    _groq.dispose();
+    for (final c in [..._schluessel.values, ..._modell.values, _adresse]) {
+      c.dispose();
+    }
     _ig.dispose();
     _gId.dispose();
     _gGeheim.dispose();
@@ -47,7 +60,12 @@ class _ZugaengeState extends State<Zugaenge> {
   Future<void> _speichern() async {
     final ig = _ig.text.trim();
     final z = (await Zugang.laden()).mit({
-      'groq': _groq.text.trim(),
+      'ki_anbieter': _anbieter,
+      for (final a in KiAnbieter.alle) ...{
+        a.id == 'groq' ? 'groq' : 'ki_schluessel_${a.id}': _schluessel[a.id]!.text.trim(),
+        'ki_modell_${a.id}': _modell[a.id]!.text.trim(),
+      },
+      'ki_adresse': _adresse.text.trim(),
       'instagram': ig,
       if (ig != _alt?.instagram) 'instagram_am': '',
       'google_id': _gId.text.trim(),
@@ -57,6 +75,76 @@ class _ZugaengeState extends State<Zugaenge> {
     if (!mounted) return;
     setState(() => _alt = z);
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Zugänge gespeichert')));
+  }
+
+  void _melde(Object e) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+    }
+  }
+
+  Future<void> _modellWaehlen() async {
+    await _speichern();
+    setState(() => _laedt = true);
+    try {
+      final liste = await Ki.modelle(await Zugang.laden());
+      if (!mounted) return;
+      if (liste.isEmpty) throw Exception('Der Anbieter hat keine Modelle gemeldet.');
+      final wahl = await showDialog<String>(
+        context: context,
+        builder: (ctx) => SimpleDialog(
+          title: const Text('Modell wählen'),
+          children: [for (final m in liste) SimpleDialogOption(onPressed: () => Navigator.pop(ctx, m), child: Text(m))],
+        ),
+      );
+      if (wahl != null) {
+        _modell[_anbieter]!.text = wahl;
+        await _speichern();
+      }
+    } catch (e) {
+      _melde(e);
+    } finally {
+      if (mounted) setState(() => _laedt = false);
+    }
+  }
+
+  List<Widget> _ki() {
+    final a = KiAnbieter.von(_anbieter);
+    return [
+      DropdownButtonFormField<String>(
+        key: ValueKey(_anbieter),
+        initialValue: _anbieter,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'KI-Anbieter für den Assistenten'),
+        items: [for (final x in KiAnbieter.alle) DropdownMenuItem(value: x.id, child: Text(x.name))],
+        onChanged: (v) => setState(() => _anbieter = v ?? _anbieter),
+      ),
+      const SizedBox(height: 8),
+      Text(a.hinweis),
+      const SizedBox(height: 12),
+      if (a.id == 'eigen') ...[
+        TextField(
+            controller: _adresse,
+            keyboardType: TextInputType.url,
+            decoration: const InputDecoration(labelText: 'Adresse des Servers', hintText: 'http://localhost:11434/v1')),
+        const SizedBox(height: 12),
+      ],
+      TextField(
+          key: ValueKey('s${a.id}'),
+          controller: _schluessel[a.id],
+          obscureText: true,
+          decoration: InputDecoration(labelText: a.id == 'eigen' ? 'Schlüssel (falls nötig)' : 'Schlüssel für ${a.name}')),
+      _link(a.id == 'eigen' ? 'Ollama herunterladen' : 'Schlüssel erstellen', a.schluesselSeite),
+      TextField(
+          key: ValueKey('m${a.id}'),
+          controller: _modell[a.id],
+          decoration: InputDecoration(
+              labelText: 'Modell',
+              helperText: a.standardModell.isEmpty ? 'Bitte wählen' : 'Leer lassen für ${a.standardModell}',
+              suffixIcon: _laedt
+                  ? const Padding(padding: EdgeInsets.all(12), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)))
+                  : IconButton(tooltip: 'Modelle vom Anbieter laden', icon: const Icon(Icons.list), onPressed: _modellWaehlen))),
+    ];
   }
 
   Future<void> _google(bool verbinden) async {
@@ -90,9 +178,8 @@ class _ZugaengeState extends State<Zugaenge> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const Text('Die App spricht damit direkt mit dem Anbieter. Die Schlüssel bleiben auf diesem Gerät und werden nicht abgeglichen.'),
       const SizedBox(height: 16),
-      TextField(controller: _groq, obscureText: true, decoration: const InputDecoration(labelText: 'Groq-Schlüssel (KI-Assistent, kostenlos)')),
-      _link('Schlüssel bei Groq erstellen', 'https://console.groq.com/keys'),
-      const SizedBox(height: 8),
+      ..._ki(),
+      const SizedBox(height: 24),
       TextField(controller: _ig, obscureText: true, decoration: const InputDecoration(labelText: 'Instagram-Token (Auswertung)')),
       const Text('In Ihrer Meta-App unter „Instagram API“ auf „Token generieren“ tippen. Nötig ist ein Business- oder Creator-Konto.'),
       _link('Meta-Entwicklerseite öffnen', 'https://developers.facebook.com/apps/'),

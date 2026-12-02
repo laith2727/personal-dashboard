@@ -15,6 +15,7 @@ import 'views/auth_view.dart';
 import 'views/legal/legal_views.dart';
 import 'views/dashboard.dart';
 import 'views/einrichtung/einrichtung_view.dart';
+import 'views/hilfe/hilfe_view.dart';
 import 'views/shell/app_shell.dart';
 import 'views/tools/calendar_help_view.dart';
 import 'views/tools/calendar_view.dart';
@@ -96,6 +97,8 @@ class PersonalDashboardApp extends StatelessWidget {
     switch (path) {
       case '/passwort-neu':
         page = NeuesPasswortView(onFertig: () => passwortNeuErwartet = false);
+      case '/hilfe':
+        page = _guard(() => const HilfeView(), path);
       case '/mehr':
         page = _guard(() => const MehrView(), path);
       case '/dashboard':

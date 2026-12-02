@@ -86,7 +86,7 @@ List<_Abschnitt> get _datenschutzLokal => [
       const _Abschnitt('Abgleich zwischen Geräten',
           'Nur wenn Sie ihn einrichten, legt die App eine Datei in dem Ordner oder auf dem WebDAV-Server ab, den Sie wählen. Es gelten die Bedingungen dieses Anbieters. Mit einer Passphrase ist die Datei verschlüsselt.'),
       const _Abschnitt('KI-Assistent und Instagram',
-          'Nur wenn Sie eigene Zugangsschlüssel eintragen: Ihre Nachrichten gehen an Groq (USA), der Instagram-Abruf an Meta, Kalender-Abgleich und E-Mail-Versand an Google. Es gelten deren Datenschutzbestimmungen.'),
+          'Nur wenn Sie eigene Zugänge eintragen: Fragen an den Assistenten gehen an den von Ihnen gewählten Anbieter (Groq, Anthropic, OpenAI, Google oder Ihren eigenen Server), zusammen mit Ihren Instagram-Daten, Beitragstexten und dem Content-Plan. Termine, Projekttitel, Rechnungsbeträge und Finanzsummen gehen nur mit, wenn Sie das im Assistenten einschalten; Kundennamen werden nicht eigens mitgeschickt. Der Instagram-Abruf geht an Meta, Kalender-Abgleich und E-Mail-Versand an Google. Es gelten die Datenschutzbestimmungen dieser Anbieter, die meist außerhalb der EU verarbeiten.'),
       const _Abschnitt('Daten über andere Personen',
           'Speichern Sie Angaben über Kunden, Modelle oder andere Personen, sind Sie dafür selbst verantwortlich.'),
       const _Abschnitt('Löschen und Mitnehmen',
@@ -139,7 +139,8 @@ class DatenschutzView extends StatelessWidget {
                 '• Meta / Instagram (Kennzahlen Ihres Business-Kontos), nur wenn Sie die Verbindung '
                 'selbst herstellen.\n'
                 '• Groq (KI-Antworten), nur wenn Sie den KI-Assistenten nutzen. Dabei werden Ihre '
-                'Nachrichten und ggf. Ihre Instagram-Kennzahlen an Groq in den USA übermittelt. '
+                'Nachrichten, Ihre Instagram-Daten samt Beitragstexten, der Content-Plan und, wenn Sie es einschalten, '
+                'Termine, Projekttitel und Finanzzahlen an Groq in den USA übermittelt. '
                 'Die Übermittlung stützt sich auf Standardvertragsklauseln.\n'
                 'Mit den Dienstleistern bestehen, soweit erforderlich, Verträge zur '
                 'Auftragsverarbeitung.',

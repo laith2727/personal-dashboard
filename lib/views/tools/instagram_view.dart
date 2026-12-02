@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:personal_dashboard/config/betrieb.dart';
 import 'package:personal_dashboard/models/insights.dart';
 import 'package:personal_dashboard/services/edge_api.dart';
+import 'package:personal_dashboard/services/ki_kontext.dart';
 import 'package:personal_dashboard/services/supabase_service.dart';
 
 class InstagramView extends StatefulWidget {
@@ -22,6 +23,9 @@ class _InstagramViewState extends State<InstagramView> {
   void initState() {
     super.initState();
     _load();
+    EdgeApi.instagramAktuell().then((_) {
+      if (mounted) _load();
+    });
   }
 
   Future<void> _disconnect() async {
@@ -135,6 +139,38 @@ class _InstagramViewState extends State<InstagramView> {
     );
   }
 
+  /// Summen der letzten 30 Tage und Profilangaben, soweit Instagram sie liefert.
+  List<Widget> _monat(ThemeData theme, InstagramInsights i, NumberFormat zahl) {
+    final monat = i.reachImpressions['monat'] as Map? ?? const {};
+    final konto = i.reachImpressions['konto'] as Map? ?? const {};
+    Widget zeile(String name, String wert) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: Text(name, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant))),
+            const SizedBox(width: 16),
+            Flexible(child: Text(wert, textAlign: TextAlign.end)),
+          ]),
+        );
+    return [
+      if (monat.isNotEmpty) ...[
+        const SizedBox(height: 24),
+        Text('Letzte 30 Tage', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        for (final e in monat.entries) zeile(monatLabels[e.key] ?? '${e.key}', zahl.format(e.value as num)),
+      ],
+      if (konto.isNotEmpty) ...[
+        const SizedBox(height: 24),
+        Text('Profil', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        if (konto['name'] != null) zeile('Name', '${konto['name']}'),
+        if (konto['follows_count'] != null) zeile('Gefolgt', zahl.format(konto['follows_count'] as num)),
+        if (konto['media_count'] != null) zeile('Beiträge', zahl.format(konto['media_count'] as num)),
+        if (konto['website'] != null) zeile('Webseite', '${konto['website']}'),
+        if (konto['biography'] != null) zeile('Biografie', '${konto['biography']}'),
+      ],
+    ];
+  }
+
   List<Widget> _inhalt(ThemeData theme, ColorScheme scheme) {
     if (_loading) {
       return [const Center(child: CircularProgressIndicator())];
@@ -221,6 +257,16 @@ class _InstagramViewState extends State<InstagramView> {
       Text(
         'Zuletzt aktualisiert: $aktualisiert',
         style: theme.textTheme.bodySmall,
+      ),
+      ..._monat(theme, i, zahl),
+      const SizedBox(height: 16),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(
+          icon: const Icon(Icons.query_stats_outlined),
+          label: const Text('Alle Beiträge und Auswertungen'),
+          onPressed: () => Navigator.pushNamed(context, '/social'),
+        ),
       ),
     ];
   }

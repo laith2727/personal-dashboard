@@ -17,15 +17,29 @@ In Safari [personaldashboard.duckdns.org/lokal/](https://personaldashboard.duckd
 ## Was drin ist
 Pipeline, Kunden, Kalender, Zeiterfassung, Locations, Equipment, Angebote und Rechnungen (PDF), Finanzen, Verträge und Releases (mit Unterschrift), E-Mail-Vorlagen (öffnen in Ihrer Mail-App), Content-Planer, Social-Analyse mit Import von TikTok- und Instagram-Exporten (CSV, JSON).
 
+## Hilfe in der App
+Der Punkt **„Hilfe und Anleitung“** in der Navigation (auf dem Handy das Fragezeichen auf der Startseite) erklärt jeden Bereich Schritt für Schritt und ist durchsuchbar.
+
 ## Erste Einrichtung
 Beim ersten Start lesen Sie die Hinweise zu Ihren Daten, tragen Ihren Namen und Ihre Tätigkeit ein und, wenn Sie möchten, die Angaben für Rechnungen. Alles lässt sich später unter „Einstellungen“ ändern. Nutzen Sie die App schon auf einem anderen Gerät, tippen Sie bei der Namensfrage auf „Ich nutze die App schon auf einem anderen Gerät“.
 
 ## Zugänge für KI, Instagram und Google
 Unter **Einstellungen, „Zugänge“** tragen Sie eigene Schlüssel ein. Die App spricht damit direkt mit dem Anbieter. Die Schlüssel bleiben auf dem Gerät, werden nicht abgeglichen und beim vollständigen Löschen entfernt.
 
-### KI-Assistent (kostenlos)
-1. Auf [console.groq.com/keys](https://console.groq.com/keys) anmelden und „Create API Key“ wählen.
-2. Den Schlüssel in der App bei „Groq-Schlüssel“ eintragen, „Zugänge speichern“.
+### KI-Assistent: eigene KI wählen
+Unter „KI-Anbieter für den Assistenten“ wählen Sie, wer antwortet. Jeder Anbieter behält Schlüssel und Modell, Sie können jederzeit wechseln.
+
+| Anbieter | Schlüssel | Kosten |
+|---|---|---|
+| Groq (voreingestellt) | [console.groq.com/keys](https://console.groq.com/keys) | kostenlos mit Mengenbegrenzung |
+| Claude (Anthropic) | [platform.claude.com](https://platform.claude.com/settings/keys) | nach Verbrauch |
+| ChatGPT (OpenAI) | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) | nach Verbrauch |
+| Gemini (Google) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | kostenloses Kontingent, dann nach Verbrauch |
+| Eigener Server | [Ollama](https://ollama.com), Adresse `http://localhost:11434/v1` | keine, das Modell läuft bei Ihnen |
+
+Ein Abo wie ChatGPT Plus oder Claude Pro enthält **keinen** API-Zugang. Setzen Sie beim Anbieter ein Ausgabenlimit. Das Modell wählen Sie über das Listen-Symbol; Groq und Claude haben ein voreingestelltes.
+
+**Was die KI bekommt:** mit jeder Frage Ihre Instagram-Daten (Konto, 30-Tage-Summen, Verlauf, Zielgruppe, Ranglisten, Beiträge mit Kennzahlen und Text) und den Content-Plan. Termine, Projekttitel, offene Rechnungsbeträge und Finanzsummen nur, wenn Sie „Termine, Projekte und Finanzen mitgeben“ einschalten. Groq und lokale Modelle bekommen wegen ihrer Grenzen eine gekürzte Fassung.
 
 ### Instagram-Auswertung
 Nötig ist ein Instagram-Konto vom Typ „Business“ oder „Creator“.
@@ -33,6 +47,8 @@ Nötig ist ein Instagram-Konto vom Typ „Business“ oder „Creator“.
 2. Ihr Instagram-Konto unter den App-Rollen als Tester hinzufügen und die Einladung in Instagram annehmen.
 3. Bei der Instagram-API „Token generieren“ wählen und die Rechte für Basisdaten und Insights bestätigen.
 4. Das Token in der App bei „Instagram-Token“ eintragen. Danach im Bereich „Instagram“ auf „Instagram jetzt abrufen“ tippen.
+
+Abgerufen werden Profil, bis zu 300 Beiträge mit Kennzahlen (bei Reels auch die mittlere Wiedergabezeit), gerade sichtbare Stories, Summen der letzten 30 Tage, Reichweite je Tag und Zielgruppe. Beim Öffnen der App holt sie neu, wenn der Stand älter als sechs Stunden ist. Direktnachrichten und Kommentartexte werden nicht geholt.
 
 Das Token gilt 60 Tage. Die App verlängert es beim Abruf selbst; wer länger als 60 Tage nicht abruft, erzeugt ein neues.
 
@@ -62,7 +78,7 @@ Abgeglichen wird beim Start, kurz nach jeder Änderung und jede Minute. Je Eintr
 ## Ihre Daten
 - Speicherort (die Datei `personal_dashboard_daten.json`, daneben eine Sicherungskopie `.bak`): macOS `~/Library/Application Support/io.github.laith2727.personaldashboard/`, Windows `%APPDATA%\personaldashboard\personal_dashboard\`.
 - **Automatische Sicherungen** (Mac, Windows, Android): im Unterordner `sicherungen-personal_dashboard_daten.json`, eine je Tag, die letzten sieben. Zurückholen über „Wiederherstellen“.
-- **Sicherung erstellen:** Einstellungen, „Sicherung erstellen“. Mit einer Passphrase (mindestens 8 Zeichen) ist die Datei verschlüsselt und enthält auch Ihre Zugänge (Groq, Instagram, Google) und die Abgleich-Einstellung. Ohne Passphrase nur die Daten.
+- **Sicherung erstellen:** Einstellungen, „Sicherung erstellen“. Mit einer Passphrase (mindestens 8 Zeichen) ist die Datei verschlüsselt und enthält auch Ihre Zugänge (KI, Instagram, Google) und die Abgleich-Einstellung. Ohne Passphrase nur die Daten.
 - **Wiederherstellen** nach Neuinstallation oder auf einem neuen Gerät: beim ersten Start bei der Namensfrage „Aus einer Sicherung wiederherstellen“, später unter Einstellungen „Wiederherstellen“. Bewahren Sie Datei und Passphrase außerhalb des Geräts auf.
 - Es werden keine Daten an uns gesendet, und die App lädt nichts nach.
 - **Löschen:** Einstellungen, „Alle Daten löschen“. Bei eingerichtetem Abgleich wird das auch auf den anderen Geräten gelöscht.

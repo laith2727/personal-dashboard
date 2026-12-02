@@ -1,0 +1,391 @@
+/// Die Texte der Anleitung. Wer an einer Ansicht Beschriftungen ändert, passt sie hier mit an.
+class HilfeThema {
+  const HilfeThema(this.gruppe, this.titel, this.wozu, this.schritte,
+      {this.route, this.link, this.nurLokal});
+
+  final String gruppe;
+  final String titel;
+  final String wozu;
+  final List<String> schritte;
+
+  /// Ziel in der App für den Knopf „Bereich öffnen“.
+  final String? route;
+
+  /// Beschriftung und Adresse einer Seite im Web.
+  final (String, String)? link;
+
+  /// null: gilt in beiden Versionen.
+  final bool? nurLokal;
+
+  bool passt(String suche) =>
+      suche.isEmpty ||
+      '$gruppe $titel $wozu ${schritte.join(' ')}'
+          .toLowerCase()
+          .contains(suche.toLowerCase());
+}
+
+const hilfeThemen = <HilfeThema>[
+  // Anfangen
+  HilfeThema(
+      'Anfangen',
+      'Erste Schritte',
+      'So richten Sie die App in wenigen Minuten ein.',
+      [
+        'Beim ersten Start lesen Sie die Hinweise zu Ihren Daten, setzen den Haken und tragen Namen, Tätigkeit und, wenn Sie möchten, die Angaben für Rechnungen ein.',
+        'Legen Sie unter „Kunden“ Ihren ersten Kunden an und unter „Pipeline“ Ihr erstes Projekt.',
+        'Tragen Sie Termine im „Kalender“ ein. Die Startseite zeigt Ihnen dann jeden Tag, was ansteht.',
+        'Für Instagram-Zahlen und den KI-Assistenten hinterlegen Sie unter „Einstellungen“, „Zugänge“ Ihre eigenen Schlüssel. Die Themen dazu finden Sie weiter unten.',
+        'Erstellen Sie unter „Einstellungen“ eine Sicherung oder richten Sie den Abgleich ein, damit nichts verloren geht.',
+      ],
+      route: '/dashboard'),
+  HilfeThema('Anfangen', 'Aufbau und Navigation', 'Wo Sie was finden.', [
+    'Auf breiten Fenstern steht links die Leiste mit den Gruppen „Arbeit“, „Geschäft“, „Reichweite“ und „Konto“.',
+    'Auf dem Handy liegen unten „Start“, „Projekte“, „Kalender“, „Finanzen“ und „Mehr“. Unter „Mehr“ stehen alle übrigen Bereiche.',
+    'Fast alles, was Sie anlegen, lässt sich antippen oder über das Menü mit den drei Punkten bearbeiten und löschen. Vor dem Löschen fragt die App nach.',
+  ]),
+  HilfeThema('Anfangen', 'Installieren und aktualisieren',
+      'Die App für Mac, Windows, Android und iPhone.', [
+    'Mac: ZIP-Datei entpacken und „Personal Dashboard“ in „Programme“ ziehen. Beim ersten Start mit Rechtsklick „Öffnen“ wählen. Blockiert macOS die App, gehen Sie in die Systemeinstellungen, „Datenschutz & Sicherheit“, „Dennoch öffnen“.',
+    'Windows: ZIP-Datei mit „Alle extrahieren“ entpacken und die EXE-Datei starten. Bei der Warnung „Weitere Informationen“, dann „Trotzdem ausführen“.',
+    'Android: Die APK-Datei öffnen und die Installation aus dieser Quelle erlauben.',
+    'iPhone und iPad: personaldashboard.duckdns.org/lokal/ in Safari öffnen, „Teilen“, „Zum Home-Bildschirm“.',
+    'Für eine neue Version laden Sie die neue Datei und ersetzen die alte App. Ihre Daten liegen getrennt davon und bleiben erhalten. Erstellen Sie vorher trotzdem eine Sicherung.',
+  ],
+      link: (
+        'Downloads öffnen',
+        'https://github.com/laith2727/personal-dashboard/releases/latest'
+      )),
+  HilfeThema(
+      'Anfangen',
+      'Startseite',
+      'Ihr Überblick für den Tag.',
+      [
+        'Oben steht die Begrüßung mit dem Stand des Tages, darunter anstehende Termine und Zahlen zu Ihrem Geschäft.',
+        'Mit „Termin“, „Kunden“, „Rechnung schreiben“ und „Zeit erfassen“ springen Sie direkt zur Aufgabe.',
+        'In der lokalen App holt die Startseite im Hintergrund neue Instagram-Zahlen, wenn der Stand älter als sechs Stunden ist.',
+      ],
+      route: '/dashboard'),
+
+  // Arbeit
+  HilfeThema(
+      'Arbeit',
+      'Pipeline und Projekte',
+      'Jeder Auftrag von der Idee bis zur Lieferung.',
+      [
+        'Tippen Sie auf „Neues Projekt“, vergeben Sie einen Titel und wählen Sie Kunde, Projekttyp (Foto, Video, Gespräch, Kombi) und Status.',
+        'Die Spalten sind „Konzept“, „Shooting“, „Post-Production“ und „Erledigt“. Ziehen Sie eine Karte in eine andere Spalte oder wählen Sie im Menü „Nach …“.',
+        'Im Menü der Karte finden Sie „Öffnen“, „Shotlist“, „Bearbeiten“ und „Löschen“.',
+        'Unter „Öffnen“ tragen Sie Budget, Deadline, Lieferlink zur Galerie und Notizen ein und tippen auf „Details speichern“.',
+        'Die Checkliste füllen Sie mit eigenen Punkten oder über „Vorlage laden“.',
+      ],
+      route: '/pipeline'),
+  HilfeThema(
+      'Arbeit',
+      'Shotlist',
+      'Die Szenen eines Drehs planen und abhaken.',
+      [
+        'Öffnen Sie in der „Pipeline“ das Menü eines Projekts und wählen Sie „Shotlist“.',
+        'Fügen Sie mit „Szene“ eine Einstellung hinzu: Einstellungsgröße, Kamerabewegung, Beschreibung und Ton.',
+        'Haken Sie beim Dreh ab, was im Kasten ist. Oben sehen Sie, wie viele Szenen fertig sind.',
+        'Über „Mehr“ bearbeiten oder löschen Sie eine Szene.',
+      ],
+      route: '/pipeline'),
+  HilfeThema(
+      'Arbeit',
+      'Kunden',
+      'Alle Kontakte mit Umsatz an einem Ort.',
+      [
+        'Tippen Sie auf „Neuer Kunde“. Nur der Name ist Pflicht; Unternehmen, Instagram, E-Mail, Telefon und Notizen sind freiwillig.',
+        'Mit „Suchen“ filtern Sie die Liste. Ein Antippen zeigt die Einzelheiten und den bezahlten Umsatz aus Ihren Rechnungen.',
+        'Kunden wählen Sie danach bei Projekten, Terminen, Rechnungen und Verträgen aus.',
+      ],
+      route: '/customers'),
+  HilfeThema(
+      'Arbeit',
+      'Kalender',
+      'Termine und Aufgaben in Monatsansicht und Liste.',
+      [
+        'Legen Sie mit „Eintrag“ einen „Termin“ oder eine „Aufgabe“ an: Titel, Beginn, auf Wunsch Ende oder „Ganztägig“, Kunde, Projekt, Ort und Notizen.',
+        'Blättern Sie mit den Pfeilen durch die Monate; „Heute“ führt zurück. Ein Tipp auf einen Tag zeigt dessen Einträge.',
+        'Aufgaben haken Sie als „Erledigt“ ab.',
+        'Im Menü finden Sie „CSV importieren“, „CSV exportieren“ und „So geht’s“ mit der Anleitung zum Umzug aus Google oder Outlook.',
+        'Für den Abgleich mit Google siehe „Google-Kalender und Gmail verbinden“.',
+      ],
+      route: '/calendar'),
+  HilfeThema(
+      'Arbeit',
+      'Zeiterfassung',
+      'Arbeitszeit mit Timer oder nachträglich erfassen.',
+      [
+        'Wählen Sie auf Wunsch Projekt, Beschreibung und Stundensatz und tippen Sie auf „Start“. „Stop“ beendet den Timer.',
+        'Vergessene Zeiten tragen Sie über „Manuell hinzufügen“ nach.',
+        '„Diesen Monat“ zeigt die Summe. Bei hinterlegtem Stundensatz steht der Betrag beim Eintrag.',
+      ],
+      route: '/zeiten'),
+  HilfeThema(
+      'Arbeit',
+      'Locations',
+      'Ihre Drehorte mit Kontakt und Kosten.',
+      [
+        'Legen Sie einen Ort an: Name, Adresse, auf Wunsch Google-Maps-Link, Kontakt, Kosten und Notizen.',
+        'Die Suche findet Name, Adresse oder Kontakt. „In Karten öffnen“ zeigt den Ort auf der Karte.',
+      ],
+      route: '/locations'),
+  HilfeThema(
+      'Arbeit',
+      'Equipment',
+      'Ihre Ausrüstung mit Seriennummern und Wert.',
+      [
+        'Legen Sie ein Gerät an: Name, Kategorie, Hersteller, Seriennummer, Kaufdatum, Kaufpreis, Status und Notizen.',
+        'Der Status ist „Verfügbar“, „Verliehen“, „In Reparatur“ oder „Verkauft“.',
+        'Oben sehen Sie den Gesamtwert. Die Suche hilft bei Versicherungsfällen, eine Seriennummer schnell zu finden.',
+      ],
+      route: '/equipment'),
+
+  // Geschäft
+  HilfeThema(
+      'Geschäft',
+      'Angebote und Rechnungen',
+      'Vom Angebot bis zur bezahlten Rechnung.',
+      [
+        'Prüfen Sie zuerst unter „Firmendaten“ beziehungsweise „Einstellungen“ Ihre Anschrift, Bankverbindung, Steuerangaben und das Rechnungskürzel.',
+        'Wählen Sie den Reiter „Angebote“ oder „Rechnungen“ und legen Sie ein Dokument an. Die Nummer vergibt die App.',
+        'Wählen Sie Kunde und Projekt, fügen Sie mit „Position hinzufügen“ Beschreibung, Menge und Preis ein und wählen Sie den USt-Satz (0, 7 oder 19 Prozent). Als Kleinunternehmer nach § 19 UStG wird keine Umsatzsteuer ausgewiesen.',
+        'Über das Menü erzeugen Sie mit „PDF exportieren“ die Datei zum Verschicken.',
+        'Bei einem angenommenen Angebot wählen Sie „In Rechnung umwandeln“. Die Rechnung ist dann in 14 Tagen fällig.',
+        'Ist das Geld da, wählen Sie „Bezahlt und Einnahme buchen“. Die Einnahme erscheint in den Finanzen.',
+        'Die App ersetzt keine Steuerberatung. Prüfen Sie Pflichtangaben selbst.',
+      ],
+      route: '/dokumente'),
+  HilfeThema(
+      'Geschäft',
+      'Finanzen',
+      'Einnahmen, Ausgaben und Gewinn.',
+      [
+        'Tippen Sie auf „Buchung“, wählen Sie „Einnahme“ oder „Ausgabe“ und tragen Sie Betrag, Kategorie, Beschreibung und Datum ein. Projekt und Kunde sind freiwillig.',
+        'Mit den Pfeilen wechseln Sie den Monat. Sie sehen Gewinn, Verteilung „Nach Kategorie“ und die letzten sechs Monate.',
+        '„CSV kopieren“ legt die Buchungen in die Zwischenablage, zum Einfügen in eine Tabelle oder für die Steuerberatung.',
+      ],
+      route: '/finanzen'),
+  HilfeThema(
+      'Geschäft',
+      'Verträge und Releases',
+      'Aufträge und Einverständnisse direkt unterschreiben lassen.',
+      [
+        'Tippen Sie auf „Neu“ und wählen Sie „Fotografie-Auftrag“, „Videoproduktion“, „Model-Release“ oder „Property-Release“.',
+        'Ergänzen Sie Vertragspartner, Projekt, Ort, Termin und Nutzungsrechte und prüfen Sie den Vertragstext.',
+        'Mit „Ich unterschreibe“ und „Partner unterschreibt“ wird mit Finger oder Maus unterschrieben.',
+        'Über „PDF“ erhalten Sie das Dokument. Unterschriebene Verträge sind gesperrt; „Entsperren“ entfernt beide Unterschriften.',
+        'Die Vorlagen sind allgemeine Muster und keine Rechtsberatung.',
+      ],
+      route: '/vertraege'),
+  HilfeThema(
+      'Geschäft',
+      'E-Mail-Vorlagen',
+      'Häufige Nachrichten in Sekunden.',
+      [
+        'Wählen Sie eine Vorlage: Anfrage beantworten, Angebot senden, Terminbestätigung, Auslieferung, Rechnung senden, Zahlungserinnerung oder Nachfassen.',
+        'Wählen Sie Kunde und Projekt. Anrede, Projektname und Ihr Name werden eingesetzt; Betreff und Text können Sie ändern.',
+        '„In Mail-App öffnen“ übergibt die Nachricht an Ihr Mailprogramm, „Text kopieren“ legt sie in die Zwischenablage.',
+        'Mit verbundenem Gmail wählen Sie „Über Gmail senden“ und hängen dabei auf Wunsch ein PDF an.',
+      ],
+      route: '/mail'),
+
+  // Reichweite
+  HilfeThema(
+      'Reichweite',
+      'Content-Planer',
+      'Beiträge von der Idee bis zur Veröffentlichung.',
+      [
+        'Legen Sie eine Idee an: Titel, Plattform, Format, Status, Termin, Caption, Hashtags, Projekt, Kunde, Link und Notizen.',
+        '„Beste Zeit vorschlagen“ nutzt Ihre bisherigen Beiträge für einen Terminvorschlag.',
+        'Wechseln Sie zwischen „Board“, „Liste“ und „Agenda“. Der Status ist „Idee“, „Geplant“, „Produziert“ oder „Veröffentlicht“.',
+        'Im Menü eines Eintrags finden Sie „Status wechseln“, „In Kalender eintragen“, „Duplizieren“ und „Löschen“.',
+      ],
+      route: '/content'),
+  HilfeThema(
+      'Reichweite',
+      'Automatisch auf Instagram veröffentlichen',
+      'Die Datei wird zum Termin von selbst veröffentlicht.',
+      [
+        'Verbinden Sie Instagram im Bereich „Instagram“.',
+        'Legen Sie im „Content-Planer“ einen Instagram-Eintrag als Reel, Foto oder Story mit Termin in der Zukunft an.',
+        'Laden Sie ein Video (MP4, MOV) oder ein JPEG-Bild bis 50 MB hoch und schalten Sie „Zum Termin automatisch veröffentlichen“ ein.',
+        'Der Server prüft alle fünf Minuten. Nach dem Veröffentlichen wird die Datei gelöscht.',
+      ],
+      route: '/content',
+      nurLokal: false),
+  HilfeThema(
+      'Reichweite',
+      'Social-Analyse',
+      'Alle Kennzahlen Ihrer Beiträge im Detail.',
+      [
+        'Filtern Sie oben nach Plattform und Zeitraum (30 Tage, 90 Tage, 12 Monate, Gesamt).',
+        '„Übersicht“ zeigt Summen, Verlauf und Empfehlungen, „Beiträge“ jede Veröffentlichung mit Sortierung nach Aufrufen, Reichweite, Engagement und mehr.',
+        '„Beste Zeiten“ zeigt Wochentage und Uhrzeiten, „Inhalte“ vergleicht Formate, Hashtags und Textlängen, „Publikum“ Länder, Städte, Alter und Geschlecht (Instagram liefert das erst ab 100 Followern).',
+        'Unter „Daten“ rufen Sie Instagram ab, importieren Dateien oder löschen gespeicherte Beiträge. Mit „Beitrag“ tragen Sie auch von Hand nach.',
+        'Die Engagement-Rate ist der Anteil der Interaktionen an der Reichweite, ersatzweise an den Aufrufen.',
+      ],
+      route: '/social'),
+  HilfeThema(
+      'Reichweite',
+      'TikTok und andere Dateien importieren',
+      'Zahlen ohne Schnittstelle übernehmen.',
+      [
+        'Öffnen Sie TikTok Studio im Browser und laden Sie unter „Analysen“ den Export als CSV herunter.',
+        'In der App: „Social-Analyse“, Reiter „Daten“, Plattform wählen und „Datei wählen“.',
+        'Erkannt werden deutsche und englische Spaltennamen sowie JSON-Dateien. Mit „Importierte Beiträge löschen“ nehmen Sie den Import zurück.',
+      ],
+      route: '/social'),
+  HilfeThema(
+      'Reichweite',
+      'Instagram verbinden (eigenes Token)',
+      'Damit die App Ihr Konto selbst abrufen kann.',
+      [
+        'Sie brauchen ein Instagram-Konto vom Typ „Business“ oder „Creator“. Umstellen: Instagram, Einstellungen, „Kontotyp und Tools“.',
+        'Öffnen Sie die Meta-Entwicklerseite, melden Sie sich an und legen Sie eine eigene App an. Fügen Sie das Produkt „Instagram“ (API mit Instagram-Anmeldung) hinzu.',
+        'Tragen Sie Ihr Instagram-Konto unter den App-Rollen als Tester ein und nehmen Sie die Einladung in Instagram an (Einstellungen, „Website-Berechtigungen“, „Apps und Websites“, „Tester-Einladungen“).',
+        'Wählen Sie bei der Instagram-API „Token generieren“ und bestätigen Sie die Rechte für Basisdaten und Insights.',
+        'Kopieren Sie das Token in der App nach „Einstellungen“, „Zugänge“, „Instagram-Token“ und tippen Sie auf „Zugänge speichern“.',
+        'Öffnen Sie „Instagram“ und tippen Sie auf „Instagram jetzt abrufen“. Der erste Abruf dauert bei vielen Beiträgen einige Minuten.',
+        'Das Token gilt 60 Tage und wird beim Abruf automatisch verlängert. War die App länger ungenutzt, erzeugen Sie ein neues.',
+      ],
+      route: '/profil',
+      link: (
+        'Meta-Entwicklerseite öffnen',
+        'https://developers.facebook.com/apps/'
+      ),
+      nurLokal: true),
+  HilfeThema(
+      'Reichweite',
+      'Was von Instagram geholt wird',
+      'Der Umfang des Abrufs und seine Grenzen.',
+      [
+        'Profil: Name, Biografie, Webseite, Follower, Gefolgte und Zahl der Beiträge.',
+        'Bis zu 300 Beiträge und Reels mit Aufrufen, Reichweite, Likes, Kommentaren, Geteilt, Gespeichert und bei Reels der mittleren Wiedergabezeit.',
+        'Gerade sichtbare Stories. Instagram gibt sie nur 24 Stunden heraus; was abgerufen wurde, bleibt in der App.',
+        'Summen der letzten 30 Tage (zum Beispiel Aufrufe, erreichte Konten, Tipps auf Profil-Links), die Reichweite je Tag und die Zielgruppe.',
+        'Die App ruft beim Öffnen ab, wenn der Stand älter als sechs Stunden ist. Die Follower-Kurve wächst deshalb mit jedem Tag, an dem Sie die App nutzen.',
+        'Nicht enthalten sind Direktnachrichten, die Texte von Kommentaren und fremde Konten. Welche Werte ankommen, entscheidet Instagram je nach Konto und Beitrag.',
+      ],
+      route: '/instagram',
+      nurLokal: true),
+  HilfeThema(
+      'Reichweite',
+      'KI-Assistent benutzen',
+      'Ihr täglicher Begleiter, der Ihre Zahlen kennt.',
+      [
+        'Öffnen Sie „KI-Assistent“ und tippen Sie auf einen Vorschlag wie „Welches Video lief am besten und warum?“ oder stellen Sie eine eigene Frage.',
+        'Mit jeder Frage gehen Ihre Instagram-Daten und der Content-Plan an den gewählten Anbieter: Summen, Ranglisten und die Liste Ihrer Beiträge mit Kennzahlen und Text.',
+        'Schalten Sie „Termine, Projekte und Finanzen mitgeben“ ein, wenn die KI auch Ihren Tag und Ihr Geschäft kennen soll. Kundennamen werden nicht eigens mitgeschickt; Titel von Terminen und Projekten gehen so mit, wie Sie sie geschrieben haben.',
+        'Frühere Gespräche finden Sie über das Uhr-Symbol; dort können Sie sie umbenennen und löschen.',
+        'Eine KI kann sich irren. Prüfen Sie wichtige Zahlen in der Social-Analyse.',
+      ],
+      route: '/ki'),
+  HilfeThema(
+      'Reichweite',
+      'Eigene KI wählen und Schlüssel hinterlegen',
+      'Groq, Claude, ChatGPT, Gemini oder ein eigener Server.',
+      [
+        'Öffnen Sie „Einstellungen“, „Zugänge“ und wählen Sie bei „KI-Anbieter für den Assistenten“ Ihren Anbieter.',
+        'Tippen Sie auf „Schlüssel erstellen“, melden Sie sich beim Anbieter an, erzeugen Sie einen API-Schlüssel und fügen Sie ihn in der App ein.',
+        'Wichtig: Ein Abo wie ChatGPT Plus oder Claude Pro enthält keinen API-Zugang. Die Schnittstelle wird beim Anbieter getrennt nach Verbrauch abgerechnet. Setzen Sie dort ein Ausgabenlimit.',
+        'Wählen Sie über das Listen-Symbol bei „Modell“ ein Modell. Groq und Claude haben ein voreingestelltes, bei ChatGPT, Gemini und eigenem Server wählen Sie selbst.',
+        'Tippen Sie auf „Zugänge speichern“. Sie können jederzeit wechseln; jeder Anbieter behält Schlüssel und Modell.',
+        'Eigener Server: Mit Ollama installieren Sie ein Modell auf Ihrem Rechner und tragen als Adresse http://localhost:11434/v1 ein. Dann verlässt nichts das Gerät. Ohne https sind nur Adressen im eigenen Netz erlaubt.',
+        'Aus der Web-App im Browser erlauben manche Anbieter und eigene Server keine direkten Anfragen. Nutzen Sie dann die installierte App.',
+      ],
+      route: '/profil',
+      link: ('Ollama herunterladen', 'https://ollama.com'),
+      nurLokal: true),
+  HilfeThema(
+      'Reichweite',
+      'Links',
+      'Schnellzugriff auf Ihre Dienste.',
+      [
+        'Die Seite öffnet häufig genutzte Dienste wie Cloud-Speicher, Postfach, Instagram, YouTube Studio und Notion im Browser.',
+      ],
+      route: '/links'),
+
+  // Konto und Daten
+  HilfeThema(
+      'Konto und Daten',
+      'Google-Kalender und Gmail verbinden',
+      'Mit Ihrem eigenen Google-Zugang (Mac und Windows).',
+      [
+        'Google verlangt für die Cloud-Konsole die Zwei-Faktor-Anmeldung und in der Regel ein volljähriges Konto.',
+        'Öffnen Sie die Google Cloud, wählen Sie oben ein Projekt oder legen Sie eines an.',
+        'Aktivieren Sie unter „APIs und Dienste“ die „Google Calendar API“ und die „Gmail API“.',
+        'Richten Sie unter „Google Auth Platform“ den Zustimmungsbildschirm ein. Firmenkonten mit eigener Domain wählen „Intern“, alle anderen „Extern“ und veröffentlichen die App, sonst läuft die Anmeldung nach sieben Tagen ab.',
+        'Legen Sie unter „Clients“ einen Client vom Typ „Desktop-App“ an und sichern Sie Client-ID und Clientschlüssel sofort.',
+        'Tragen Sie beide in der App unter „Einstellungen“, „Zugänge“ ein und tippen Sie auf „Mit Google verbinden“. Bei „Google hat diese App nicht überprüft“ wählen Sie „Erweitert“ und dann den Weg zu Ihrer App.',
+        'Im „Kalender“ wählen Sie im Google-Menü „Jetzt synchronisieren“.',
+        'Verbinden Sie Google nur auf einem Gerät und gleichen Sie die anderen mit der App ab, sonst können Termine doppelt entstehen.',
+      ],
+      route: '/profil',
+      link: (
+        'Google Cloud öffnen',
+        'https://console.cloud.google.com/apis/credentials'
+      ),
+      nurLokal: true),
+  HilfeThema(
+      'Konto und Daten',
+      'Geräte abgleichen',
+      'Dieselben Daten auf Rechner und Handy.',
+      [
+        'Öffnen Sie „Einstellungen“, „Geräte abgleichen“ und tragen Sie auf jedem Gerät dasselbe ein.',
+        '„Ordner“ (Mac, Windows): ein Ordner, den iCloud Drive, Dropbox, OneDrive, Google Drive oder Syncthing abgleicht.',
+        '„WebDAV“ (alle Geräte): Nextcloud, ownCloud oder ein eigenes NAS mit https-Adresse.',
+        'Eine Passphrase verschlüsselt die abgelegte Datei. Ohne sie ist die Datei nicht lesbar.',
+        'Abgeglichen wird beim Start, kurz nach Änderungen und jede Minute. Je Eintrag gewinnt die neuere Änderung. Zugänge und Schlüssel werden nicht abgeglichen.',
+      ],
+      route: '/profil',
+      nurLokal: true),
+  HilfeThema(
+      'Konto und Daten',
+      'Sichern und wiederherstellen',
+      'Damit nach einer Neuinstallation alles zurück ist.',
+      [
+        'Wählen Sie unter „Einstellungen“ „Sicherung erstellen“.',
+        'Mit einer Passphrase (mindestens acht Zeichen) ist die Datei verschlüsselt und enthält auch Ihre Zugänge und die Abgleich-Einstellung. Ohne Passphrase enthält sie nur die Daten.',
+        'Bewahren Sie Datei und Passphrase außerhalb des Geräts auf. Eine vergessene Passphrase kann niemand zurücksetzen.',
+        'Zurückholen: beim ersten Start „Aus einer Sicherung wiederherstellen“ oder später unter „Einstellungen“ „Wiederherstellen“.',
+        'Mac, Windows und Android legen zusätzlich täglich eine Sicherung an und behalten die letzten sieben.',
+      ],
+      route: '/profil',
+      nurLokal: true),
+  HilfeThema(
+      'Konto und Daten',
+      'Einstellungen und Löschen',
+      'Ihre Angaben ändern, mitnehmen oder alles entfernen.',
+      [
+        'Unter „Einstellungen“ ändern Sie Name, Tätigkeit und die Angaben für Rechnungen und tippen auf „Speichern“.',
+        'Dort nehmen Sie Ihre Daten auch als Datei mit.',
+        'Zum vollständigen Löschen tippen Sie zur Bestätigung LÖSCHEN ein. Bei eingerichtetem Abgleich können Sie wählen, ob auch die anderen Geräte geleert werden.',
+      ],
+      route: '/profil'),
+  HilfeThema(
+      'Konto und Daten',
+      'Datenschutz: wo liegen meine Daten',
+      'Was auf dem Gerät bleibt und was es verlässt.',
+      [
+        'Die App läuft ohne Konto und ohne unseren Server. Alle Eingaben liegen in einer Datei auf Ihrem Gerät.',
+        'Nach außen geht nur etwas, wenn Sie es einrichten: KI-Anbieter, Instagram, Google und Ihr Abgleich-Ziel.',
+        'Zugangsschlüssel liegen unverschlüsselt im Programmordner dieses Geräts. Schützen Sie Ihr Gerät mit Passwort und Festplattenverschlüsselung.',
+      ],
+      route: '/datenschutz',
+      nurLokal: true),
+  HilfeThema('Konto und Daten', 'Wenn etwas nicht klappt',
+      'Häufige Meldungen und ihre Lösung.', [
+    '„Hat den Schlüssel abgelehnt“: Schlüssel neu kopieren, auf Leerzeichen achten und prüfen, ob er zum gewählten Anbieter gehört.',
+    '„Grenze erreicht“: kurz warten. Bei kostenpflichtigen Anbietern Guthaben und Limit prüfen.',
+    'Instagram meldet ein abgelaufenes Token: in der Meta-App ein neues erzeugen und eintragen.',
+    'Google „redirect_uri_mismatch“ oder „invalid_client“: Der Client ist kein Desktop-Client oder der Schlüssel falsch kopiert.',
+    'Abgleich „Passphrase stimmt nicht“: auf allen Geräten dieselbe Passphrase eintragen.',
+    'Bleibt der Fehler, beschreiben Sie ihn auf der Projektseite unter „Issues“. Fügen Sie dort niemals Schlüssel oder Passwörter ein.',
+  ],
+      link: (
+        'Fehler melden',
+        'https://github.com/laith2727/personal-dashboard/issues'
+      )),
+];

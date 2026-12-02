@@ -12,7 +12,7 @@ class Ziel {
 }
 
 const navigation = <String, List<Ziel>>{
-  '': [Ziel('/dashboard', 'Start', Icons.home_outlined)],
+  '': [Ziel('/dashboard', 'Start', Icons.home_outlined), Ziel('/hilfe', 'Hilfe und Anleitung', Icons.help_outline)],
   'Arbeit': [
     Ziel('/pipeline', 'Pipeline', Icons.view_kanban_outlined),
     Ziel('/customers', 'Kunden', Icons.people_outline),

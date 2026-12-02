@@ -7,11 +7,23 @@ import 'local_persistence_stub.dart'
 /// Eigene Zugänge der lokalen App. Sie bleiben auf diesem Gerät und werden nicht abgeglichen.
 /// shortcut: unverschlüsselt in der Programmdaten-Datei; für höhere Ansprüche den Schlüsselbund nutzen.
 class Zugang {
-  Zugang([Map<String, String> werte = const {}]) : _w = {...werte}..removeWhere((_, v) => v.isEmpty);
+  Zugang([Map<String, String> werte = const {}])
+      : _w = {...werte}..removeWhere((_, v) => v.isEmpty);
 
   final Map<String, String> _w;
 
   String get groq => _w['groq'] ?? '';
+
+  /// Gewählter KI-Anbieter (siehe `KiAnbieter`), je Anbieter eigener Schlüssel und eigenes Modell.
+  String get kiAnbieter => _w['ki_anbieter'] ?? 'groq';
+  String kiSchluessel(String anbieter) =>
+      _w[anbieter == 'groq' ? 'groq' : 'ki_schluessel_$anbieter'] ?? '';
+  String kiModell(String anbieter) => _w['ki_modell_$anbieter'] ?? '';
+  String get kiAdresse => _w['ki_adresse'] ?? '';
+
+  /// Sollen auch Termine, Projekte und Finanzen an die KI gehen?
+  bool get kiGeschaeft => _w['ki_geschaeft'] == '1';
+
   String get instagram => _w['instagram'] ?? '';
   DateTime? get instagramAm => DateTime.tryParse(_w['instagram_am'] ?? '');
   String get googleId => _w['google_id'] ?? '';
@@ -28,7 +40,8 @@ class Zugang {
   Zugang mit(Map<String, String> neu) => Zugang({..._w, ...neu});
 
   static LocalPersistence? _ablage;
-  static LocalPersistence get _speicher => _ablage ??= persist.createPersistence('zugang.json');
+  static LocalPersistence get _speicher =>
+      _ablage ??= persist.createPersistence('zugang.json');
   static Zugang? _cache;
 
   /// Für Tests: eigener Speicher.
@@ -40,7 +53,9 @@ class Zugang {
   static Future<Zugang> laden() async {
     if (_cache != null) return _cache!;
     final roh = await _speicher.load();
-    final j = roh == null ? const <String, dynamic>{} : jsonDecode(roh) as Map<String, dynamic>;
+    final j = roh == null
+        ? const <String, dynamic>{}
+        : jsonDecode(roh) as Map<String, dynamic>;
     return _cache = Zugang({for (final e in j.entries) e.key: '${e.value}'});
   }
 

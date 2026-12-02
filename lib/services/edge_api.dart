@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../config/betrieb.dart';
 import '../models/insights.dart';
 import 'direkt.dart';
+import 'ki.dart';
 import 'google_direkt.dart';
 import 'supabase_service.dart';
 import 'zugang.dart';
@@ -51,6 +52,24 @@ class EdgeApi {
   }
 
   // Gmail
+  static Future<void>? _laeuft;
+
+  /// Lokale App: holt Instagram neu, wenn der Stand älter als sechs Stunden ist. Fehler bleiben still.
+  static Future<void> instagramAktuell() => !Betrieb.lokal
+      ? Future.value()
+      : _laeuft ??= () async {
+          try {
+            if ((await Zugang.laden()).instagram.isEmpty) return;
+            final stand = (await SupabaseService.getInsights())?.updatedAt;
+            if (stand != null && DateTime.now().difference(stand).inHours < 6) return;
+            await instagramSync();
+          } catch (_) {
+            // der Abruf auf der Instagram-Seite zeigt die Ursache an
+          } finally {
+            _laeuft = null;
+          }
+        }();
+
   static Future<Map<String, dynamic>> instagramSync() async {
     if (!Betrieb.lokal) return _invoke('social', {'action': 'instagram_sync'});
     var z = await Zugang.laden();
@@ -120,20 +139,22 @@ class EdgeApi {
     await _call({'action': 'google_disconnect'});
   }
 
+  /// [daten] ist die Zusammenfassung aus `ladeKiKontext`.
   static Future<String> askAssistant(
     String message,
     InstagramInsights? insights, {
+    String daten = '',
     List<Map<String, String>> history = const [],
   }) async {
     if (Betrieb.lokal) {
-      return Direkt.ki((await Zugang.laden()).groq, message, insights, history);
+      return Ki.frage(await Zugang.laden(), message, daten, history);
     }
     final data = await _call({
       'action': 'ai_chat',
-      'model': 'llama-3.1-70b-versatile',
       'message': message,
       'history': history,
-      'context': insights?.toJson(),
+      // der Server hängt den Kontext als Text an seine Anweisung an
+      'context': {...?insights?.toJson(), 'daten': daten},
     });
     return (data['reply'] ?? data['result'] ?? '').toString();
   }

@@ -327,7 +327,8 @@ class SupabaseService {
       if (l.length < 1000) return out;
     }
   }
-  static Future<void> saveSocialPosts(List<SocialPost> posts) async {
+  /// [nurWerte]: fehlende Werte lassen den gespeicherten Stand stehen (nur lokal, online braucht der Stapel gleiche Spalten).
+  static Future<void> saveSocialPosts(List<SocialPost> posts, {bool nurWerte = false}) async {
     final uid = _uid;
     // Gleiche externe_id in einem Stapel würde den ganzen Upsert abbrechen.
     final eindeutig = <String, SocialPost>{};
@@ -338,6 +339,11 @@ class SupabaseService {
     final rows = [
       for (final p in [...eindeutig.values, ...ohneId]) {...p.toJson(), 'user_id': uid}
     ];
+    if (nurWerte) {
+      for (final r in rows) {
+        r.removeWhere((_, v) => v == null);
+      }
+    }
     for (var i = 0; i < rows.length; i += 100) {
       await _db
           .from('social_posts')
@@ -385,7 +391,8 @@ class SupabaseService {
 
   /// Lokale App: speichert, was direkt von Instagram geholt wurde.
   static Future<void> speichereInstagram(InstagramStand s) async {
-    await saveSocialPosts(s.beitraege);
+    // scheitert beim Abruf eine Kennzahl (etwa an Instagrams Mengengrenze), bleibt der alte Wert
+    await saveSocialPosts(s.beitraege, nurWerte: true);
     for (final t in s.tage) {
       await _db.from('social_tagesstand').upsert({...t, 'plattform': 'instagram', 'user_id': _uid}, onConflict: 'user_id,plattform,tag');
     }
@@ -398,7 +405,12 @@ class SupabaseService {
       'user_id': _uid,
       'insta_username': s.konto,
       'follower_count': s.follower,
-      'reach_impressions': {'reach': reichweite, 'interactions': s.beitraege.fold<int>(0, (a, p) => a + p.inter)},
+      'reach_impressions': {
+        'reach': reichweite,
+        'interactions': s.beitraege.fold<int>(0, (a, p) => a + p.inter),
+        'konto': s.profil,
+        'monat': s.monat,
+      },
       'updated_at': DateTime.now().toUtc().toIso8601String(),
     }, onConflict: 'id');
   }
