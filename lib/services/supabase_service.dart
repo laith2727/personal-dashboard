@@ -248,7 +248,10 @@ class SupabaseService {
           .toList();
   static Future<void> saveFinanz(FinanzEintrag f) =>
       _save('finanzen', f.id, f.toJson());
-  static Future<void> deleteFinanz(String id) => _delete('finanzen', id);
+  static Future<void> deleteFinanz(String id) async {
+    await _delete('finanzen', id);
+    await _db.from('extras').delete().eq('art', 'beleg').eq('bezug', id);
+  }
 
   // Angebote & Rechnungen
   static Future<List<Dokument>> getDokumente() async =>

@@ -219,6 +219,18 @@ const hilfeThemen = <HilfeThema>[
     'Zeiten mit Stundensatz rechnen Sie mit „… abrechnen“ ab: Es entsteht ein Rechnungsentwurf, die Zeiten sind als berechnet markiert. Löschen Sie die Rechnung, sind sie wieder frei.',
     '„Packliste aus Equipment“ übernimmt gewählte Geräte in die Checkliste.',
   ], route: '/pipeline'),
+  HilfeThema('Geschäft', 'Belege und Jahresübersicht', 'Quittungen an Ausgaben hängen und das Jahr weitergeben.', [
+    'Wählen Sie im Menü einer Buchung „Belege“ und dann „Foto oder PDF anhängen“. Fotos werden verkleinert, PDFs dürfen höchstens 1,5 MB groß sein (im Browser 400 KB).',
+    'Das Symbol „Jahresübersicht“ in den Finanzen erzeugt ein PDF mit Summen, Kategorien, Buchungen und Fotobelegen oder eine Tabelle als CSV.',
+    'PDF-Belege werden in der Übersicht nur genannt; geben Sie sie getrennt weiter.',
+    'Bewahren Sie Originalbelege nach den steuerlichen Regeln auf. Die App ist kein revisionssicheres Archiv.',
+  ], route: '/finanzen'),
+  HilfeThema('Geschäft', 'Preisrechner', 'Aus Aufwand ein Angebot machen.', [
+    'Tippen Sie in „Angebote und Rechnungen“ auf das Taschenrechner-Symbol.',
+    'Tragen Sie Drehtage, Bearbeitungsstunden, Kilometer und Ihre Sätze ein. Der Aufschlag für Nutzungsrechte rechnet auf Dreh und Bearbeitung.',
+    '„Angebot erstellen“ legt einen Entwurf an, den Sie anpassen und einem Kunden zuordnen. Die Sätze merkt sich die App.',
+  ], route: '/dokumente'),
+
   // Reichweite
   HilfeThema(
       'Reichweite',

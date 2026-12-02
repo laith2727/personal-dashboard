@@ -13,6 +13,7 @@ import '../../services/file_export.dart';
 import '../../services/pdf_helper.dart';
 import '../../services/serien.dart';
 import '../widgets/confirm.dart';
+import '../widgets/preisrechner.dart';
 import '../../services/plan.dart';
 import '../../services/supabase_service.dart';
 
@@ -112,6 +113,28 @@ class _DokumenteViewState extends State<DokumenteView>
       ),
     );
     if (changed == true) _load();
+  }
+
+  Future<void> _rechner() async {
+    final positionen = await preisrechner(context);
+    if (positionen == null) return;
+    try {
+      final nr = await SupabaseService.nextDokumentNummer('angebot', _profil.rechnungsPrefix);
+      await SupabaseService.saveDokument(Dokument(
+        typ: 'angebot',
+        nummer: nr,
+        datum: DateTime.now(),
+        faelligAm: DateTime.now().add(const Duration(days: 30)),
+        positionen: positionen,
+        ustSatz: _profil.kleinunternehmer ? 0 : 19,
+      ));
+      await _load();
+      _tabs.animateTo(0);
+      final neu = _docs.where((d) => d.nummer == nr).firstOrNull;
+      if (neu != null && mounted) await _open(neu, 'angebot');
+    } catch (e) {
+      _msg('Fehler: $e');
+    }
   }
 
   Future<void> _toInvoice(Dokument a) async {
@@ -416,6 +439,7 @@ class _DokumenteViewState extends State<DokumenteView>
               label: Text(_tabs.index == 0 ? 'Angebot' : 'Rechnung'),
             ),
           ),
+          IconButton(tooltip: 'Preisrechner', icon: const Icon(Icons.calculate_outlined), onPressed: _loading ? null : _rechner),
           IconButton(
             tooltip: 'Firmendaten',
             icon: const Icon(Icons.business),

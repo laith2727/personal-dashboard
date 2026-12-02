@@ -8,6 +8,9 @@ import '../../models/finanz.dart';
 import '../../models/project.dart';
 import '../../services/supabase_service.dart';
 import '../widgets/confirm.dart';
+import '../widgets/anhang_dialog.dart';
+import '../../services/file_export.dart';
+import '../../services/jahresmappe.dart';
 
 final _eur = NumberFormat.currency(locale: 'de_DE', symbol: '€');
 final _datumFmt = DateFormat('dd.MM.yyyy');
@@ -154,6 +157,42 @@ class _FinanzenViewState extends State<FinanzenView>
     }
   }
 
+  Future<void> _belege(FinanzEintrag e) => showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Belege'),
+          content: SizedBox(width: 400, child: SingleChildScrollView(child: AnhangListe(art: 'beleg', bezug: e.id, knopf: 'Foto oder PDF anhängen'))),
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Schließen'))],
+        ),
+      );
+
+  Future<void> _jahr() async {
+    final jahre = {DateTime.now().year, for (final e in _eintraege) e.datum.year}.toList()..sort((a, b) => b.compareTo(a));
+    final wahl = await showDialog<(int, bool)>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Jahresübersicht'),
+        children: [
+          for (final j in jahre.take(6)) ...[
+            SimpleDialogOption(onPressed: () => Navigator.pop(ctx, (j, true)), child: Text('$j als PDF mit Belegen')),
+            SimpleDialogOption(onPressed: () => Navigator.pop(ctx, (j, false)), child: Text('$j als Tabelle (CSV)')),
+          ],
+        ],
+      ),
+    );
+    if (wahl == null) return;
+    try {
+      final belege = await SupabaseService.getExtras('beleg');
+      if (wahl.$2) {
+        await shareJahresmappe(_eintraege, wahl.$1, belege);
+      } else {
+        await FileExport.text('finanzen-${wahl.$1}.csv', '\uFEFF${jahresCsv(_eintraege, wahl.$1, {for (final b in belege) b.bezug ?? ''})}');
+      }
+    } catch (e) {
+      _showError(e);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -166,6 +205,7 @@ class _FinanzenViewState extends State<FinanzenView>
             icon: const Icon(Icons.copy),
             onPressed: _csvKopieren,
           ),
+          IconButton(tooltip: 'Jahresübersicht', icon: const Icon(Icons.summarize_outlined), onPressed: _loading ? null : _jahr),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: FilledButton.icon(
@@ -536,6 +576,7 @@ class _FinanzenViewState extends State<FinanzenView>
                   tooltip: 'Mehr',
                   onSelected: (v) async {
                     if (v == 'edit') _bearbeiten(e);
+                    if (v == 'beleg') _belege(e);
                     if (v == 'del' && await confirmDelete(context, 'Buchung löschen?')) {
                       if (await _loeschen(e) && mounted) {
                         setState(() => _eintraege.removeWhere((x) => x.id == e.id));
@@ -544,6 +585,7 @@ class _FinanzenViewState extends State<FinanzenView>
                   },
                   itemBuilder: (_) => const [
                     PopupMenuItem(value: 'edit', child: Text('Bearbeiten')),
+                    PopupMenuItem(value: 'beleg', child: Text('Belege')),
                     PopupMenuItem(value: 'del', child: Text('Löschen')),
                   ],
                 ),
