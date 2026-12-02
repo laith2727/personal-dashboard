@@ -494,6 +494,12 @@ const hilfeThemen = <HilfeThema>[
     'Ohne eigene App geht weiterhin der Import Ihres TikTok-Datenexports unter „Statistik“, Reiter „Daten“.',
   ], route: '/social'),
 
+  HilfeThema('Konto und Daten', 'Einstellungen', 'Was Sie wo ändern.', [
+    'Profil: Darstellung (Hell, Dunkel, wie das Gerät), Erinnerungen, Name, Rechnungsangaben, Vorgaben für Zahlungsziel, Angebotsdauer und Umsatzsteuer, Abschnitte der Startseite, Kosten und Preise, Menü.',
+    'Zugänge: KI, Instagram, TikTok, YouTube, Google, Apple-Kalender und Cloud. Abgleich: Speicherort für weitere Geräte.',
+    'Daten: Papierkorb, Sicherung erstellen und wiederherstellen, alles endgültig löschen.',
+  ], route: '/profil'),
+
   // Konto und Daten
   HilfeThema(
       'Konto und Daten',

@@ -18,6 +18,7 @@ import '../neues_passwort_view.dart';
 import '../shell/app_shell.dart';
 import '../widgets/abgleich_karte.dart';
 import '../widgets/papierkorb.dart';
+import '../widgets/vorgaben_karte.dart';
 import '../widgets/erinnerung_schalter.dart';
 import '../widgets/kalkulation_formular.dart';
 import '../widgets/sicherung_dialoge.dart';
@@ -305,6 +306,7 @@ class _ProfilViewState extends State<ProfilView> {
                   onChanged: (v) => setState(() => _klein = v),
                 ),
               ]),
+              _abschnitt('Vorgaben und Startseite', const [VorgabenKarte()]),
               _abschnitt('Kosten und Preise', [
                 const Text('Ihre Ausgaben, Zeiten und Ziele ergeben den nötigen Tages- und Stundensatz.'),
                 const SizedBox(height: 12),

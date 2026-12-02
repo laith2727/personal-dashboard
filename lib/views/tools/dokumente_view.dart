@@ -16,6 +16,7 @@ import '../widgets/confirm.dart';
 import '../widgets/preisrechner.dart';
 import '../../services/plan.dart';
 import '../../services/supabase_service.dart';
+import '../../services/vorgaben.dart';
 
 final _money = NumberFormat.currency(locale: 'de_DE', symbol: '€');
 final _date = DateFormat('dd.MM.yyyy');
@@ -124,9 +125,9 @@ class _DokumenteViewState extends State<DokumenteView>
         typ: 'angebot',
         nummer: nr,
         datum: DateTime.now(),
-        faelligAm: DateTime.now().add(const Duration(days: 30)),
+        faelligAm: DateTime.now().add(Duration(days: Vorgaben.aktuell.angebotGueltig)),
         positionen: positionen,
-        ustSatz: _profil.kleinunternehmer ? 0 : 19,
+        ustSatz: _profil.kleinunternehmer ? 0 : Vorgaben.aktuell.ustSatz,
       ));
       await _load();
       _tabs.animateTo(0);
@@ -147,7 +148,7 @@ class _DokumenteViewState extends State<DokumenteView>
         kundeId: a.kundeId,
         projektId: a.projektId,
         datum: DateTime.now(),
-        faelligAm: DateTime.now().add(const Duration(days: 14)),
+        faelligAm: DateTime.now().add(Duration(days: Vorgaben.aktuell.zahlungsziel)),
         positionen: a.positionen,
         ustSatz: a.ustSatz,
         notizen: a.notizen,
@@ -535,10 +536,11 @@ class _DokumentEditViewState extends State<DokumentEditView> {
   late DateTime _datum = widget.dokument?.datum ?? DateTime.now();
   late DateTime? _faellig = widget.dokument?.faelligAm ??
       (widget.dokument == null
-          ? DateTime.now().add(Duration(days: widget.typ == 'rechnung' ? 14 : 30))
+          ? DateTime.now().add(Duration(
+              days: widget.typ == 'rechnung' ? Vorgaben.aktuell.zahlungsziel : Vorgaben.aktuell.angebotGueltig))
           : null);
   late double _ust = widget.dokument?.ustSatz ??
-      (widget.profil.kleinunternehmer ? 0 : 19);
+      (widget.profil.kleinunternehmer ? 0 : Vorgaben.aktuell.ustSatz);
   late final TextEditingController _notizen =
       TextEditingController(text: widget.dokument?.notizen ?? '');
   late final List<_PosCtrl> _pos = (widget.dokument?.positionen.isNotEmpty ?? false)

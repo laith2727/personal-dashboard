@@ -240,8 +240,8 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
         child: Padding(
           padding: EdgeInsets.all(24),
           child: Text(
-            'Noch keine Daten im gewählten Bereich. Verbinden Sie Instagram oder importieren Sie '
-            'eine Datei im Tab „Daten“, oder legen Sie einen Beitrag manuell an.',
+            'Noch keine Daten im gewählten Bereich. Verbinden Sie Instagram, TikTok oder YouTube im Tab „Konto“, '
+            'importieren Sie einen Datenexport im Tab „Daten“ oder legen Sie einen Beitrag an.',
             textAlign: TextAlign.center,
           ),
         ),

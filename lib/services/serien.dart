@@ -1,3 +1,4 @@
+import 'vorgaben.dart';
 import '../models/dokument.dart';
 import '../models/extra.dart';
 import 'supabase_service.dart';
@@ -41,7 +42,7 @@ class Serien {
       kundeId: alt.kundeId,
       projektId: alt.projektId,
       datum: DateTime.now(),
-      faelligAm: DateTime.now().add(const Duration(days: 14)),
+      faelligAm: DateTime.now().add(Duration(days: Vorgaben.aktuell.zahlungsziel)),
       positionen: alt.positionen,
       ustSatz: alt.ustSatz,
       notizen: alt.notizen,

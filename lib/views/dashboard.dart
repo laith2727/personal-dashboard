@@ -21,6 +21,7 @@ import '../services/edge_api.dart';
 import '../services/erinnerungen.dart';
 import '../services/supabase_service.dart';
 import '../services/uebersicht.dart';
+import '../services/vorgaben.dart';
 import 'tools/links_view.dart';
 
 class DashboardView extends StatefulWidget {
@@ -73,6 +74,7 @@ class _DashboardViewState extends State<DashboardView> {
         SupabaseService.getSocialTage(),
         SupabaseService.getExtras('serie'),
         SupabaseService.getExtras('ziel'),
+        Vorgaben.laden(),
         ladeLinks().then((l) => l.$1),
       ]);
       if (!mounted) return;
@@ -88,7 +90,7 @@ class _DashboardViewState extends State<DashboardView> {
         _tage = r[8] as List<SocialTag>;
         _serien = r[9] as List<Extra>;
         _ziele = r[10] as List<Extra>;
-        _links = r[11] as List<Link>;
+        _links = r[12] as List<Link>;
         _fehler = null;
         _laedt = false;
       });
@@ -107,7 +109,8 @@ class _DashboardViewState extends State<DashboardView> {
     _laden();
   }
 
-  Widget _abschnitt(String titel, List<Widget> kinder, {String? route, String? leer}) {
+  Widget _abschnitt(String titel, List<Widget> kinder, {String? route, String? leer, String? schluessel}) {
+    if (Vorgaben.aktuell.startseiteAus.contains(schluessel ?? titel)) return const SizedBox.shrink();
     // ohne Inhalt und ohne Hinweistext verschwindet der Abschnitt
     if (kinder.isEmpty && leer == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
@@ -268,7 +271,7 @@ class _DashboardViewState extends State<DashboardView> {
         for (final p in u.deadlines) _zeile(_tag.format(p.deadline!), p.titel, route: '/pipeline'),
       ]),
       if (u.einnahmen != 0 || u.ausgaben != 0 || u.offen != 0)
-      _abschnitt(DateFormat('MMMM', 'de_DE').format(jetzt), [
+      _abschnitt(schluessel: 'Zahlen des Monats', DateFormat('MMMM', 'de_DE').format(jetzt), [
         _betrag('Gewinn', u.einnahmen - u.ausgaben,
             gross: true, farbe: u.einnahmen - u.ausgaben < 0 ? theme.colorScheme.error : null),
         _betrag('Einnahmen', u.einnahmen),

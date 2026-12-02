@@ -368,6 +368,10 @@ class _FinanzenViewState extends State<FinanzenView>
     final einn = [for (final l in daten) _summe(l, true)];
     final ausg = [for (final l in daten) _summe(l, false)];
     final max = [...einn, ...ausg].fold<double>(0, (a, b) => b > a ? b : a);
+    if (max == 0) {
+      return Text('Noch keine Buchungen in den letzten sechs Monaten.',
+          style: TextStyle(color: scheme.onSurfaceVariant));
+    }
 
     Widget balken(double wert, Color farbe) {
       final h = max <= 0 ? 0.0 : wert / max * 120;

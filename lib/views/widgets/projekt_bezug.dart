@@ -1,3 +1,4 @@
+import '../../services/vorgaben.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -176,9 +177,9 @@ class _ProjektBezugState extends State<ProjektBezug> {
         kundeId: widget.projekt.kundeId,
         projektId: _id,
         datum: DateTime.now(),
-        faelligAm: DateTime.now().add(const Duration(days: 14)),
+        faelligAm: DateTime.now().add(Duration(days: Vorgaben.aktuell.zahlungsziel)),
         positionen: positionen,
-        ustSatz: _profil.kleinunternehmer ? 0 : 19,
+        ustSatz: _profil.kleinunternehmer ? 0 : Vorgaben.aktuell.ustSatz,
       ));
       for (final z in offen) {
         await SupabaseService.saveZeit(z.copyWith(abgerechnet: nr));
