@@ -57,7 +57,8 @@ class LocalDb {
   Future<void> _flush() {
     _changes.add(null);
     final json = jsonEncode(_tables);
-    _writeQueue = _writeQueue.then((_) => _persistence.save(json));
+    // ein fehlgeschlagenes Speichern darf die folgenden nicht blockieren
+    _writeQueue = _writeQueue.catchError((_) {}).then((_) => _persistence.save(json));
     return _writeQueue;
   }
 
@@ -265,7 +266,12 @@ class LocalQuery implements Future<dynamic> {
             rows[i] = {...rows[i], ...jsonDecode(jsonEncode(d)) as Map<String, dynamic>, 'updated_at': now};
             out.add(rows[i]);
           } else {
-            final r = neu(d);
+            // id aus den Schlüsseln, damit zwei Geräte denselben Eintrag (z. B. Import) als einen erkennen
+            final r = neu({
+              if (conflict != null && key.every(d.containsKey)) 'id': 'k:${key.map((k) => d[k]).join('|')}',
+              ...d,
+            });
+            rows.removeWhere((x) => x['id'] == r['id']); // alte Löschmarke ersetzen
             rows.add(r);
             out.add(r);
           }

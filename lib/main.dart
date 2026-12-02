@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -6,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'models/project.dart';
 import 'config/betrieb.dart';
+import 'services/abgleich.dart';
 import 'services/recovery.dart';
 import 'services/supabase_service.dart';
 import 'views/auth_view.dart';
@@ -66,7 +69,11 @@ Future<void> _verbindeSupabase() async {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('de_DE');
-  if (!Betrieb.lokal) await _verbindeSupabase();
+  if (Betrieb.lokal) {
+    unawaited(Abgleich.instance.start());
+  } else {
+    await _verbindeSupabase();
+  }
   runApp(const PersonalDashboardApp());
 }
 

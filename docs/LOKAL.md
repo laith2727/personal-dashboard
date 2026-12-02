@@ -1,4 +1,4 @@
-# Lokale Version (Mac und Windows)
+# Lokale Version (Mac, Windows, Android)
 
 Die Desktop-Version läuft **ohne Server und ohne Konto**. Alle Daten liegen in einer Datei auf Ihrem Rechner.
 
@@ -17,11 +17,19 @@ Pipeline, Kunden, Kalender, Zeiterfassung, Locations, Equipment, Angebote und Re
 ## Was es nur online gibt
 Funktionen, die einen Server brauchen: Instagram-Abruf und automatisches Veröffentlichen, Google-Kalender-Abgleich, Kalender-Abo-Link, Versand über Gmail, KI-Assistent. Dafür gibt es die Online-Version (siehe [SELBST_HOSTEN.md](SELBST_HOSTEN.md)).
 
+## Geräte abgleichen
+Unter Einstellungen, „Geräte abgleichen“, auf jedem Gerät dasselbe eintragen:
+- **Ordner** (Mac, Windows): ein Ordner, den iCloud Drive, Dropbox, OneDrive, Google Drive oder Syncthing abgleicht.
+- **WebDAV** (alle Geräte, auch Android): Nextcloud, ownCloud oder ein eigenes NAS, Adresse mit `https://`.
+- **Passphrase** (empfohlen): verschlüsselt die abgelegte Datei mit AES-256. Ohne die Passphrase ist sie nicht lesbar.
+
+Abgeglichen wird beim Start, kurz nach jeder Änderung und jede Minute. Je Eintrag gewinnt die neuere Änderung, die Uhren der Geräte sollten also stimmen. Grenzen: Wer auf zwei Geräten ohne Abgleich Rechnungen anlegt, kann dieselbe Rechnungsnummer doppelt vergeben. Ein Gerät, das länger als 90 Tage nicht abgeglichen hat, kann gelöschte Einträge zurückbringen. Eine bereits geöffnete Ansicht zeigt neue Daten erst nach erneutem Öffnen oder Aktualisieren.
+
 ## Ihre Daten
-- Speicherort (die Datei `personal_dashboard_daten.json`, daneben eine Sicherungskopie `.bak`): macOS `~/Library/Containers/com.example.personalDashboard/Data/Library/Application Support/…`, Windows `%APPDATA%\com.example\personal_dashboard`.
-- **Sichern:** Einstellungen, „Daten exportieren“ speichert alles als eine Datei. Zum Umzug auf einen anderen Rechner die Datendatei kopieren.
-- Es werden keine Daten an uns oder Dritte gesendet. Nur die Schrift wird beim ersten Start online geladen, ohne Netz nutzt die App eine Standardschrift.
-- **Löschen:** Einstellungen, „Alle Daten löschen“.
+- Speicherort (die Datei `personal_dashboard_daten.json`, daneben eine Sicherungskopie `.bak`): macOS `~/Library/Application Support/io.github.laith2727.personaldashboard/`, Windows `%APPDATA%\personaldashboard\personal_dashboard\`.
+- **Sichern:** Einstellungen, „Daten exportieren“ speichert alles als eine Datei.
+- Es werden keine Daten an uns gesendet. Nur die Schrift wird beim ersten Start online geladen, ohne Netz nutzt die App eine Standardschrift.
+- **Löschen:** Einstellungen, „Alle Daten löschen“. Bei eingerichtetem Abgleich wird das auch auf den anderen Geräten gelöscht.
 
 ## Selbst bauen
 ```bash

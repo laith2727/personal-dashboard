@@ -1,0 +1,146 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+
+import 'local_db.dart';
+import 'local_persistence_stub.dart'
+    if (dart.library.io) 'local_persistence_io.dart' as persist;
+import 'sync_crypto.dart';
+import 'sync_transport.dart';
+
+/// Gleicht den lokalen Stand mit der Datei am anderen Ort ab: holen, zusammenführen, bei Bedarf zurückschreiben.
+/// Bei jedem Fehler (falsche Passphrase, beschädigte Datei) wird nichts hochgeladen.
+Future<void> abgleichen(LocalDb db, SyncTransport transport, SyncCrypto? crypto) async {
+  for (var versuch = 0; versuch < 3; versuch++) {
+    final roh = await transport.download();
+    var hochladen = true;
+    if (roh != null) {
+      final verschluesselt = SyncCrypto.istVerschluesselt(roh);
+      if (verschluesselt && crypto == null) {
+        throw const FormatException('Der Stand ist verschlüsselt. Tragen Sie die Passphrase ein.');
+      }
+      final r = await db.mergeJson(verschluesselt ? await crypto!.entschluesseln(roh) : roh);
+      hochladen = r.fremdVeraltet || (crypto != null && !verschluesselt);
+    }
+    if (!hochladen) return;
+    final stand = await db.snapshotJson();
+    if (await transport.upload(crypto == null ? stand : await crypto.verschluesseln(stand))) return;
+  }
+  throw Exception('Der Abgleich wurde mehrfach unterbrochen. Er wird später wiederholt.');
+}
+
+class AbgleichEinstellung {
+  const AbgleichEinstellung({
+    this.art = 'aus',
+    this.ordner = '',
+    this.url = '',
+    this.benutzer = '',
+    this.passwort = '',
+    this.passphrase = '',
+  });
+
+  /// aus | ordner | webdav
+  final String art;
+  final String ordner, url, benutzer, passwort, passphrase;
+
+  factory AbgleichEinstellung.fromJson(Map<String, dynamic> j) => AbgleichEinstellung(
+        art: j['art'] as String? ?? 'aus',
+        ordner: j['ordner'] as String? ?? '',
+        url: j['url'] as String? ?? '',
+        benutzer: j['benutzer'] as String? ?? '',
+        passwort: j['passwort'] as String? ?? '',
+        passphrase: j['passphrase'] as String? ?? '',
+      );
+
+  Map<String, dynamic> toJson() => {
+        'art': art,
+        'ordner': ordner,
+        'url': url,
+        'benutzer': benutzer,
+        'passwort': passwort,
+        'passphrase': passphrase,
+      };
+
+  /// Leer, wenn vollständig, sonst der Grund.
+  String? get problem {
+    if (art == 'ordner' && ordner.isEmpty) return 'Wählen Sie einen Ordner.';
+    if (art == 'webdav') {
+      if (!url.startsWith('https://')) return 'Die Server-Adresse muss mit https:// beginnen.';
+      if (benutzer.isEmpty || passwort.isEmpty) return 'Benutzer und Passwort fehlen.';
+    }
+    if (art != 'aus' && passphrase.isNotEmpty && passphrase.length < 8) {
+      return 'Die Passphrase braucht mindestens 8 Zeichen.';
+    }
+    return null;
+  }
+
+  SyncTransport? transport() => switch (art) {
+        'ordner' => ordnerTransport(ordner),
+        'webdav' => WebDavTransport(url, benutzer, passwort),
+        _ => null,
+      };
+}
+
+class AbgleichStatus {
+  const AbgleichStatus({this.laeuft = false, this.zuletzt, this.fehler});
+  final bool laeuft;
+  final DateTime? zuletzt;
+  final String? fehler;
+}
+
+/// Läuft in der lokalen Version im Hintergrund: beim Start, nach Änderungen und jede Minute.
+class Abgleich {
+  Abgleich._();
+  static final instance = Abgleich._();
+
+  // shortcut: Zugangsdaten liegen unverschlüsselt in der Programmdaten-Datei; für höhere Ansprüche den Schlüsselbund nutzen.
+  final _speicher = persist.createPersistence('abgleich_einstellung.json');
+  final status = ValueNotifier<AbgleichStatus>(const AbgleichStatus());
+  AbgleichEinstellung einstellung = const AbgleichEinstellung();
+  SyncCrypto? _crypto;
+  Timer? _verzoegert;
+  bool _laeuft = false;
+
+  Future<void> start() async {
+    try {
+      final roh = await _speicher.load();
+      if (roh != null) _setze(AbgleichEinstellung.fromJson(jsonDecode(roh) as Map<String, dynamic>));
+    } catch (e) {
+      status.value = AbgleichStatus(fehler: 'Die Abgleich-Einstellung ist nicht lesbar: $e');
+    }
+    LocalDb.instance.changes.listen((_) {
+      _verzoegert?.cancel();
+      _verzoegert = Timer(const Duration(seconds: 5), jetzt);
+    });
+    Timer.periodic(const Duration(minutes: 1), (_) => jetzt());
+    await jetzt();
+  }
+
+  void _setze(AbgleichEinstellung e) {
+    einstellung = e;
+    _crypto = e.passphrase.isEmpty ? null : SyncCrypto(e.passphrase);
+  }
+
+  Future<void> speichern(AbgleichEinstellung e) async {
+    _setze(e);
+    await _speicher.save(jsonEncode(e.toJson()));
+  }
+
+  Future<void> jetzt() async {
+    if (_laeuft || einstellung.art == 'aus' || einstellung.problem != null) return;
+    _laeuft = true;
+    status.value = AbgleichStatus(laeuft: true, zuletzt: status.value.zuletzt);
+    try {
+      await abgleichen(LocalDb.instance, einstellung.transport()!, _crypto);
+      status.value = AbgleichStatus(zuletzt: DateTime.now());
+    } catch (e) {
+      status.value = AbgleichStatus(
+        zuletzt: status.value.zuletzt,
+        fehler: e.toString().replaceFirst(RegExp(r'^(Exception|FormatException): '), ''),
+      );
+    } finally {
+      _laeuft = false;
+    }
+  }
+}

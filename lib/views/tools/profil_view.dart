@@ -11,6 +11,7 @@ import '../../services/local_db.dart';
 import '../../services/file_export.dart';
 import '../../services/supabase_service.dart';
 import '../neues_passwort_view.dart';
+import '../widgets/abgleich_karte.dart';
 
 const _functionsBase =
     '${String.fromEnvironment('SUPABASE_URL')}/functions/v1/api';
@@ -308,6 +309,10 @@ class _ProfilViewState extends State<ProfilView> {
                       onPressed: _saving ? null : _save,
                       child: const Text('Speichern'),
                     ),
+                    if (Betrieb.lokal) ...[
+                      const Divider(height: 48),
+                      const AbgleichKarte(),
+                    ],
                     const Divider(height: 48),
                     Text('Konto & Daten',
                         style: Theme.of(context).textTheme.titleMedium),

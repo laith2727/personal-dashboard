@@ -392,11 +392,16 @@ class SupabaseService {
   static Future<Profil> getProfil() async {
     final row = await _db.from('profiles').select().maybeSingle();
     if (row != null) return Profil.fromJson(row);
-    await _db.from('profiles').insert({'user_id': _uid});
+    // Lokal nichts anlegen: ein leeres neues Profil würde beim Abgleich das ausgefüllte eines anderen Geräts verdrängen
+    if (!Betrieb.lokal) await _db.from('profiles').insert({'user_id': _uid});
     return Profil(userId: _uid);
   }
 
   static Future<void> saveProfil(Profil p) async {
+    if (Betrieb.lokal) {
+      await _db.from('profiles').upsert({...p.toJson(), 'id': 'profil', 'user_id': _uid}, onConflict: 'id');
+      return;
+    }
     await _db.from('profiles').update(p.toJson()).eq('user_id', _uid);
   }
 
