@@ -32,6 +32,13 @@ class Zugang {
   String get cloudNutzer => _w['cloud_nutzer'] ?? '';
   String get cloudPasswort => _w['cloud_passwort'] ?? '';
 
+  /// Apple-Kalender oder anderer CalDAV-Kalender (app-spezifisches Passwort).
+  String get appleServer => _w['apple_server'] ?? '';
+  String get appleId => _w['apple_id'] ?? '';
+  String get applePasswort => _w['apple_passwort'] ?? '';
+  String get appleKalender => _w['apple_kalender'] ?? '';
+  String get appleKalenderName => _w['apple_kalender_name'] ?? '';
+
   String get youtubeSchluessel => _w['youtube_schluessel'] ?? '';
   String get youtubeKanal => _w['youtube_kanal'] ?? '';
 

@@ -473,6 +473,13 @@ const hilfeThemen = <HilfeThema>[
     'Hatten Sie früher ein Konto: unter personaldashboard.duckdns.org/konto/ anmelden, Daten exportieren und hier unter „Einstellungen“, „Daten“, „Wiederherstellen“ einlesen.',
   ], route: '/profil'),
 
+  HilfeThema('Konto und Daten', 'Apple-Kalender verbinden', 'Termine mit iPhone, iPad und Mac abgleichen (in den Apps).', [
+    'Erstellen Sie unter account.apple.com, „Anmelden und Sicherheit“, ein app-spezifisches Passwort.',
+    'In der App: „Einstellungen“, „Zugänge“, Abschnitt „Apple-Kalender“. Apple-ID und dieses Passwort eintragen, „Verbinden und Kalender wählen“.',
+    'Abgeglichen wird in beide Richtungen beim Öffnen des Kalenders und mit dem Abgleich-Knopf, für die letzten 60 Tage und das nächste Jahr. Wiederkehrende Termine kommen als einzelne Einträge herein; ändern Sie Serien im Apple-Kalender.',
+    'Andere Kalender wie Nextcloud oder Fastmail verbinden Sie genauso, mit deren CalDAV-Adresse im Feld „Server“. Im Browser lässt Apple diese Verbindung nicht zu.',
+  ], route: '/calendar'),
+
   // Konto und Daten
   HilfeThema(
       'Konto und Daten',

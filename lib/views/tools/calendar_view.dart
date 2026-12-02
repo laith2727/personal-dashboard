@@ -7,7 +7,9 @@ import '../../models/calendar.dart';
 import '../../models/customer.dart';
 import '../../models/project.dart';
 import '../../services/csv_helper.dart';
+import '../../services/apple_kalender.dart';
 import '../../services/edge_api.dart';
+import '../../services/zugang.dart';
 import '../../services/supabase_service.dart';
 import '../widgets/leer.dart';
 import '../widgets/monat.dart';
@@ -26,6 +28,9 @@ class _CalendarViewState extends State<CalendarView> {
   List<Project> _projects = [];
   bool _loading = true;
   Map<String, dynamic>? _google;
+  bool _apple = false;
+
+  bool get _verbunden => _google != null || _apple;
   bool _syncing = false;
   String _filter = 'alle'; // alle | termine | aufgaben | offen
   DateTime _monat = DateTime(DateTime.now().year, DateTime.now().month);
@@ -42,23 +47,39 @@ class _CalendarViewState extends State<CalendarView> {
     try {
       _google = await SupabaseService.getGoogleStatus();
     } catch (_) {}
+    if (!kIsWeb) _apple = (await Zugang.laden()).appleKalender.isNotEmpty;
     if (mounted) setState(() {});
-    if (_google != null) _sync(silent: true);
+    if (_verbunden) _sync(silent: true);
   }
 
   Future<void> _sync({bool silent = false}) async {
     if (_syncing) return;
     setState(() => _syncing = true);
     try {
-      final r = await EdgeApi.googleSync();
+      final summe = {'pushed': 0, 'pulled': 0, 'deleted': 0};
+      final fehler = <String>[];
+      Future<void> lauf(String name, Future<Map<String, dynamic>> Function() f) async {
+        try {
+          final r = await f();
+          for (final k in summe.keys) {
+            summe[k] = summe[k]! + ((r[k] as num?)?.toInt() ?? 0);
+          }
+        } catch (e) {
+          fehler.add('$name: ${e.toString().replaceFirst('Exception: ', '')}');
+        }
+      }
+
+      if (_google != null) await lauf('Google', EdgeApi.googleSync);
+      if (_apple) await lauf('Apple', () => AppleKalender().abgleichen());
       await _load();
       _google = await SupabaseService.getGoogleStatus();
+      if (fehler.isNotEmpty) throw Exception(fehler.join(' '));
       if (!silent) {
         _msg(
-            'Sync fertig: ${r['pushed']} gesendet, ${r['pulled']} geholt, ${r['deleted']} gelöscht');
+            'Sync fertig: ${summe['pushed']} gesendet, ${summe['pulled']} geholt, ${summe['deleted']} gelöscht');
       }
     } catch (e) {
-      _msg('Google-Sync fehlgeschlagen: $e');
+      _msg('Kalender-Abgleich fehlgeschlagen: ${e.toString().replaceFirst('Exception: ', '')}');
       await _load();
       try {
         _google = await SupabaseService.getGoogleStatus();
@@ -156,7 +177,7 @@ class _CalendarViewState extends State<CalendarView> {
       await _deleteNow(existing);
     } else if (result == 'saved') {
       await _load();
-      if (_google != null) _sync(silent: true);
+      if (_verbunden) _sync(silent: true);
     }
   }
 
@@ -164,7 +185,7 @@ class _CalendarViewState extends State<CalendarView> {
     try {
       await SupabaseService.saveCalendarItem(i.copyWith(erledigt: !i.erledigt));
       await _load();
-      if (_google != null && i.googleEventId != null) _sync(silent: true);
+      if (_verbunden) _sync(silent: true);
     } catch (e) {
       _msg('Fehler: $e');
     }
@@ -198,6 +219,11 @@ class _CalendarViewState extends State<CalendarView> {
         try {
           await EdgeApi.googleDeleteEvent(i.googleEventId!);
         } catch (_) {}
+      }
+      if (_apple) {
+        try {
+          await AppleKalender().loesche(i.id);
+        } catch (_) {} // der nächste Abgleich holt ihn sonst zurück; dann erneut löschen
       }
       await SupabaseService.deleteCalendarItem(i.id);
       if (mounted) setState(() => _items.removeWhere((x) => x.id == i.id));
@@ -280,6 +306,8 @@ class _CalendarViewState extends State<CalendarView> {
                 ],
               ],
             ),
+          if (_apple)
+            IconButton(tooltip: 'Kalender jetzt abgleichen', icon: const Icon(Icons.sync), onPressed: _syncing ? null : () => _sync()),
           PopupMenuButton<String>(
             tooltip: 'Mehr',
             onSelected: (v) {

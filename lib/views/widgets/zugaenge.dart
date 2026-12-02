@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/betrieb.dart';
+import '../../services/apple_kalender.dart';
 import '../../services/edge_api.dart';
 import '../../services/google_direkt.dart';
 import '../../services/ki.dart';
@@ -27,7 +28,7 @@ class ZugaengeState extends State<Zugaenge> {
   final _adresse = TextEditingController();
   String _anbieter = KiAnbieter.groq.id;
   bool _laedt = false;
-  final _weitere = {for (final k in const ['youtube_kanal', 'youtube_schluessel', 'cloud_adresse', 'cloud_nutzer', 'cloud_passwort']) k: TextEditingController()};
+  final _weitere = {for (final k in const ['youtube_kanal', 'youtube_schluessel', 'cloud_adresse', 'cloud_nutzer', 'cloud_passwort', 'apple_id', 'apple_passwort', 'apple_server']) k: TextEditingController()};
   final _ig = TextEditingController();
   final _gId = TextEditingController();
   final _gGeheim = TextEditingController();
@@ -258,6 +259,42 @@ class ZugaengeState extends State<Zugaenge> {
     }
   }
 
+  bool _appleLaeuft = false;
+
+  /// Meldet am Kalenderserver an und lässt den Kalender wählen, in den die App schreibt.
+  Future<void> _appleVerbinden() async {
+    setState(() => _appleLaeuft = true);
+    try {
+      final w = {for (final k in const ['apple_id', 'apple_passwort', 'apple_server']) k: _weitere[k]!.text.trim()};
+      final liste = await AppleKalender().kalender(w['apple_server']!, w['apple_id']!, w['apple_passwort']!);
+      if (!mounted) return;
+      if (liste.isEmpty) throw Exception('In diesem Konto gibt es keinen Kalender für Termine.');
+      final wahl = await showDialog<CalDavKalender>(
+        context: context,
+        builder: (ctx) => SimpleDialog(title: const Text('Kalender wählen'), children: [
+          for (final k in liste) SimpleDialogOption(onPressed: () => Navigator.pop(ctx, k), child: Text(k.name)),
+        ]),
+      );
+      if (wahl == null) return;
+      await _speichern(melden: false);
+      final z = (await Zugang.laden()).mit({'apple_kalender': wahl.url, 'apple_kalender_name': wahl.name});
+      await Zugang.speichern(z);
+      if (mounted) setState(() => _alt = z);
+      _melde('Kalender „${wahl.name}“ verbunden. Abgeglichen wird in der Kalenderansicht.');
+    } catch (e) {
+      _melde(e);
+    } finally {
+      if (mounted) setState(() => _appleLaeuft = false);
+    }
+  }
+
+  Future<void> _appleTrennen() async {
+    final z = (await Zugang.laden()).mit({'apple_kalender': '', 'apple_kalender_name': '', 'apple_passwort': ''});
+    await Zugang.speichern(z);
+    _weitere['apple_passwort']!.clear();
+    if (mounted) setState(() => _alt = z);
+  }
+
   Widget _link(String text, String url) => Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
@@ -308,6 +345,31 @@ class ZugaengeState extends State<Zugaenge> {
               ? OutlinedButton.icon(icon: const Icon(Icons.login), label: const Text('Mit Google verbinden'), onPressed: () => _google(true))
               : OutlinedButton.icon(icon: const Icon(Icons.link_off), label: Text('Google trennen (${_alt!.googleMail})'), onPressed: () => _google(false)),
         ),
+      ],
+      if (!kIsWeb) ...[
+        const SizedBox(height: 24),
+        Text('Apple-Kalender', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        const Text('Termine in beide Richtungen abgleichen. Nötig ist ein app-spezifisches Passwort, nicht Ihr Apple-Passwort. '
+            'Andere Kalender wie Nextcloud oder Fastmail gehen mit deren CalDAV-Adresse.'),
+        const SizedBox(height: 12),
+        TextField(controller: _weitere['apple_id'], keyboardType: TextInputType.emailAddress, autocorrect: false, decoration: const InputDecoration(labelText: 'Apple-ID (E-Mail)')),
+        const SizedBox(height: 12),
+        TextField(controller: _weitere['apple_passwort'], obscureText: true, decoration: const InputDecoration(labelText: 'App-spezifisches Passwort')),
+        _link('App-spezifisches Passwort erstellen', 'https://account.apple.com/account/manage'),
+        TextField(controller: _weitere['apple_server'], keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'Server (leer lassen für iCloud)', hintText: AppleKalender.icloud)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          OutlinedButton.icon(
+            icon: _appleLaeuft ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.event),
+            label: Text((_alt?.appleKalender ?? '').isEmpty ? 'Verbinden und Kalender wählen' : 'Anderen Kalender wählen'),
+            onPressed: _appleLaeuft ? null : _appleVerbinden,
+          ),
+          if ((_alt?.appleKalender ?? '').isNotEmpty) ...[
+            Text('Verbunden: ${_alt!.appleKalenderName}'),
+            TextButton(onPressed: _appleTrennen, child: const Text('Trennen')),
+          ],
+        ]),
       ],
       const SizedBox(height: 24),
       TextField(controller: _weitere['youtube_kanal'], decoration: const InputDecoration(labelText: 'YouTube-Kanal (zum Beispiel @name)')),
