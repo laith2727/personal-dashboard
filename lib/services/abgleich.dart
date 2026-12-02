@@ -8,6 +8,7 @@ import 'local_persistence_stub.dart'
     if (dart.library.io) 'local_persistence_io.dart' as persist;
 import 'sync_crypto.dart';
 import 'sync_transport.dart';
+import 'zugang.dart';
 
 /// Gleicht den lokalen Stand mit der Datei am anderen Ort ab: holen, zusammenführen, bei Bedarf zurückschreiben.
 /// Bei jedem Fehler (falsche Passphrase, beschädigte Datei) wird nichts hochgeladen.
@@ -147,6 +148,7 @@ class Abgleich {
     try {
       await allesLoeschen(LocalDb.instance,
           ueberall: ueberall ? einstellung.transport() : null, crypto: _crypto);
+      await Zugang.loeschen();
       await speichern(const AbgleichEinstellung());
       await speichern(const AbgleichEinstellung()); // auch die Sicherungskopie mit den Zugangsdaten leeren
       status.value = const AbgleichStatus();

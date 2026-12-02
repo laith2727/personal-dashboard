@@ -3,6 +3,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../config/betrieb.dart';
 import '../models/insights.dart';
+import 'direkt.dart';
+import 'supabase_service.dart';
+import 'zugang.dart';
 
 class EdgeApi {
   EdgeApi._();
@@ -47,8 +50,20 @@ class EdgeApi {
   }
 
   // Gmail
-  static Future<Map<String, dynamic>> instagramSync() =>
-      _invoke('social', {'action': 'instagram_sync'});
+  static Future<Map<String, dynamic>> instagramSync() async {
+    if (!Betrieb.lokal) return _invoke('social', {'action': 'instagram_sync'});
+    var z = await Zugang.laden();
+    if (z.instagram.isEmpty) throw Exception('Tragen Sie unter Einstellungen, „Zugänge“ Ihr Instagram-Token ein.');
+    if (z.instagramAm == null || DateTime.now().difference(z.instagramAm!).inDays >= 7) {
+      try {
+        z = Zugang(groq: z.groq, instagram: await Direkt.tokenVerlaengern(z.instagram), instagramAm: DateTime.now());
+        await Zugang.speichern(z);
+      } catch (_) {} // frisch erzeugte Token lassen sich erst nach 24 Stunden verlängern
+    }
+    final s = await Direkt.instagram(z.instagram);
+    await SupabaseService.speichereInstagram(s);
+    return {'konto': s.konto, 'follower': s.follower, 'beitraege': s.beitraege.length, 'tage': s.tage.length, 'publikum': s.publikum.length};
+  }
 
   static Future<Map<String, dynamic>> instagramPublish(String planId) =>
       _invoke('social', {'action': 'instagram_publish', 'id': planId});
@@ -98,6 +113,9 @@ class EdgeApi {
     InstagramInsights? insights, {
     List<Map<String, String>> history = const [],
   }) async {
+    if (Betrieb.lokal) {
+      return Direkt.ki((await Zugang.laden()).groq, message, insights, history);
+    }
     final data = await _call({
       'action': 'ai_chat',
       'model': 'llama-3.1-70b-versatile',

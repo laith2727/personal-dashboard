@@ -5,13 +5,10 @@ import '../../services/supabase_service.dart';
 import '../einrichtung/einrichtung_view.dart';
 
 class Ziel {
-  const Ziel(this.route, this.name, this.icon, {this.nurOnline = false});
+  const Ziel(this.route, this.name, this.icon);
   final String route;
   final String name;
   final IconData icon;
-
-  /// Braucht einen Server (Instagram-Anmeldung, KI-Dienst).
-  final bool nurOnline;
 }
 
 const navigation = <String, List<Ziel>>{
@@ -33,14 +30,12 @@ const navigation = <String, List<Ziel>>{
   'Reichweite': [
     Ziel('/content', 'Content-Planer', Icons.event_note_outlined),
     Ziel('/social', 'Social-Analyse', Icons.query_stats_outlined),
-    Ziel('/instagram', 'Instagram', Icons.insights_outlined, nurOnline: true),
-    Ziel('/ki', 'KI-Assistent', Icons.forum_outlined, nurOnline: true),
+    Ziel('/instagram', 'Instagram', Icons.insights_outlined),
+    Ziel('/ki', 'KI-Assistent', Icons.forum_outlined),
     Ziel('/links', 'Links', Icons.link),
   ],
   'Konto': [Ziel('/profil', 'Einstellungen', Icons.settings_outlined)],
 };
-
-bool _sichtbar(Ziel z) => !(Betrieb.lokal && z.nurOnline);
 
 /// Seiten, die im Gerüst mit Navigation erscheinen.
 bool imGeruest(String pfad) =>
@@ -141,7 +136,7 @@ class Menue extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
             child: Text(gruppe.key, style: theme.textTheme.labelMedium?.copyWith(color: scheme.outline)),
           ),
-        for (final z in gruppe.value.where(_sichtbar))
+        for (final z in gruppe.value)
           zeile(z.name, z.icon, z.route == aktiv, () => onWahl(z.route)),
       ],
       if (!Betrieb.lokal) zeile('Abmelden', Icons.logout, false, () => abmelden(context)),

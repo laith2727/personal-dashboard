@@ -13,6 +13,7 @@ import 'package:personal_dashboard/models/vertrag.dart';
 import 'package:personal_dashboard/models/zeit.dart';
 import 'package:personal_dashboard/services/local_db.dart';
 import 'package:personal_dashboard/services/supabase_service.dart' as s;
+import 'package:personal_dashboard/services/zugang.dart';
 
 class _Mem implements LocalPersistence {
   String? data;
@@ -24,7 +25,10 @@ class _Mem implements LocalPersistence {
 
 /// Jede Datenbank-Funktion der App läuft einmal im lokalen Modus durch. Fängt Typfehler, die erst zur Laufzeit auftreten.
 void main() {
-  setUp(() => LocalDb.instance = LocalDb(_Mem()));
+  setUp(() {
+    LocalDb.instance = LocalDb(_Mem());
+    Zugang.speicher = _Mem();
+  });
   const d = s.SupabaseService.getCustomers;
 
   test('Kunden, Projekte, Kalender', () async {

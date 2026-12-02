@@ -85,6 +85,8 @@ List<_Abschnitt> get _datenschutzLokal => [
           'Die lokale Version hat kein Konto und keinen Server von uns. Ihre Eingaben werden ausschließlich auf Ihrem Gerät gespeichert. Wir erhalten sie nicht und können sie nicht einsehen.'),
       const _Abschnitt('Abgleich zwischen Geräten',
           'Nur wenn Sie ihn einrichten, legt die App eine Datei in dem Ordner oder auf dem WebDAV-Server ab, den Sie wählen. Es gelten die Bedingungen dieses Anbieters. Mit einer Passphrase ist die Datei verschlüsselt.'),
+      const _Abschnitt('KI-Assistent und Instagram',
+          'Nur wenn Sie eigene Zugangsschlüssel eintragen: Ihre Nachrichten gehen an Groq (USA), der Instagram-Abruf an Meta. Es gelten deren Datenschutzbestimmungen.'),
       const _Abschnitt('Daten über andere Personen',
           'Speichern Sie Angaben über Kunden, Modelle oder andere Personen, sind Sie dafür selbst verantwortlich.'),
       const _Abschnitt('Löschen und Mitnehmen',

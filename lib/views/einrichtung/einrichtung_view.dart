@@ -203,11 +203,12 @@ class _EinrichtungViewState extends State<EinrichtungView> {
   }
 
   Widget _feld(String k, String label,
-          {bool pflicht = false, TextInputType? art}) =>
+          {bool pflicht = false, bool zuerst = false, TextInputType? art}) =>
       Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: TextFormField(
           controller: _f[k],
+          autofocus: zuerst,
           keyboardType: art,
           textInputAction: TextInputAction.next,
           decoration: InputDecoration(labelText: label),
@@ -291,7 +292,7 @@ class _EinrichtungViewState extends State<EinrichtungView> {
   Widget _inhalt(ThemeData theme) => switch (_schritt) {
         0 => _hinweise(theme),
         1 => Column(children: [
-            _feld('vorname', 'Vorname', pflicht: true),
+            _feld('vorname', 'Vorname', pflicht: true, zuerst: true),
             _feld('nachname', 'Nachname'),
           ]),
         2 => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

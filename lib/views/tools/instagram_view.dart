@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../widgets/confirm.dart';
 import 'package:intl/intl.dart';
+import 'package:personal_dashboard/config/betrieb.dart';
 import 'package:personal_dashboard/models/insights.dart';
 import 'package:personal_dashboard/services/edge_api.dart';
 import 'package:personal_dashboard/services/supabase_service.dart';
@@ -55,7 +56,13 @@ class _InstagramViewState extends State<InstagramView> {
   Future<void> _connect() async {
     setState(() => _connecting = true);
     try {
-      await EdgeApi.startMetaOAuth();
+      if (Betrieb.lokal) {
+        // lokal: mit dem eigenen Token direkt abrufen
+        await EdgeApi.instagramSync();
+        await _load();
+      } else {
+        await EdgeApi.startMetaOAuth();
+      }
     } catch (e) {
       _showError(e);
     } finally {
@@ -109,11 +116,13 @@ class _InstagramViewState extends State<InstagramView> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.link),
-                  label: const Text('Meta Konto verbinden'),
+                  label: const Text(Betrieb.lokal ? 'Instagram jetzt abrufen' : 'Meta Konto verbinden'),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Nach der Verbindung hier aktualisieren.',
+                  Betrieb.lokal
+                      ? 'Ihr Instagram-Token tragen Sie unter Einstellungen, „Zugänge“ ein.'
+                      : 'Nach der Verbindung hier aktualisieren.',
                   style: theme.textTheme.bodySmall,
                 ),
                 const SizedBox(height: 24),

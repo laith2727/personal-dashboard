@@ -8,6 +8,8 @@ import '../../models/project.dart';
 import '../../services/csv_helper.dart';
 import '../../services/edge_api.dart';
 import '../../services/supabase_service.dart';
+import '../widgets/leer.dart';
+import '../widgets/monat.dart';
 import 'calendar_edit_view.dart';
 
 class CalendarView extends StatefulWidget {
@@ -25,6 +27,8 @@ class _CalendarViewState extends State<CalendarView> {
   Map<String, dynamic>? _google;
   bool _syncing = false;
   String _filter = 'alle'; // alle | termine | aufgaben | offen
+  DateTime _monat = DateTime(DateTime.now().year, DateTime.now().month);
+  DateTime? _tag;
 
   @override
   void initState() {
@@ -242,160 +246,127 @@ class _CalendarViewState extends State<CalendarView> {
         }
       }).toList();
 
-  String _safeFmt(DateFormat f, DateTime d) {
-    try {
-      return f.format(d);
-    } catch (_) {
-      return DateFormat('dd.MM.yyyy').format(d);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final dayFmt = DateFormat('EEEE, dd.MM.yyyy', 'de_DE');
-    final groups = <DateTime, List<CalendarItem>>{};
-    for (final i in _visible) {
-      final k = DateTime(i.datumZeit.year, i.datumZeit.month, i.datumZeit.day);
-      groups.putIfAbsent(k, () => []).add(i);
-    }
-    final days = groups.keys.toList()..sort();
-    for (final d in days) {
-      groups[d]!.sort((a, b) => a.datumZeit.compareTo(b.datumZeit));
-    }
-    final today = DateTime.now();
-    final todayKey = DateTime(today.year, today.month, today.day);
-
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Kalender & Aufgaben'),
+        title: const Text('Kalender'),
         actions: [
           if (_syncing)
             const Padding(
               padding: EdgeInsets.all(14),
-              child: SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2)),
+              child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
             ),
           if (!Betrieb.lokal)
             PopupMenuButton<String>(
               tooltip: 'Google Kalender',
-              icon: Icon(_google == null
-                  ? Icons.cloud_off_outlined
-                  : Icons.cloud_done_outlined),
+              icon: Icon(_google == null ? Icons.cloud_off_outlined : Icons.cloud_done_outlined),
               onSelected: _googleMenu,
               itemBuilder: (_) => [
                 if (_google == null)
-                  const PopupMenuItem(
-                      value: 'connect', child: Text('Mit Google verbinden'))
+                  const PopupMenuItem(value: 'connect', child: Text('Mit Google verbinden'))
                 else ...[
-                  PopupMenuItem(
-                      enabled: false,
-                      child: Text(
-                          'Verbunden: ${_google!['google_email'] ?? 'Google'}')),
-                  const PopupMenuItem(
-                      value: 'sync', child: Text('Jetzt synchronisieren')),
-                  const PopupMenuItem(
-                      value: 'disconnect', child: Text('Trennen')),
+                  PopupMenuItem(enabled: false, child: Text('Verbunden: ${_google!['google_email'] ?? 'Google'}')),
+                  const PopupMenuItem(value: 'sync', child: Text('Jetzt synchronisieren')),
+                  const PopupMenuItem(value: 'disconnect', child: Text('Trennen')),
                 ],
               ],
             ),
-          IconButton(
-            tooltip: 'So geht’s',
-            icon: const Icon(Icons.info_outline),
-            onPressed: () => Navigator.pushNamed(context, '/calendar-help'),
+          PopupMenuButton<String>(
+            tooltip: 'Mehr',
+            onSelected: (v) {
+              if (v == 'import') _import();
+              if (v == 'export') _export();
+              if (v == 'hilfe') Navigator.pushNamed(context, '/calendar-help');
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'import', child: Text('CSV importieren')),
+              PopupMenuItem(value: 'export', enabled: _items.isNotEmpty, child: const Text('CSV exportieren')),
+              const PopupMenuItem(value: 'hilfe', child: Text('So geht’s')),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: FilledButton.icon(
+                onPressed: () => _edit(null, _tag), icon: const Icon(Icons.add), label: const Text('Eintrag')),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _edit(),
-        icon: const Icon(Icons.add),
-        label: const Text('Eintrag'),
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 900),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    for (final e in const {
-                      'alle': 'Alle',
-                      'termine': 'Termine',
-                      'aufgaben': 'Aufgaben',
-                      'offen': 'Offen',
-                    }.entries)
-                      ChoiceChip(
-                        label: Text(e.value),
-                        selected: _filter == e.key,
-                        onSelected: (_) => setState(() => _filter = e.key),
-                      ),
-                    FilledButton.tonal(
-                        onPressed: _import, child: const Text('📥 CSV Import')),
-                    FilledButton.tonal(
-                        onPressed: _items.isEmpty ? null : _export,
-                        child: const Text('📤 CSV Export')),
-                  ],
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : LayoutBuilder(builder: (context, c) {
+              final raster = Padding(
+                padding: const EdgeInsets.all(16),
+                child: MonatsAnsicht(
+                  monat: _monat,
+                  eintraege: _visible,
+                  gewaehlt: _tag,
+                  onTag: (t) => setState(() {
+                    _tag = t;
+                    if (t != null) _monat = DateTime(t.year, t.month);
+                  }),
+                  onMonat: (m) => setState(() {
+                    _monat = m;
+                    _tag = null;
+                  }),
                 ),
-              ),
-              Expanded(
-                child: _loading
-                    ? const Center(child: CircularProgressIndicator())
-                    : RefreshIndicator(
-                        onRefresh: _load,
-                        child: _visible.isEmpty
-                            ? ListView(children: const [
-                                SizedBox(height: 120),
-                                Center(child: Text('Keine Einträge')),
-                              ])
-                            : ListView(
-                                padding:
-                                    const EdgeInsets.fromLTRB(12, 0, 12, 96),
-                                children: [
-                                  for (final d in days) ...[
-                                    Padding(
-                                      padding: const EdgeInsets.fromLTRB(
-                                          4, 14, 4, 4),
-                                      child: Row(
-                                        children: [
-                                          Text(_safeFmt(dayFmt, d),
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .titleSmall),
-                                          if (d == todayKey) ...[
-                                            const SizedBox(width: 8),
-                                            const Chip(
-                                              label: Text('Heute'),
-                                              visualDensity:
-                                                  VisualDensity.compact,
-                                            ),
-                                          ],
-                                          const Spacer(),
-                                          IconButton(
-                                            tooltip: 'Eintrag an diesem Tag',
-                                            icon:
-                                                const Icon(Icons.add, size: 20),
-                                            onPressed: () => _edit(null, d),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    for (final i in groups[d]!) _card(i),
-                                  ],
-                                ],
-                              ),
-                      ),
-              ),
-            ],
-          ),
-        ),
-      ),
+              );
+              if (c.maxWidth >= 860) {
+                return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SizedBox(width: 440, child: SingleChildScrollView(child: raster)),
+                  VerticalDivider(width: 1, thickness: 1, color: Theme.of(context).colorScheme.outlineVariant),
+                  Expanded(child: RefreshIndicator(onRefresh: _load, child: ListView(children: _liste()))),
+                ]);
+              }
+              return RefreshIndicator(onRefresh: _load, child: ListView(children: [raster, ..._liste()]));
+            }),
     );
+  }
+
+  /// Filter und Einträge des gewählten Tages, sonst des angezeigten Monats.
+  List<Widget> _liste() {
+    final theme = Theme.of(context);
+    final tage = _tag != null
+        ? [_tag!]
+        : monatsRaster(_monat).where((t) => t.month == _monat.month).toList();
+    final fmt = DateFormat('EEEE, d. MMMM', 'de_DE');
+    final inhalt = <Widget>[];
+    for (final t in tage) {
+      // Ohne gewählten Tag steht ein mehrtägiger Eintrag nur an seinem ersten Tag im Monat
+      final eintraege = _visible
+          .where((i) => amTag(i, t) && (_tag != null || t.day == 1 || !amTag(i, DateTime(t.year, t.month, t.day - 1))))
+          .toList()
+        ..sort((a, b) => a.datumZeit.compareTo(b.datumZeit));
+      if (eintraege.isEmpty) continue;
+      inhalt.add(Padding(
+        padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+        child: Text(fmt.format(t), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w500)),
+      ));
+      inhalt.addAll(eintraege.map(_card));
+    }
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        child: Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final e in const {'alle': 'Alle', 'termine': 'Termine', 'aufgaben': 'Aufgaben', 'offen': 'Offen'}.entries)
+            ChoiceChip(label: Text(e.value), selected: _filter == e.key, onSelected: (_) => setState(() => _filter = e.key)),
+          if (_tag != null) InputChip(label: Text(DateFormat('d. MMM', 'de_DE').format(_tag!)), onDeleted: () => setState(() => _tag = null)),
+        ]),
+      ),
+      if (inhalt.isEmpty)
+        LeerZustand(
+          icon: Icons.event_available_outlined,
+          titel: _tag != null ? 'Nichts an diesem Tag' : 'Nichts in diesem Monat',
+          text: 'Tragen Sie Shootings, Drehs, Abgaben und Aufgaben ein.',
+          aktion: 'Eintrag anlegen',
+          onAktion: () => _edit(null, _tag),
+        )
+      else
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: inhalt),
+        ),
+    ];
   }
 
   Widget _card(CalendarItem i) {
@@ -403,7 +374,7 @@ class _CalendarViewState extends State<CalendarView> {
       _zeit(i),
       if (_kundeName(i.kundeId) != null) _kundeName(i.kundeId)!,
       if (_projektTitel(i.projektId) != null) _projektTitel(i.projektId)!,
-      if ((i.ort ?? '').isNotEmpty) '📍 ${i.ort}',
+      if ((i.ort ?? '').isNotEmpty) i.ort!,
     ];
     return Card(
       margin: const EdgeInsets.only(bottom: 6),

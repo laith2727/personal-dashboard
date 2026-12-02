@@ -15,8 +15,10 @@ import '../models/social.dart';
 import '../models/vertrag.dart';
 import '../models/zeit.dart';
 import '../config/betrieb.dart';
+import 'direkt.dart';
 import 'local_db.dart';
 import 'plan.dart';
+import 'zugang.dart';
 import '../models/insights.dart';
 import '../models/project.dart';
 
@@ -381,6 +383,26 @@ class SupabaseService {
     await _db.from('content_plan').update({'kalender_id': neu['id']}).eq('id', c.id);
   }
 
+  /// Lokale App: speichert, was direkt von Instagram geholt wurde.
+  static Future<void> speichereInstagram(InstagramStand s) async {
+    await saveSocialPosts(s.beitraege);
+    for (final t in s.tage) {
+      await _db.from('social_tagesstand').upsert({...t, 'plattform': 'instagram', 'user_id': _uid}, onConflict: 'user_id,plattform,tag');
+    }
+    for (final z in s.publikum) {
+      await _db.from('social_publikum').upsert({...z, 'plattform': 'instagram', 'user_id': _uid}, onConflict: 'user_id,plattform,art,schluessel');
+    }
+    final reichweite = s.tage.fold<int>(0, (a, t) => a + ((t['reach'] as int?) ?? 0));
+    await _db.from('instagram_insights_public').upsert({
+      'id': 'instagram',
+      'user_id': _uid,
+      'insta_username': s.konto,
+      'follower_count': s.follower,
+      'reach_impressions': {'reach': reichweite, 'interactions': s.beitraege.fold<int>(0, (a, p) => a + p.inter)},
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }, onConflict: 'id');
+  }
+
   // Verträge & Releases
   static Future<List<Vertrag>> getVertraege() async =>
       (await _rows('vertraege', orderBy: 'created_at'))
@@ -479,6 +501,12 @@ class SupabaseService {
   }
 
   static Future<void> disconnectInstagram() async {
+    if (Betrieb.lokal) {
+      final z = await Zugang.laden();
+      await Zugang.speichern(Zugang(groq: z.groq));
+      await _db.from('instagram_insights_public').delete().eq('user_id', _uid);
+      return;
+    }
     await _db.from('instagram_insights').delete().eq('user_id', _uid);
   }
 

@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../config/betrieb.dart';
 import '../../models/social.dart';
 import '../../services/edge_api.dart';
 import '../../services/social_analytics.dart';
@@ -700,8 +699,7 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
         k: _alle.where((x) => x.plattform == k).length,
     };
     return ListView(padding: const EdgeInsets.all(12), children: [
-      if (!Betrieb.lokal) ...[
-        _titel('Instagram'),
+      _titel('Instagram'),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(12),
@@ -709,7 +707,7 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text(
                   'Ruft Ihre Beiträge, Kennzahlen, den 30-Tage-Verlauf und die Zielgruppe ab. '
-                  'Voraussetzung: Instagram ist im Bereich „Instagram“ verbunden (Business- oder Creator-Konto).'),
+                  'Voraussetzung: Instagram ist verbunden (Business- oder Creator-Konto). In der lokalen App tragen Sie dafür unter Einstellungen, „Zugänge“ Ihr Token ein.'),
               const SizedBox(height: 8),
               FilledButton.icon(
                 onPressed: _busy ? null : _sync,
@@ -721,8 +719,7 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
             ]),
           ),
         ),
-      ],
-      _titel('TikTok und weitere: Datei importieren'),
+            _titel('TikTok und weitere: Datei importieren'),
       Card(
         child: Padding(
           padding: const EdgeInsets.all(12),

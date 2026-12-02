@@ -181,21 +181,30 @@ class _DokumenteViewState extends State<DokumenteView>
     }
   }
 
-  Color _statusColor(String s) => switch (s) {
-        'bezahlt' || 'angenommen' => Colors.green,
-        'gesendet' => Colors.blue,
-        'abgelehnt' || 'storniert' => Colors.red,
-        _ => Colors.grey,
-      };
+  String _status = 'alle';
+
+  bool _ueberfaellig(Dokument d) {
+    final heute = DateTime.now();
+    return d.typ == 'rechnung' &&
+        d.status != 'bezahlt' &&
+        d.status != 'storniert' &&
+        d.faelligAm != null &&
+        d.faelligAm!.isBefore(DateTime(heute.year, heute.month, heute.day));
+  }
+
+  Widget _summe(String name, double wert, {Color? farbe}) {
+    final theme = Theme.of(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(name, style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+      const SizedBox(height: 4),
+      Text(_money.format(wert),
+          style: theme.textTheme.titleLarge?.copyWith(color: farbe, fontWeight: FontWeight.w500)),
+    ]);
+  }
 
   Widget _list(String typ) {
-    final items = _docs.where((d) => d.typ == typ).toList()
-      ..sort((a, b) => b.datum.compareTo(a.datum));
-    final offen = items
-        .where((d) =>
-            typ == 'rechnung' && (d.status == 'gesendet' || d.status == 'entwurf'))
-        .fold<double>(0, (s, d) => s + d.brutto);
-    if (items.isEmpty) {
+    final alle = _docs.where((d) => d.typ == typ).toList()..sort((a, b) => b.datum.compareTo(a.datum));
+    if (alle.isEmpty) {
       final angebot = typ == 'angebot';
       return LeerZustand(
         icon: Icons.receipt_long_outlined,
@@ -207,57 +216,74 @@ class _DokumenteViewState extends State<DokumenteView>
         onAktion: () => _open(null, typ),
       );
     }
+    final scheme = Theme.of(context).colorScheme;
+    double summe(Iterable<Dokument> l) => l.fold(0, (s, d) => s + d.brutto);
+    final jahr = DateTime.now().year;
+    final vorhanden = alle.map((d) => d.status).toSet();
+    final filter = vorhanden.contains(_status) ? _status : 'alle';
+    final items = filter == 'alle' ? alle : alle.where((d) => d.status == filter).toList();
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
-          if (typ == 'rechnung')
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.hourglass_bottom),
-                title: const Text('Offene Rechnungen'),
-                trailing: Text(_money.format(offen),
-                    style: const TextStyle(fontWeight: FontWeight.bold)),
-              ),
-            ),
-          for (final d in items)
-            Card(
-              child: ListTile(
-                onTap: () => _open(d),
-                title: Text('${d.nummer} · ${_kunde(d.kundeId)?.name ?? 'Ohne Kunde'}'),
-                subtitle: Text(
-                    '${_date.format(d.datum)} · ${Dokument.statusLabels[d.status] ?? d.status}'),
-                leading: Icon(Icons.circle, size: 12, color: _statusColor(d.status)),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(_money.format(d.brutto),
-                        style: const TextStyle(fontWeight: FontWeight.w600)),
-                    PopupMenuButton<String>(
-                      onSelected: (v) {
-                        if (v == 'pdf') _pdf(d);
-                        if (v == 'edit') _open(d);
-                        if (v == 'invoice') _toInvoice(d);
-                        if (v == 'paid') _paid(d);
-                        if (v == 'del') _delete(d);
-                      },
-                      itemBuilder: (_) => [
-                        const PopupMenuItem(value: 'pdf', child: Text('PDF exportieren')),
-                        const PopupMenuItem(value: 'edit', child: Text('Bearbeiten')),
-                        if (d.typ == 'angebot')
-                          const PopupMenuItem(
-                              value: 'invoice', child: Text('In Rechnung umwandeln')),
-                        if (d.typ == 'rechnung' && d.status != 'bezahlt')
-                          const PopupMenuItem(
-                              value: 'paid', child: Text('Bezahlt + Einnahme buchen')),
-                        const PopupMenuItem(value: 'del', child: Text('Löschen')),
-                      ],
-                    ),
+          if (typ == 'rechnung') ...[
+            Wrap(spacing: 40, runSpacing: 16, children: [
+              _summe('Offen', summe(alle.where((d) => d.status == 'gesendet' || d.status == 'entwurf'))),
+              _summe('Überfällig', summe(alle.where(_ueberfaellig)),
+                  farbe: alle.any(_ueberfaellig) ? scheme.error : null),
+              _summe('Bezahlt $jahr', summe(alle.where((d) => d.status == 'bezahlt' && d.datum.year == jahr))),
+            ]),
+            const SizedBox(height: 16),
+          ],
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            ChoiceChip(label: const Text('Alle'), selected: filter == 'alle', onSelected: (_) => setState(() => _status = 'alle')),
+            for (final e in Dokument.statusLabels.entries)
+              if (vorhanden.contains(e.key))
+                ChoiceChip(label: Text(e.value), selected: filter == e.key, onSelected: (_) => setState(() => _status = e.key)),
+          ]),
+          const SizedBox(height: 8),
+          for (final d in items) ...[
+            ListTile(
+              onTap: () => _open(d),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              title: Text(_kunde(d.kundeId)?.name ?? 'Ohne Kunde'),
+              subtitle: Text.rich(TextSpan(children: [
+                TextSpan(text: '${d.nummer} · ${_date.format(d.datum)} · '),
+                TextSpan(
+                  text: _ueberfaellig(d) ? 'Überfällig' : Dokument.statusLabels[d.status] ?? d.status,
+                  style: TextStyle(
+                      color: _ueberfaellig(d)
+                          ? scheme.error
+                          : d.status == 'bezahlt' || d.status == 'angenommen'
+                              ? const Color(0xFF4CC38A)
+                              : null),
+                ),
+              ])),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(_money.format(d.brutto), style: Theme.of(context).textTheme.bodyLarge),
+                PopupMenuButton<String>(
+                  tooltip: 'Aktionen',
+                  onSelected: (v) {
+                    if (v == 'pdf') _pdf(d);
+                    if (v == 'edit') _open(d);
+                    if (v == 'invoice') _toInvoice(d);
+                    if (v == 'paid') _paid(d);
+                    if (v == 'del') _delete(d);
+                  },
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(value: 'pdf', child: Text('PDF exportieren')),
+                    const PopupMenuItem(value: 'edit', child: Text('Bearbeiten')),
+                    if (d.typ == 'angebot') const PopupMenuItem(value: 'invoice', child: Text('In Rechnung umwandeln')),
+                    if (d.typ == 'rechnung' && d.status != 'bezahlt')
+                      const PopupMenuItem(value: 'paid', child: Text('Bezahlt und Einnahme buchen')),
+                    const PopupMenuItem(value: 'del', child: Text('Löschen')),
                   ],
                 ),
-              ),
+              ]),
             ),
+            const Divider(height: 1),
+          ],
         ],
       ),
     );
@@ -273,6 +299,14 @@ class _DokumenteViewState extends State<DokumenteView>
           tabs: const [Tab(text: 'Angebote'), Tab(text: 'Rechnungen')],
         ),
         actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: FilledButton.icon(
+              onPressed: _loading ? null : () => _open(),
+              icon: const Icon(Icons.add),
+              label: Text(_tabs.index == 0 ? 'Angebot' : 'Rechnung'),
+            ),
+          ),
           IconButton(
             tooltip: 'Firmendaten',
             icon: const Icon(Icons.business),
@@ -282,11 +316,6 @@ class _DokumenteViewState extends State<DokumenteView>
             },
           ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _open(),
-        icon: const Icon(Icons.add),
-        label: Text(_tabs.index == 0 ? 'Angebot' : 'Rechnung'),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())

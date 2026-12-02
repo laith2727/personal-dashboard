@@ -17,8 +17,13 @@ In Safari [personaldashboard.duckdns.org/lokal/](https://personaldashboard.duckd
 ## Was drin ist
 Pipeline, Kunden, Kalender, Zeiterfassung, Locations, Equipment, Angebote und Rechnungen (PDF), Finanzen, Verträge und Releases (mit Unterschrift), E-Mail-Vorlagen (öffnen in Ihrer Mail-App), Content-Planer, Social-Analyse mit Import von TikTok- und Instagram-Exporten (CSV, JSON).
 
+## KI und Instagram in der lokalen App
+Unter Einstellungen, „Zugänge“ tragen Sie eigene Schlüssel ein; die App spricht dann direkt mit dem Anbieter:
+- **KI-Assistent:** ein kostenloser Schlüssel von console.groq.com.
+- **Instagram-Auswertung:** ein Token aus Ihrer eigenen Meta-App („Instagram API“, „Token generieren“), Business- oder Creator-Konto.
+
 ## Was es nur online gibt
-Funktionen, die einen Server brauchen: Instagram-Abruf und automatisches Veröffentlichen, Google-Kalender-Abgleich, Kalender-Abo-Link, Versand über Gmail, KI-Assistent. Dafür gibt es die Online-Version (siehe [SELBST_HOSTEN.md](SELBST_HOSTEN.md)).
+Funktionen, die dauerhaft einen Server brauchen: automatisches Veröffentlichen zum Termin, Google-Kalender-Abgleich, Versand über Gmail und der Kalender-Abo-Link (siehe [SELBST_HOSTEN.md](SELBST_HOSTEN.md)).
 
 ## Geräte abgleichen
 Unter Einstellungen, „Geräte abgleichen“, auf jedem Gerät dasselbe eintragen:

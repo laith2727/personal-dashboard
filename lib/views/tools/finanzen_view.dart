@@ -166,6 +166,14 @@ class _FinanzenViewState extends State<FinanzenView>
             icon: const Icon(Icons.copy),
             onPressed: _csvKopieren,
           ),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: FilledButton.icon(
+              onPressed: _loading ? null : () => _bearbeiten(),
+              icon: const Icon(Icons.add),
+              label: const Text('Buchung'),
+            ),
+          ),
         ],
         bottom: TabBar(
           controller: _tabs,
@@ -175,13 +183,6 @@ class _FinanzenViewState extends State<FinanzenView>
           ],
         ),
       ),
-      floatingActionButton: _tabs.index == 1
-          ? FloatingActionButton.extended(
-              onPressed: () => _bearbeiten(),
-              icon: const Icon(Icons.add),
-              label: const Text('Buchung'),
-            )
-          : null,
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : TabBarView(
@@ -235,19 +236,23 @@ class _FinanzenViewState extends State<FinanzenView>
               ],
             ),
             const SizedBox(height: 8),
-            Row(
-              children: [
-                _kennzahl(theme, 'Einnahmen', ein, Colors.green),
-                const SizedBox(width: 8),
-                _kennzahl(theme, 'Ausgaben', aus, scheme.error),
-                const SizedBox(width: 8),
-                _kennzahl(
-                  theme,
-                  'Gewinn',
-                  gewinn,
-                  gewinn >= 0 ? Colors.green : scheme.error,
-                ),
-              ],
+            Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text('Gewinn', style: TextStyle(color: scheme.onSurfaceVariant)),
+                  const SizedBox(height: 4),
+                  Text(_eur.format(gewinn),
+                      style: theme.textTheme.displaySmall
+                          ?.copyWith(fontWeight: FontWeight.w500, color: gewinn < 0 ? scheme.error : null)),
+                  const SizedBox(height: 16),
+                  Wrap(spacing: 40, runSpacing: 12, children: [
+                    _kennzahl(theme, 'Einnahmen', ein, const Color(0xFF4CC38A)),
+                    _kennzahl(theme, 'Ausgaben', aus, scheme.error),
+                  ]),
+                ]),
+              ),
             ),
             const SizedBox(height: 24),
             Text('Nach Kategorie', style: theme.textTheme.titleMedium),
@@ -278,33 +283,15 @@ class _FinanzenViewState extends State<FinanzenView>
   }
 
   Widget _kennzahl(ThemeData theme, String label, double wert, Color farbe) {
-    return Expanded(
-      child: Card(
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(label, style: theme.textTheme.labelMedium),
-              const SizedBox(height: 4),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  _eur.format(wert),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: farbe,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 8, height: 8, decoration: BoxDecoration(color: farbe, shape: BoxShape.circle)),
+        const SizedBox(width: 8),
+        Text(label, style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+      ]),
+      const SizedBox(height: 2),
+      Text(_eur.format(wert), style: theme.textTheme.titleLarge),
+    ]);
   }
 
   Widget _kategorieSektion(
