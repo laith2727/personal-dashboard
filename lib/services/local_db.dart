@@ -21,6 +21,8 @@ class LocalDb {
   LocalDb(this._persistence);
 
   static LocalDb? _instance;
+  /// Für Tests: eigener Speicher.
+  static set instance(LocalDb db) => _instance = db;
   static LocalDb get instance => _instance ??= LocalDb(persist.createPersistence());
 
   final LocalPersistence _persistence;

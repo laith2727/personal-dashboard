@@ -56,7 +56,8 @@ class SupabaseService {
   static Future<void> setNewPassword(String password) =>
       Supabase.instance.client.auth.updateUser(UserAttributes(password: password));
 
-  static Future<T> _limited<T>(Future<T> Function() f) async {
+  // bewusst dynamisch: die lokalen Abfragen sind Future<dynamic> und passen zu keinem engeren Future-Typ
+  static Future<dynamic> _limited(dynamic Function() f) async {
     try {
       return await f();
     } catch (e) {
@@ -416,6 +417,7 @@ class SupabaseService {
 
   // Kalender-Feed (ICS)
   static Future<String> getFeedToken({bool renew = false}) async {
+    if (Betrieb.lokal) return ''; // den Abo-Link gibt es nur online (der Server erzeugt ihn)
     if (renew) await _db.from('kalender_feeds').delete().eq('user_id', _uid);
     var row = await _db.from('kalender_feeds').select('token').maybeSingle();
     row ??= await _db
