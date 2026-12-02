@@ -1,6 +1,6 @@
 # Personal Dashboard
 
-Kostenloses Open-Source-Dashboard (AGPL-3.0) für Foto- und Videografen. Flutter (Web und Android) mit Supabase. Es ist ein öffentliches Produkt: Jeder darf sich registrieren, also immer für fremde Nutzer bauen, nie nur für den Betreiber.
+Kostenloses Open-Source-Dashboard (AGPL-3.0) für Foto- und Videografen. Flutter (Mac, Windows, Android, Web). Es ist ein öffentliches Produkt: Jeder darf sich registrieren, also immer für fremde Nutzer bauen, nie nur für den Betreiber.
 
 ## Befehle
 - `flutter analyze` (keine Fehler oder Warnungen; Hinweise zu `material.dart` und `withOpacity` sind bekannt)
@@ -21,6 +21,13 @@ Kostenloses Open-Source-Dashboard (AGPL-3.0) für Foto- und Videografen. Flutter
 
 ## Automatisch veröffentlichen
 Content-Planer lädt Medien in den Speicher `content-medien` (öffentlich, Pfad `<user_id>/<zeit>.<ext>`). Ein pg_cron-Job ruft alle 5 Minuten `social` mit `publish_due` auf (Geheimnis in Tabelle `app_geheim`, nur Service-Schlüssel). Status wird nur vom Server gesetzt (`publish_status`); ein Trigger setzt ihn beim Ändern von Schalter, Termin oder Datei zurück. Nach dem Veröffentlichen wird die Datei gelöscht. Braucht die Instagram-Berechtigung `instagram_business_content_publish` (Konten müssen sich neu verbinden).
+
+## Zwei Betriebsarten
+- **Online** (Web auf `/`): Supabase, Anmeldung. Build mit `--dart-define=SUPABASE_URL=…`.
+- **Lokal** (Mac, Windows, Android, Web unter `/lokal/`): ohne `SUPABASE_URL` (`Betrieb.lokal`). Datenbank ist `lib/services/local_db.dart` hinter denselben Methoden in `supabase_service.dart`. Jede neue Datenbank-Funktion in `test/lokaler_dienst_test.dart` aufnehmen; Supabase-Serverstandards (Spaltenvorgaben, Trigger) gibt es lokal nicht.
+- Abgleich zwischen Geräten: `abgleich.dart` (Ordner, WebDAV, verschlüsselt).
+- Release: Tag `v*` pushen baut alle Apps (`.github/workflows/release.yml`). Android braucht die Signier-Secrets (`tools/android_schluessel.sh`).
+- App-Symbol: `python3 tools/app_symbol.py`.
 
 ## Aufbau
 - `lib/main.dart`: Theme und Routen (`onGenerateRoute`); Kacheln des Dashboards in `lib/views/dashboard.dart`
