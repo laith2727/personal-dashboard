@@ -48,7 +48,7 @@ const hilfeThemen = <HilfeThema>[
     'Mac: ZIP-Datei entpacken und „Personal Dashboard“ in „Programme“ ziehen. Beim ersten Start mit Rechtsklick „Öffnen“ wählen. Blockiert macOS die App, gehen Sie in die Systemeinstellungen, „Datenschutz & Sicherheit“, „Dennoch öffnen“.',
     'Windows: ZIP-Datei mit „Alle extrahieren“ entpacken und die EXE-Datei starten. Bei der Warnung „Weitere Informationen“, dann „Trotzdem ausführen“.',
     'Android: Die APK-Datei öffnen und die Installation aus dieser Quelle erlauben.',
-    'iPhone und iPad: personaldashboard.duckdns.org/lokal/ in Safari öffnen, „Teilen“, „Zum Home-Bildschirm“.',
+    'iPhone und iPad: personaldashboard.duckdns.org/lokal/ in Safari öffnen, „Teilen“ (eventuell im Menü neben der Adresse), „Zum Home-Bildschirm“ (eventuell unter „Mehr anzeigen“).',
     'Für eine neue Version laden Sie die neue Datei und ersetzen die alte App. Ihre Daten liegen getrennt davon und bleiben erhalten. Erstellen Sie vorher trotzdem eine Sicherung.',
   ], link: (
     'Downloads öffnen',

@@ -2,8 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-const _basis =
-    'https://github.com/laith2727/personal-dashboard/releases/latest/download';
+import '../../services/standalone_stub.dart' if (dart.library.js_interop) '../../services/standalone_web.dart';
+
+const _basis = 'https://github.com/laith2727/personal-dashboard/releases/latest/download';
 
 /// Je System: Name, Datei im neuesten Release und was beim ersten Start zu tun ist.
 const appDateien = <TargetPlatform, (String, String, String)>{
@@ -27,8 +28,7 @@ const appDateien = <TargetPlatform, (String, String, String)>{
 String appAdresse(TargetPlatform p) => '$_basis/${appDateien[p]!.$2}';
 
 /// Der Server liefert die Datei als Anhang: der Download startet, die Seite bleibt stehen.
-Future<void> _laden(TargetPlatform p) =>
-    launchUrl(Uri.parse(appAdresse(p)), webOnlyWindowName: '_self');
+Future<void> _laden(TargetPlatform p) => launchUrl(Uri.parse(appAdresse(p)), webOnlyWindowName: '_self');
 
 /// Auf der Anmeldeseite im Browser: die passende App für das erkannte System.
 class LadenHinweis extends StatelessWidget {
@@ -36,6 +36,7 @@ class LadenHinweis extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (alsAppGestartet) return const SizedBox.shrink();
     final p = defaultTargetPlatform;
     final datei = appDateien[p];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -55,9 +56,7 @@ class LadenHinweis extends StatelessWidget {
           label: const Text('Als App auf iPhone oder iPad'),
           onPressed: () => Navigator.pushNamed(context, '/laden'),
         ),
-      TextButton(
-          onPressed: () => Navigator.pushNamed(context, '/laden'),
-          child: const Text('Apps für alle Systeme')),
+      TextButton(onPressed: () => Navigator.pushNamed(context, '/laden'), child: const Text('Apps für alle Systeme')),
     ]);
   }
 }
@@ -72,44 +71,38 @@ class LadenView extends StatelessWidget {
     final p = defaultTargetPlatform;
     final datei = appDateien[p];
     Widget titel(String t) => Padding(
-        padding: const EdgeInsets.only(top: 32, bottom: 12),
-        child: Text(t, style: theme.textTheme.titleMedium));
+        padding: const EdgeInsets.only(top: 32, bottom: 12), child: Text(t, style: theme.textTheme.titleMedium));
     return Scaffold(
       appBar: AppBar(title: const Text('App installieren')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (p == TargetPlatform.iOS) const _IphoneAnleitung(),
-                  if (datei != null) ...[
-                    Text('Für ${datei.$1}',
-                        style: theme.textTheme.headlineSmall),
-                    const SizedBox(height: 12),
-                    FilledButton.icon(
-                        icon: const Icon(Icons.download),
-                        label: Text('App für ${datei.$1} laden'),
-                        onPressed: () => _laden(p)),
-                    const SizedBox(height: 12),
-                    Text(datei.$3, style: leise),
-                  ],
-                  titel(datei == null && p != TargetPlatform.iOS
-                      ? 'Wählen Sie Ihr System'
-                      : 'Andere Systeme'),
-                  for (final e in appDateien.entries.where((e) => e.key != p))
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(e.value.$1),
-                      trailing: const Icon(Icons.download),
-                      onTap: () => _laden(e.key),
-                    ),
-                  if (p != TargetPlatform.iOS) ...[
-                    titel('iPhone und iPad'),
-                    const _IphoneAnleitung(),
-                  ],
-                ]),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (p == TargetPlatform.iOS) const _IphoneAnleitung(),
+              if (datei != null) ...[
+                Text('Für ${datei.$1}', style: theme.textTheme.headlineSmall),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                    icon: const Icon(Icons.download),
+                    label: Text('App für ${datei.$1} laden'),
+                    onPressed: () => _laden(p)),
+                const SizedBox(height: 12),
+                Text(datei.$3, style: leise),
+              ],
+              titel(datei == null && p != TargetPlatform.iOS ? 'Wählen Sie Ihr System' : 'Andere Systeme'),
+              for (final e in appDateien.entries.where((e) => e.key != p))
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(e.value.$1),
+                  trailing: const Icon(Icons.download),
+                  onTap: () => _laden(e.key),
+                ),
+              if (p != TargetPlatform.iOS) ...[
+                titel('iPhone und iPad'),
+                const _IphoneAnleitung(),
+              ],
+            ]),
           ),
         ),
       ]),
@@ -139,58 +132,51 @@ class _IphoneAnleitung extends StatelessWidget {
         );
     Widget markiert(Widget w) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-            border: Border.all(color: f.primary, width: 2),
-            borderRadius: BorderRadius.circular(8)),
+        decoration:
+            BoxDecoration(border: Border.all(color: f.primary, width: 2), borderRadius: BorderRadius.circular(8)),
         child: w);
     Widget symbol(IconData i) => Icon(i, color: f.onSurfaceVariant);
-    Widget kachel({bool neu = false}) =>
-        Column(mainAxisSize: MainAxisSize.min, children: [
+    Widget kachel({bool neu = false}) => Column(mainAxisSize: MainAxisSize.min, children: [
           Container(
             width: 48,
             height: 48,
-            decoration: BoxDecoration(
-                color: neu ? f.primary : f.outlineVariant,
-                borderRadius: BorderRadius.circular(12)),
-            child: neu
-                ? Icon(Icons.center_focus_strong, color: f.onPrimary)
-                : null,
+            decoration:
+                BoxDecoration(color: neu ? f.primary : f.outlineVariant, borderRadius: BorderRadius.circular(12)),
+            child: neu ? Icon(Icons.center_focus_strong, color: f.onPrimary) : null,
           ),
           const SizedBox(height: 4),
           Text(neu ? 'Dashboard' : ' ', style: theme.textTheme.labelSmall),
         ]);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Text(
-          '1. Öffnen Sie diese Seite in Safari und tippen Sie unten auf „Teilen“.'),
-      bild(Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-        symbol(Icons.arrow_back_ios_new),
-        symbol(Icons.arrow_forward_ios),
-        markiert(Icon(Icons.ios_share, color: f.primary)),
-        symbol(Icons.menu_book_outlined),
-        symbol(Icons.filter_none),
+      const Text('1. Öffnen Sie diese Seite in Safari. Tippen Sie auf „Teilen“; sehen Sie das Symbol nicht, '
+          'öffnen Sie zuerst das Menü neben der Adresse.'),
+      bild(Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        markiert(Icon(Icons.menu, color: f.primary)),
+        const SizedBox(width: 16),
+        symbol(Icons.arrow_forward),
+        const SizedBox(width: 16),
+        markiert(Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.ios_share, color: f.primary),
+          const SizedBox(width: 8),
+          const Text('Teilen'),
+        ])),
       ])),
-      const Text(
-          '2. Scrollen Sie im Menü nach unten und wählen Sie „Zum Home-Bildschirm“.'),
+      const Text('2. Wählen Sie „Zum Home-Bildschirm“. Fehlt der Eintrag, tippen Sie vorher auf „Mehr anzeigen“.'),
       bild(markiert(const Row(mainAxisSize: MainAxisSize.min, children: [
-        Flexible(child: Text('Zum Home-Bildschirm')),
-        SizedBox(width: 24),
         Icon(Icons.add_box_outlined),
+        SizedBox(width: 16),
+        Flexible(child: Text('Zum Home-Bildschirm')),
       ]))),
       const Text(
-          '3. Tippen Sie auf „Hinzufügen“. Die App liegt jetzt mit eigenem Symbol auf dem Home-Bildschirm.'),
-      bild(Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-        kachel(),
-        kachel(),
-        markiert(kachel(neu: true)),
-        kachel()
-      ])),
+          '3. Tippen Sie oben auf „Hinzufügen“. Die App liegt jetzt mit eigenem Symbol auf dem Home-Bildschirm.'),
+      bild(Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [kachel(), kachel(), markiert(kachel(neu: true)), kachel()])),
       Align(
         alignment: Alignment.centerLeft,
         child: TextButton(
-          onPressed: () => launchUrl(Uri.base.resolve('/lokal/'),
-              webOnlyWindowName: '_self'),
-          child: const Text(
-              'Lieber ohne Konto: Variante öffnen, die nur auf dem Gerät speichert'),
+          onPressed: () => launchUrl(Uri.base.resolve('/lokal/'), webOnlyWindowName: '_self'),
+          child: const Text('Lieber ohne Konto: Variante öffnen, die nur auf dem Gerät speichert'),
         ),
       ),
     ]);
