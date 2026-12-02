@@ -38,6 +38,20 @@ jobs:
           BETREIBER_EMAIL: ${{ vars.BETREIBER_EMAIL }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
         run: tools/fill_legal.sh
+      - name: Lokale Web-App unter /lokal/ (ohne Server, für iPhone und iPad)
+        env:
+          BETREIBER_NAME: ${{ vars.BETREIBER_NAME }}
+          BETREIBER_ANSCHRIFT: ${{ vars.BETREIBER_ANSCHRIFT }}
+          BETREIBER_EMAIL: ${{ vars.BETREIBER_EMAIL }}
+        run: |
+          mv build/web "$RUNNER_TEMP/online"
+          flutter build web --release --base-href /lokal/ --no-web-resources-cdn \
+            --dart-define=BETREIBER_NAME="$BETREIBER_NAME" \
+            --dart-define=BETREIBER_ANSCHRIFT="$BETREIBER_ANSCHRIFT" \
+            --dart-define=BETREIBER_EMAIL="$BETREIBER_EMAIL"
+          tools/fill_legal.sh
+          mv build/web "$RUNNER_TEMP/online/lokal"
+          mv "$RUNNER_TEMP/online" build/web
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web

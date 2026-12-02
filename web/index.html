@@ -35,13 +35,14 @@
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="personal_dashboard">
+  <meta name="apple-mobile-web-app-title" content="Dashboard">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
   <title>Personal Dashboard – kostenloses Dashboard für Foto- und Videografen</title>
+  <meta name="theme-color" content="#141415">
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
@@ -62,5 +63,11 @@
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
   <script src="flutter_bootstrap.js" async></script>
+  <script>
+    // Die lokale Web-App soll auch ohne Netz starten
+    if (location.pathname.startsWith('/lokal/') && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
 </body>
 </html>

@@ -124,7 +124,7 @@ class _AuthViewState extends State<AuthView> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Icon(Icons.dashboard_customize,
+                        Icon(Icons.center_focus_strong,
                             size: 48, color: theme.colorScheme.primary),
                         const SizedBox(height: 12),
                         Text(
@@ -134,7 +134,7 @@ class _AuthViewState extends State<AuthView> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Ihr Leben auf einen Blick',
+                          'Projekte, Kunden und Rechnungen für Foto und Video',
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyMedium,
                         ),

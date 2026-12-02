@@ -26,7 +26,7 @@ jobs:
       - name: Verpacken
         run: |
           cd build/macos/Build/Products/Release
-          ditto -c -k --sequesterRsrc --keepParent personal_dashboard.app "$GITHUB_WORKSPACE/Personal-Dashboard-macOS.zip"
+          ditto -c -k --sequesterRsrc --keepParent "Personal Dashboard.app" "$GITHUB_WORKSPACE/Personal-Dashboard-macOS.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: Personal-Dashboard-macOS

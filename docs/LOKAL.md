@@ -8,8 +8,11 @@ Unter [Releases](https://github.com/laith2727/personal-dashboard/releases/latest
 - `Personal-Dashboard-Windows.zip`
 
 ## Installieren
-- **Mac:** ZIP entpacken, `personal_dashboard.app` in den Ordner „Programme“ ziehen. Beim ersten Start: Rechtsklick auf die App, „Öffnen“, dann „Öffnen“ bestätigen. Die App ist nicht bei Apple signiert (das kostet jährlich Geld), deshalb fragt macOS einmal nach.
+- **Mac:** ZIP entpacken, „Personal Dashboard“ in den Ordner „Programme“ ziehen. Beim ersten Start: Rechtsklick auf die App, „Öffnen“, dann „Öffnen“ bestätigen. Die App ist nicht bei Apple signiert (das kostet jährlich Geld), deshalb fragt macOS einmal nach.
 - **Windows:** ZIP entpacken (Rechtsklick, „Alle extrahieren“), `personal_dashboard.exe` starten. Erscheint „Der Computer wurde durch Windows geschützt“, auf „Weitere Informationen“ und dann „Trotzdem ausführen“ klicken. Die App ist nicht signiert.
+
+## iPhone und iPad
+In Safari [personaldashboard.duckdns.org/lokal/](https://personaldashboard.duckdns.org/lokal/) öffnen, auf „Teilen“ tippen und „Zum Home-Bildschirm“ wählen. Die Daten bleiben im Gerät. Abgleich geht dort nur über einen WebDAV-Server, der Zugriffe aus dem Browser erlaubt (CORS); sonst über „Daten exportieren“ und „Daten importieren“.
 
 ## Was drin ist
 Pipeline, Kunden, Kalender, Zeiterfassung, Locations, Equipment, Angebote und Rechnungen (PDF), Finanzen, Verträge und Releases (mit Unterschrift), E-Mail-Vorlagen (öffnen in Ihrer Mail-App), Content-Planer, Social-Analyse mit Import von TikTok- und Instagram-Exporten (CSV, JSON).
