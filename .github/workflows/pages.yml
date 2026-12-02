@@ -47,7 +47,8 @@ jobs:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
         run: |
           bauen() {
-            flutter build web --release --base-href "$1" --no-web-resources-cdn \
+            base="$1"; shift
+            flutter build web --release --base-href "$base" --no-web-resources-cdn "$@" \
               --dart-define=BETREIBER_NAME="$BETREIBER_NAME" \
               --dart-define=BETREIBER_ANSCHRIFT="$BETREIBER_ANSCHRIFT" \
               --dart-define=BETREIBER_EMAIL="$BETREIBER_EMAIL"
@@ -55,7 +56,7 @@ jobs:
           }
           bauen /lokal/
           mv build/web "$RUNNER_TEMP/lokal"
-          bauen /
+          bauen / --dart-define=KONTO_URL=${{ vars.SUPABASE_URL }} --dart-define=KONTO_KEY=${{ vars.SUPABASE_ANON_KEY }}
           mv "$RUNNER_TEMP/lokal" build/web/lokal
           mv "$RUNNER_TEMP/konto" build/web/konto
       - uses: actions/upload-pages-artifact@v3

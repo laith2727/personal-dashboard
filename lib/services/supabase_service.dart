@@ -49,7 +49,7 @@ class SupabaseService {
   }
 
   static Future<void> signOut() async {
-    if (!Betrieb.lokal) await Supabase.instance.client.auth.signOut();
+    if (!Betrieb.lokal || Betrieb.konto) await Supabase.instance.client.auth.signOut();
   }
 
   /// Schickt den Link zum Zurücksetzen. Die Adresse führt zurück in diese App.

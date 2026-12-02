@@ -4,4 +4,9 @@ class Betrieb {
   Betrieb._();
 
   static const lokal = String.fromEnvironment('SUPABASE_URL') == '';
+
+  /// Daten auf dem Gerät, aber Anmeldung mit Konto (Supabase) für Einstellungen und weitere Geräte.
+  static const kontoUrl = String.fromEnvironment('KONTO_URL');
+  static const kontoKey = String.fromEnvironment('KONTO_KEY');
+  static const konto = lokal && kontoUrl != '' && kontoKey != '';
 }

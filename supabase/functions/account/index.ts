@@ -50,6 +50,7 @@ const TABELLEN: Record<string, string> = {
   extras: "*",
   ki_chats: "*",
   ki_nachrichten: "*",
+  konto_daten: "*",
   instagram_insights:
     "user_id,insta_username,follower_count,reach_impressions,updated_at",
   google_verbindungen: "user_id,google_email,calendar_id,last_sync,created_at",

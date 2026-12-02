@@ -14,8 +14,8 @@ class EdgeApi {
 
   static Future<Map<String, dynamic>> _invoke(
       String function, Map<String, dynamic> body) async {
-    if (Betrieb.lokal) {
-      throw Exception('Diese Funktion gibt es nur in der Online-Version.');
+    if (Betrieb.lokal && !Betrieb.konto) {
+      throw Exception('Diese Funktion gibt es nur mit Konto.');
     }
     try {
       final res = await Supabase.instance.client.functions

@@ -222,7 +222,7 @@ class _MenueState extends State<Menue> {
           if (!weg.contains(z.route) && (gruppe.key != weitere || _offen || z.route == widget.aktiv))
             zeile(z.name, z.icon, z.route == widget.aktiv, () => widget.onWahl(z.route)),
       ],
-      if (!Betrieb.lokal) zeile('Abmelden', Icons.logout, false, () => abmelden(context)),
+      if (!Betrieb.lokal || Betrieb.konto) zeile('Abmelden', Icons.logout, false, () => abmelden(context)),
     ]));
   }
 }

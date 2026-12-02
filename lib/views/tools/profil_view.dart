@@ -169,14 +169,14 @@ class _ProfilViewState extends State<ProfilView> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-          title: Text(Betrieb.lokal ? 'Alle Daten löschen?' : 'Konto endgültig löschen?'),
+          title: Text(Betrieb.lokal && !Betrieb.konto ? 'Alle Daten löschen?' : 'Konto endgültig löschen?'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(Betrieb.lokal
                   ? 'Kunden, Projekte, Rechnungen, Verträge, Ihr Profil, alle Zugänge und Schlüssel sowie die Abgleich-Einstellung werden '
-                      'unwiderruflich gelöscht. Die App beginnt danach mit der Einrichtung. Exportieren Sie vorher Ihre Daten.'
+                      'unwiderruflich gelöscht${Betrieb.konto ? ', ebenso Ihr Konto' : ''}. Exportieren Sie vorher Ihre Daten.'
                   : 'Alle Ihre Daten (Kunden, Projekte, Rechnungen, Verträge, Chats …) werden '
                       'unwiderruflich gelöscht und Verbindungen zu Google getrennt. '
                       'Exportieren Sie vorher Ihre Daten.'),
@@ -213,6 +213,8 @@ class _ProfilViewState extends State<ProfilView> {
     try {
       if (Betrieb.lokal) {
         await Abgleich.instance.kontoLoeschen(ueberall: ueberall);
+        // zuletzt das Konto selbst: Anmeldung und gespeicherte Einstellungen
+        if (Betrieb.konto) await EdgeApi.accountDelete();
         EinrichtungsGate.fertigFuer = null;
       } else {
         await EdgeApi.accountDelete();
@@ -417,7 +419,7 @@ class _ProfilViewState extends State<ProfilView> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    if (!Betrieb.lokal)
+                    if (!Betrieb.lokal || Betrieb.konto)
                       OutlinedButton.icon(
                         icon: const Icon(Icons.lock_reset),
                         label: const Text('Passwort ändern'),
@@ -440,7 +442,7 @@ class _ProfilViewState extends State<ProfilView> {
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
                       icon: const Icon(Icons.delete_forever_outlined),
-                      label: Text(Betrieb.lokal ? 'Alles endgültig löschen' : 'Konto löschen'),
+                      label: Text(Betrieb.lokal && !Betrieb.konto ? 'Alles endgültig löschen' : 'Konto endgültig löschen'),
                       onPressed: _deleteAccount,
                     ),
                   ],

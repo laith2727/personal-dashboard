@@ -4,9 +4,9 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import 'google_abgleich.dart';
+import 'konto_sitzung.dart';
 import 'local_db.dart';
-import 'local_persistence_stub.dart'
-    if (dart.library.io) 'local_persistence_io.dart' as persist;
+import 'local_persistence_stub.dart' if (dart.library.io) 'local_persistence_io.dart' as persist;
 import 'sync_crypto.dart';
 import 'sync_transport.dart';
 import 'zugang.dart';
@@ -109,12 +109,25 @@ class Abgleich {
   static final instance = Abgleich._();
 
   // shortcut: Zugangsdaten liegen unverschlüsselt in der Programmdaten-Datei; für höhere Ansprüche den Schlüsselbund nutzen.
-  final _speicher = persist.createPersistence('abgleich_einstellung.json');
+  var _speicher = persist.createPersistence('abgleich_einstellung.json');
+  bool _gestartet = false;
   final status = ValueNotifier<AbgleichStatus>(const AbgleichStatus());
   AbgleichEinstellung einstellung = const AbgleichEinstellung();
   SyncCrypto? _crypto;
   Timer? _verzoegert;
   bool _laeuft = false;
+
+  /// Anderes Konto auf diesem Gerät: dessen Einstellung laden; der Abgleich läuft damit weiter.
+  Future<void> kontoGewechselt(String zusatz) async {
+    _verzoegert?.cancel();
+    while (_laeuft) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    _speicher = persist.createPersistence('abgleich_einstellung$zusatz.json');
+    _setze(const AbgleichEinstellung());
+    status.value = const AbgleichStatus();
+    await start();
+  }
 
   Future<void> start() async {
     try {
@@ -123,12 +136,24 @@ class Abgleich {
     } catch (e) {
       status.value = AbgleichStatus(fehler: 'Die Abgleich-Einstellung ist nicht lesbar: $e');
     }
+    if (_gestartet) return;
+    _gestartet = true;
+    _hoere();
+    Timer.periodic(const Duration(minutes: 1), (_) => jetzt(vomTakt: true));
+    await jetzt();
+  }
+
+  LocalDb? _gehoert;
+
+  /// Änderungen der aktuellen Datenbank lösen den Abgleich aus (auch nach einem Kontowechsel).
+  void _hoere() {
+    if (identical(_gehoert, LocalDb.instance)) return;
+    _gehoert = LocalDb.instance;
     LocalDb.instance.changes.listen((_) {
+      if (!identical(_gehoert, LocalDb.instance)) return;
       _verzoegert?.cancel();
       _verzoegert = Timer(const Duration(seconds: 5), jetzt);
     });
-    Timer.periodic(const Duration(minutes: 1), (_) => jetzt(vomTakt: true));
-    await jetzt();
   }
 
   void _setze(AbgleichEinstellung e) {
@@ -136,9 +161,14 @@ class Abgleich {
     _crypto = e.passphrase.isEmpty ? null : SyncCrypto(e.passphrase);
   }
 
-  Future<void> speichern(AbgleichEinstellung e) async {
+  Future<void> speichern(AbgleichEinstellung e, {bool insKonto = true}) async {
     _setze(e);
     await _speicher.save(jsonEncode(e.toJson()));
+    if (insKonto) {
+      try {
+        await KontoSitzung.sichern();
+      } catch (_) {} // ohne Netz bleibt die Einstellung auf dem Gerät
+    }
   }
 
   Future<void> kontoLoeschen({required bool ueberall}) async {
@@ -148,8 +178,7 @@ class Abgleich {
     }
     _laeuft = true; // kein Abgleich während des Löschens
     try {
-      await allesLoeschen(LocalDb.instance,
-          ueberall: ueberall ? einstellung.transport() : null, crypto: _crypto);
+      await allesLoeschen(LocalDb.instance, ueberall: ueberall ? einstellung.transport() : null, crypto: _crypto);
       await Zugang.loeschen();
       await speichern(const AbgleichEinstellung());
       await speichern(const AbgleichEinstellung()); // auch die Sicherungskopie mit den Zugangsdaten leeren
@@ -162,9 +191,13 @@ class Abgleich {
 
   /// [vomTakt]: der Minutentakt; Google Drive wird dabei nur alle zehn Minuten abgefragt.
   Future<void> jetzt({bool vomTakt = false}) async {
+    if (_gestartet) _hoere();
     if (_laeuft || einstellung.art == 'aus' || einstellung.problem != null) return;
     final zuletzt = status.value.zuletzt;
-    if (vomTakt && einstellung.art == 'google' && zuletzt != null && DateTime.now().difference(zuletzt).inMinutes < 10) {
+    if (vomTakt &&
+        einstellung.art == 'google' &&
+        zuletzt != null &&
+        DateTime.now().difference(zuletzt).inMinutes < 10) {
       return;
     }
     _laeuft = true;

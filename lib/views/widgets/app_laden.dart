@@ -96,7 +96,7 @@ class _LadenEinstiegState extends State<LadenEinstieg> {
 }
 
 class LadenView extends StatelessWidget {
-  const LadenView({super.key, this.onWeiter, this.mitKonto = !Betrieb.lokal});
+  const LadenView({super.key, this.onWeiter, this.mitKonto = false});
 
   /// Gesetzt beim Einstieg: dann führt ein Knopf weiter zur Web-App.
   final VoidCallback? onWeiter;

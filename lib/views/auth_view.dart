@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:personal_dashboard/services/supabase_service.dart';
+import '../services/konto_sitzung.dart';
 import 'widgets/app_laden.dart';
 
 class AuthView extends StatefulWidget {
@@ -69,6 +70,7 @@ class _AuthViewState extends State<AuthView> {
           return;
         }
       }
+      await KontoSitzung.oeffnen();
       if (!mounted) return;
       Navigator.of(context).pushReplacementNamed('/dashboard');
     } catch (e) {

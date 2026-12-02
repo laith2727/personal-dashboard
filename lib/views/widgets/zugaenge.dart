@@ -6,6 +6,7 @@ import '../../config/betrieb.dart';
 import '../../services/apple_kalender.dart';
 import '../../services/edge_api.dart';
 import '../../services/google_direkt.dart';
+import '../../services/konto_sitzung.dart';
 import '../../services/ki.dart';
 import '../../services/zugang.dart';
 import '../../services/zugang_uebertragung.dart';
@@ -96,6 +97,9 @@ class ZugaengeState extends State<Zugaenge> {
       'google_geheimnis': _gGeheim.text.trim(),
     });
     await Zugang.speichern(z);
+    try {
+      await KontoSitzung.sichern();
+    } catch (_) {} // ohne Netz bleiben die Zugänge auf dem Gerät
     if (!mounted) return;
     setState(() => _alt = z);
     if (melden) {

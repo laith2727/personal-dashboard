@@ -459,7 +459,7 @@ class _EinrichtungViewState extends State<EinrichtungView> {
                                     onPressed: _anderesGeraet,
                                   ),
                                 ),
-                      if (_schritt == 1 && Betrieb.lokal && kIsWeb)
+                      if (_schritt == 1 && Betrieb.lokal && kIsWeb && !Betrieb.konto)
                         Align(
                           alignment: Alignment.centerLeft,
                           child: TextButton.icon(

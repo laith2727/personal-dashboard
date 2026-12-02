@@ -467,7 +467,8 @@ const hilfeThemen = <HilfeThema>[
   ], route: '/profil'),
 
   HilfeThema('Konto und Daten', 'Speicherort wählen', 'Ihre Daten bleiben bei Ihnen.', [
-    'Die App speichert auf Ihrem Gerät. Es gibt bei uns kein Konto und keine Datenbank.',
+    'Sie melden sich mit E-Mail und Passwort an. Im Konto liegen nur Einstellungen; Ihre Daten speichert die App auf dem Gerät und in Ihrem eigenen Speicher, am besten Google Drive.',
+    'Auf einem weiteren Gerät melden Sie sich mit demselben Konto an und dann bei Google: Speicherort und Kennungen kommen aus dem Konto, die Daten aus Ihrem Google Drive.',
     'Für weitere Geräte wählen Sie unter „Einstellungen“, „Abgleich“: einen Cloud-Ordner (iCloud, Google Drive, Dropbox; Mac und Windows), Ihre Nextcloud oder Ihr Google Drive mit eigenem Google-Zugang.',
     'Schlüssel übertragen Sie unter „Zugänge“ mit „Verschlüsselt ablegen“ und auf dem anderen Gerät „Schlüssel holen“.',
     'Hatten Sie früher ein Konto: unter personaldashboard.duckdns.org/konto/ anmelden, Daten exportieren und hier unter „Einstellungen“, „Daten“, „Wiederherstellen“ einlesen.',

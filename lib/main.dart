@@ -11,6 +11,7 @@ import 'config/betrieb.dart';
 import 'services/abgleich.dart';
 import 'services/recovery.dart';
 import 'services/darstellung.dart';
+import 'services/konto_sitzung.dart';
 import 'services/supabase_service.dart';
 import 'services/zugang.dart';
 import 'views/auth_view.dart';
@@ -53,12 +54,12 @@ final navigatorKey = GlobalKey<NavigatorState>();
 /// Wahr, solange jemand über den Link aus der E-Mail ein neues Passwort setzen soll.
 bool passwortNeuErwartet = false;
 
-Future<void> _verbindeSupabase() async {
+Future<void> _verbindeSupabase({String url = supabaseUrl, String key = supabaseAnonKey}) async {
   // Der Link aus der E-Mail trägt die Sitzung im Adress-Fragment (type=recovery); vor dem Start merken.
   passwortNeuErwartet = Uri.base.fragment.contains('type=recovery');
   await Supabase.initialize(
-    url: supabaseUrl,
-    anonKey: supabaseAnonKey,
+    url: url,
+    anonKey: key,
     // Implizit: der Link funktioniert auch, wenn er in einem anderen Browser geöffnet wird.
     authOptions: const FlutterAuthClientOptions(authFlowType: AuthFlowType.implicit),
   );
@@ -81,7 +82,10 @@ Future<void> main() async {
   // Schriften liegen in der App (assets/google_fonts), es wird nichts nachgeladen
   GoogleFonts.config.allowRuntimeFetching = false;
   await initializeDateFormatting('de_DE');
-  if (Betrieb.lokal) {
+  if (Betrieb.konto) {
+    await _verbindeSupabase(url: Betrieb.kontoUrl, key: Betrieb.kontoKey);
+    if (KontoSitzung.nutzer != null) unawaited(KontoSitzung.oeffnen());
+  } else if (Betrieb.lokal) {
     unawaited(Abgleich.instance.start());
   } else {
     await _verbindeSupabase();
@@ -95,7 +99,7 @@ class PersonalDashboardApp extends StatelessWidget {
   const PersonalDashboardApp({super.key});
 
   Widget _guard(Widget Function() build, [String? pfad]) {
-    if (SupabaseService.currentUser == null) return const AuthView();
+    if (SupabaseService.currentUser == null || (Betrieb.konto && KontoSitzung.nutzer == null)) return const AuthView();
     final seite = build();
     return EinrichtungsGate(child: pfad != null && imGeruest(pfad) ? AppShell(route: pfad, child: seite) : seite);
   }
