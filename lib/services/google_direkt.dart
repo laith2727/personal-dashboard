@@ -1,0 +1,297 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:cryptography/cryptography.dart';
+import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
+
+import 'google_rueckweg_stub.dart' if (dart.library.io) 'google_rueckweg_io.dart' as rueckweg;
+import 'supabase_service.dart';
+import 'zugang.dart';
+
+/// Google-Kalender und Gmail direkt aus der App, mit dem eigenen OAuth-Zugang („Desktop-App“) und PKCE.
+class GoogleDirekt {
+  GoogleDirekt._();
+
+  static const _token = 'https://oauth2.googleapis.com/token';
+  static const _kalender = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+  static const _bereiche =
+      'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.send openid email';
+
+  static String _zufall(int n) {
+    final r = Random.secure();
+    return base64Url.encode(List.generate(n, (_) => r.nextInt(256))).replaceAll('=', '');
+  }
+
+  static Future<Map<String, dynamic>> _tokenAnfrage(http.Client c, Map<String, String> felder) async {
+    final r = await c.post(Uri.parse(_token), body: felder);
+    final d = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+    if (r.statusCode != 200) {
+      if (d['error'] == 'invalid_grant') throw const _Abgelaufen();
+      throw Exception(d['error_description'] ?? d['error'] ?? 'Google-Fehler ${r.statusCode}');
+    }
+    return d;
+  }
+
+  static Future<void> anmelden() async {
+    final z = await Zugang.laden();
+    if (z.googleId.isEmpty || z.googleGeheimnis.isEmpty) {
+      throw Exception('Tragen Sie zuerst unter Einstellungen, „Zugänge“ Client-ID und Clientschlüssel von Google ein.');
+    }
+    final pruefwert = _zufall(48);
+    final hash = await Sha256().hash(ascii.encode(pruefwert));
+    final zustand = _zufall(16);
+    late final String redirect;
+    final antwort = await rueckweg.warteAufRueckweg((r) async {
+      redirect = r;
+      final url = Uri.https('accounts.google.com', '/o/oauth2/v2/auth', {
+        'client_id': z.googleId,
+        'redirect_uri': r,
+        'response_type': 'code',
+        'scope': _bereiche,
+        'access_type': 'offline',
+        'prompt': 'consent',
+        'state': zustand,
+        'code_challenge': base64Url.encode(hash.bytes).replaceAll('=', ''),
+        'code_challenge_method': 'S256',
+      });
+      if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+        throw Exception('Der Browser ließ sich nicht öffnen.');
+      }
+    });
+    final q = antwort.queryParameters;
+    if (q['state'] != zustand || q['code'] == null) throw Exception('Die Google-Anmeldung wurde abgebrochen.');
+    final t = await _tokenAnfrage(http.Client(), {
+      'code': q['code']!,
+      'client_id': z.googleId,
+      'client_secret': z.googleGeheimnis,
+      'redirect_uri': redirect,
+      'grant_type': 'authorization_code',
+      'code_verifier': pruefwert,
+    });
+    if (t['refresh_token'] == null) throw Exception('Google hat keinen Dauerzugriff erteilt.');
+    await Zugang.speichern(z.mit({'google_token': t['refresh_token'] as String, 'google_mail': _mail(t['id_token']), 'google_abgleich': ''}));
+  }
+
+  static String _mail(Object? idToken) {
+    try {
+      final teil = (idToken as String).split('.')[1];
+      return (jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(teil)))) as Map)['email'] as String? ?? '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  static Future<void> trennen() async {
+    final z = await Zugang.laden();
+    if (z.googleToken.isNotEmpty) {
+      try {
+        await http.post(Uri.parse('https://oauth2.googleapis.com/revoke'), body: {'token': z.googleToken});
+      } catch (_) {}
+    }
+    await Zugang.speichern(z.mit({'google_token': '', 'google_mail': '', 'google_abgleich': ''}));
+  }
+
+  static Future<Map<String, String>> _kopf(http.Client c) async {
+    final z = await Zugang.laden();
+    if (z.googleToken.isEmpty) throw Exception('Google ist nicht verbunden.');
+    try {
+      final t = await _tokenAnfrage(c, {
+        'client_id': z.googleId,
+        'client_secret': z.googleGeheimnis,
+        'refresh_token': z.googleToken,
+        'grant_type': 'refresh_token',
+      });
+      return {'Authorization': 'Bearer ${t['access_token']}', 'Content-Type': 'application/json'};
+    } on _Abgelaufen {
+      await Zugang.speichern(z.mit({'google_token': '', 'google_mail': ''}));
+      throw Exception('Die Google-Verbindung ist abgelaufen. Bitte verbinden Sie neu.');
+    }
+  }
+
+  static Map<String, dynamic> _antwort(http.Response r) {
+    final d = r.bodyBytes.isEmpty ? <String, dynamic>{} : jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+    if (r.statusCode >= 300) {
+      final m = '${(d['error'] as Map?)?['message'] ?? 'Google-Fehler ${r.statusCode}'}';
+      if (m.toLowerCase().contains('precondition')) throw Exception('Dieses Google-Konto hat kein Gmail-Postfach.');
+      throw Exception(m);
+    }
+    return d;
+  }
+
+  static String _tag(DateTime d) => d.toIso8601String().substring(0, 10);
+
+  /// Ein Kalender-Eintrag in der Form, die Google erwartet. Aufgaben bekommen ein Erledigt-Zeichen vor den Titel.
+  static Map<String, dynamic> termin(Map<String, dynamic> r) {
+    final start = DateTime.parse(r['datum_zeit'] as String).toUtc();
+    final ende = DateTime.tryParse(r['ende'] as String? ?? '')?.toUtc();
+    final ganz = r['ganztaegig'] == true;
+    return {
+      'summary': r['typ'] == 'task' ? '${r['erledigt'] == true ? '✓' : '☐'} ${r['titel']}' : r['titel'],
+      'location': r['ort'] ?? '',
+      'description': r['notizen'] ?? '',
+      'start': ganz ? {'date': _tag(start), 'dateTime': null} : {'dateTime': start.toIso8601String(), 'date': null},
+      'end': ganz
+          ? {'date': _tag(DateTime.utc((ende ?? start).year, (ende ?? start).month, (ende ?? start).day + 1)), 'dateTime': null}
+          : {'dateTime': (ende ?? start.add(const Duration(hours: 1))).toIso8601String(), 'date': null},
+    };
+  }
+
+  /// Übernimmt einen Google-Termin in die Felder eines Kalender-Eintrags.
+  static Map<String, dynamic>? ausGoogle(Map ev, {required bool istAufgabe}) {
+    final s = ev['start'] as Map?;
+    final startRoh = s?['dateTime'] ?? (s?['date'] != null ? '${s!['date']}T00:00:00Z' : null);
+    if (startRoh == null) return null;
+    final ganz = s?['date'] != null;
+    final e = ev['end'] as Map?;
+    DateTime? ende;
+    if (ganz && e?['date'] != null) {
+      final d = DateTime.parse('${e!['date']}T00:00:00Z');
+      ende = DateTime.utc(d.year, d.month, d.day - 1);
+    } else if (e?['dateTime'] != null) {
+      ende = DateTime.parse(e!['dateTime'] as String).toUtc();
+    }
+    var titel = ev['summary'] as String? ?? '(ohne Titel)';
+    bool? erledigt;
+    final m = RegExp(r'^([✓☐])\s*(.*)$', dotAll: true).firstMatch(titel);
+    if (istAufgabe && m != null) {
+      erledigt = m[1] == '✓';
+      titel = m[2]!;
+    }
+    return {
+      'titel': titel,
+      'datum_zeit': DateTime.parse(startRoh as String).toUtc().toIso8601String(),
+      'ende': ende?.toIso8601String(),
+      'ganztaegig': ganz,
+      'ort': ev['location'],
+      'notizen': ev['description'],
+      if (erledigt != null) 'erledigt': erledigt,
+    };
+  }
+
+  static String _bild(Map<String, dynamic> r) => jsonEncode(termin(r));
+
+  /// Gleicht beide Richtungen ab. Ob sich lokal etwas geändert hat, zeigt der Vergleich mit dem zuletzt
+  /// abgeglichenen Inhalt (`google_bild`); das hängt nicht von der Uhr des Geräts ab.
+  static Future<Map<String, int>> abgleichen({http.Client? client}) async {
+    final c = client ?? http.Client();
+    final kopf = await _kopf(c);
+    final beginn = DateTime.now().toUtc();
+    var gesendet = 0, geholt = 0, geloescht = 0;
+    final lokal = await SupabaseService.kalenderRoh();
+
+    for (final r in lokal.toList()) {
+      final bild = _bild(r);
+      final id = r['google_event_id'] as String?;
+      if (id == null) {
+        final ev = _antwort(await c.post(Uri.parse(_kalender), headers: kopf, body: bild));
+        r.addAll({'google_event_id': ev['id'], 'google_updated': ev['updated'], 'google_bild': bild});
+        await SupabaseService.kalenderAendern(r['id'] as String, {'google_event_id': ev['id'], 'google_updated': ev['updated'], 'google_bild': bild});
+        gesendet++;
+      } else if (r['google_bild'] != null && r['google_bild'] != bild) {
+        final antwort = await c.patch(Uri.parse('$_kalender/${Uri.encodeComponent(id)}'), headers: kopf, body: bild);
+        if (antwort.statusCode == 404 || antwort.statusCode == 410) {
+          await SupabaseService.deleteCalendarItem(r['id'] as String);
+          lokal.remove(r);
+          geloescht++;
+          continue;
+        }
+        final ev = _antwort(antwort);
+        r.addAll({'google_updated': ev['updated'], 'google_bild': bild});
+        await SupabaseService.kalenderAendern(r['id'] as String, {'google_updated': ev['updated'], 'google_bild': bild});
+        gesendet++;
+      }
+    }
+
+    final nachId = {for (final r in lokal) if (r['google_event_id'] != null) r['google_event_id']: r};
+    final z = await Zugang.laden();
+    String? seite;
+    do {
+      final d = _antwort(await c.get(
+          Uri.parse(_kalender).replace(queryParameters: {
+            'singleEvents': 'true',
+            'showDeleted': 'true',
+            'maxResults': '250',
+            'timeMin': beginn.subtract(const Duration(days: 60)).toIso8601String(),
+            'timeMax': beginn.add(const Duration(days: 365)).toIso8601String(),
+            if (z.googleAbgleich.isNotEmpty) 'updatedMin': z.googleAbgleich,
+            if (seite != null) 'pageToken': seite,
+          }),
+          headers: kopf));
+      for (final ev in (d['items'] as List? ?? const []).cast<Map>()) {
+        final da = nachId[ev['id']];
+        if (ev['status'] == 'cancelled') {
+          if (da != null) {
+            await SupabaseService.deleteCalendarItem(da['id'] as String);
+            geloescht++;
+          }
+          continue;
+        }
+        if (da != null && da['google_updated'] == ev['updated']) continue;
+        final felder = ausGoogle(ev, istAufgabe: da?['typ'] == 'task');
+        if (felder == null) continue;
+        final neu = {...?da, 'typ': da?['typ'] ?? 'event', 'erledigt': da?['erledigt'] ?? false, ...felder};
+        final werte = {...felder, 'google_event_id': ev['id'], 'google_updated': ev['updated'], 'google_bild': _bild(neu)};
+        if (da == null) {
+          await SupabaseService.kalenderAnlegen({'typ': 'event', 'erledigt': false, ...werte});
+        } else {
+          await SupabaseService.kalenderAendern(da['id'] as String, werte);
+        }
+        geholt++;
+      }
+      seite = d['nextPageToken'] as String?;
+    } while (seite != null);
+
+    await Zugang.speichern((await Zugang.laden()).mit({'google_abgleich': beginn.subtract(const Duration(minutes: 1)).toIso8601String()}));
+    return {'pushed': gesendet, 'pulled': geholt, 'deleted': geloescht};
+  }
+
+  static Future<void> terminLoeschen(String eventId, {http.Client? client}) async {
+    final c = client ?? http.Client();
+    final r = await c.delete(Uri.parse('$_kalender/${Uri.encodeComponent(eventId)}'), headers: await _kopf(c));
+    if (r.statusCode >= 300 && r.statusCode != 404 && r.statusCode != 410) throw Exception('Löschen bei Google fehlgeschlagen.');
+  }
+
+  static String _zeile(String s) => s.replaceAll(RegExp(r'[\r\n]+'), ' ').trim();
+  static String _b64(String s) => base64.encode(utf8.encode(s)).replaceAllMapped(RegExp('.{76}'), (m) => '${m[0]}\r\n');
+
+  /// Baut die E-Mail; Zeilenumbrüche in Empfänger, Betreff und Dateiname werden entfernt.
+  static String mail(String an, String betreff, String text, {String? dateiname, String? anhangBase64}) {
+    final kopf = [
+      'To: ${_zeile(an)}',
+      'Subject: =?UTF-8?B?${base64.encode(utf8.encode(_zeile(betreff)))}?=',
+      'MIME-Version: 1.0',
+    ];
+    final textteil = ['Content-Type: text/plain; charset="UTF-8"', 'Content-Transfer-Encoding: base64', '', _b64(text)];
+    if (anhangBase64 == null) return [...kopf, ...textteil].join('\r\n');
+    final grenze = 'pd_${_zufall(12)}';
+    final name = _zeile(dateiname ?? 'Anhang.pdf').replaceAll('"', '');
+    return [
+      ...kopf,
+      'Content-Type: multipart/mixed; boundary="$grenze"',
+      '',
+      '--$grenze',
+      ...textteil,
+      '--$grenze',
+      'Content-Type: application/pdf; name="$name"',
+      'Content-Disposition: attachment; filename="$name"',
+      'Content-Transfer-Encoding: base64',
+      '',
+      anhangBase64.replaceAllMapped(RegExp('.{76}'), (m) => '${m[0]}\r\n'),
+      '--$grenze--',
+      '',
+    ].join('\r\n');
+  }
+
+  static Future<void> senden(String an, String betreff, String text, {String? dateiname, String? anhangBase64, http.Client? client}) async {
+    if (!RegExp(r'^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$').hasMatch(an.trim())) throw Exception('Ungültige Empfänger-Adresse.');
+    final c = client ?? http.Client();
+    final roh = base64Url.encode(utf8.encode(mail(an, betreff, text, dateiname: dateiname, anhangBase64: anhangBase64))).replaceAll('=', '');
+    _antwort(await c.post(Uri.parse('https://gmail.googleapis.com/gmail/v1/users/me/messages/send'),
+        headers: await _kopf(c), body: jsonEncode({'raw': roh})));
+  }
+}
+
+class _Abgelaufen implements Exception {
+  const _Abgelaufen();
+}

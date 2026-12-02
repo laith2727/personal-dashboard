@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -324,7 +325,7 @@ class _MailViewState extends State<MailView> {
                       onChanged: (v) => setState(() => _anhang = v),
                     ),
                     const SizedBox(height: 12),
-                    if (Betrieb.lokal)
+                    if (Betrieb.lokal && kIsWeb)
                       const SizedBox.shrink()
                     else if (_gmail?['connected'] == true)
                       Text('Gmail verbunden: ${_gmail?['email'] ?? ''}',
@@ -341,6 +342,7 @@ class _MailViewState extends State<MailView> {
                           onPressed: () async {
                             try {
                               await EdgeApi.startGoogleOAuth();
+                              if (Betrieb.lokal) await _load();
                             } catch (e) {
                               _snack('$e');
                             }
@@ -353,7 +355,7 @@ class _MailViewState extends State<MailView> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        if (!Betrieb.lokal)
+                        if (!Betrieb.lokal || !kIsWeb)
                           FilledButton.icon(
                             icon: _sending
                                 ? const SizedBox(

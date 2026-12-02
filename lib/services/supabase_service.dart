@@ -428,8 +428,22 @@ class SupabaseService {
     await _db.from('profiles').update(p.toJson()).eq('user_id', _uid);
   }
 
+  /// Lokale App: Kalender-Zeilen mit allen Feldern, für den Google-Abgleich.
+  static Future<List<Map<String, dynamic>>> kalenderRoh() => _rows('kalender');
+  static Future<void> kalenderAendern(String id, Map<String, dynamic> werte) async {
+    await _db.from('kalender').update(werte).eq('id', id);
+  }
+
+  static Future<void> kalenderAnlegen(Map<String, dynamic> werte) async {
+    await _db.from('kalender').insert({...werte, 'user_id': _uid});
+  }
+
   // Google-Kalender-Status (ohne Token)
   static Future<Map<String, dynamic>?> getGoogleStatus() async {
+    if (Betrieb.lokal) {
+      final z = await Zugang.laden();
+      return z.googleToken.isEmpty ? null : {'google_email': z.googleMail};
+    }
     final row = await _db
         .from('google_verbindungen')
         .select('google_email,last_sync')
@@ -503,7 +517,7 @@ class SupabaseService {
   static Future<void> disconnectInstagram() async {
     if (Betrieb.lokal) {
       final z = await Zugang.laden();
-      await Zugang.speichern(Zugang(groq: z.groq));
+      await Zugang.speichern(z.mit({'instagram': '', 'instagram_am': ''}));
       await _db.from('instagram_insights_public').delete().eq('user_id', _uid);
       return;
     }

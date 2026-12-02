@@ -22,8 +22,13 @@ Unter Einstellungen, „Zugänge“ tragen Sie eigene Schlüssel ein; die App sp
 - **KI-Assistent:** ein kostenloser Schlüssel von console.groq.com.
 - **Instagram-Auswertung:** ein Token aus Ihrer eigenen Meta-App („Instagram API“, „Token generieren“), Business- oder Creator-Konto.
 
+## Google-Kalender und Gmail (Mac, Windows; Android ungetestet)
+1. In der [Google Cloud](https://console.cloud.google.com/) ein Projekt anlegen, „Google Calendar API“ und „Gmail API“ aktivieren.
+2. Unter „Anmeldedaten“ einen OAuth-Client vom Typ **Desktop-App** erstellen. Beim Zustimmungsbildschirm sich selbst als Testnutzer eintragen oder die App veröffentlichen (im Testmodus läuft die Anmeldung nach sieben Tagen ab).
+3. In der App unter Einstellungen, „Zugänge“ Client-ID und Clientschlüssel eintragen und „Mit Google verbinden“.
+
 ## Was es nur online gibt
-Funktionen, die dauerhaft einen Server brauchen: automatisches Veröffentlichen zum Termin, Google-Kalender-Abgleich, Versand über Gmail und der Kalender-Abo-Link (siehe [SELBST_HOSTEN.md](SELBST_HOSTEN.md)).
+Funktionen, die dauerhaft einen Server brauchen: automatisches Veröffentlichen zum Termin und der Kalender-Abo-Link (siehe [SELBST_HOSTEN.md](SELBST_HOSTEN.md)).
 
 ## Geräte abgleichen
 Unter Einstellungen, „Geräte abgleichen“, auf jedem Gerät dasselbe eintragen:

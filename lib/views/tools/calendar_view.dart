@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -69,7 +70,14 @@ class _CalendarViewState extends State<CalendarView> {
 
   Future<void> _googleMenu(String v) async {
     try {
-      if (v == 'connect') await EdgeApi.startGoogleOAuth();
+      if (v == 'connect') {
+        await EdgeApi.startGoogleOAuth();
+        if (Betrieb.lokal) {
+          _google = await SupabaseService.getGoogleStatus();
+          if (mounted) setState(() {});
+          await _sync();
+        }
+      }
       if (v == 'sync') await _sync();
       if (v == 'disconnect') {
         await EdgeApi.googleDisconnect();
@@ -257,7 +265,7 @@ class _CalendarViewState extends State<CalendarView> {
               padding: EdgeInsets.all(14),
               child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
             ),
-          if (!Betrieb.lokal)
+          if (!Betrieb.lokal || !kIsWeb)
             PopupMenuButton<String>(
               tooltip: 'Google Kalender',
               icon: Icon(_google == null ? Icons.cloud_off_outlined : Icons.cloud_done_outlined),

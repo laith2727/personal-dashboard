@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../config/betrieb.dart';
 import '../models/insights.dart';
 import 'direkt.dart';
+import 'google_direkt.dart';
 import 'supabase_service.dart';
 import 'zugang.dart';
 
@@ -56,7 +57,7 @@ class EdgeApi {
     if (z.instagram.isEmpty) throw Exception('Tragen Sie unter Einstellungen, „Zugänge“ Ihr Instagram-Token ein.');
     if (z.instagramAm == null || DateTime.now().difference(z.instagramAm!).inDays >= 7) {
       try {
-        z = Zugang(groq: z.groq, instagram: await Direkt.tokenVerlaengern(z.instagram), instagramAm: DateTime.now());
+        z = z.mit({'instagram': await Direkt.tokenVerlaengern(z.instagram), 'instagram_am': DateTime.now().toIso8601String()});
         await Zugang.speichern(z);
       } catch (_) {} // frisch erzeugte Token lassen sich erst nach 24 Stunden verlängern
     }
@@ -68,8 +69,13 @@ class EdgeApi {
   static Future<Map<String, dynamic>> instagramPublish(String planId) =>
       _invoke('social', {'action': 'instagram_publish', 'id': planId});
 
-  static Future<Map<String, dynamic>> gmailStatus() =>
-      _invoke('gmail', {'action': 'status'});
+  static Future<Map<String, dynamic>> gmailStatus() async {
+    if (!Betrieb.lokal) return _invoke('gmail', {'action': 'status'});
+    final z = await Zugang.laden();
+    return z.googleToken.isEmpty
+        ? {'connected': false, 'message': 'Google ist nicht verbunden.'}
+        : {'connected': true, 'email': z.googleMail};
+  }
 
   static Future<void> gmailSend({
     required String to,
@@ -78,6 +84,9 @@ class EdgeApi {
     String? attachmentName,
     String? attachmentBase64,
   }) async {
+    if (Betrieb.lokal) {
+      return GoogleDirekt.senden(to, subject, text, dateiname: attachmentName, anhangBase64: attachmentBase64);
+    }
     await _invoke('gmail', {
       'action': 'send',
       'to': to,
@@ -89,6 +98,7 @@ class EdgeApi {
   }
 
   static Future<void> startGoogleOAuth() async {
+    if (Betrieb.lokal) return GoogleDirekt.anmelden();
     final data = await _call({'action': 'google_oauth_start'});
     final url = data['url'] as String?;
     if (url == null || url.isEmpty) throw Exception('Keine Google-URL erhalten');
@@ -97,14 +107,16 @@ class EdgeApi {
     if (!ok) throw Exception('Link konnte nicht geöffnet werden');
   }
 
-  static Future<Map<String, dynamic>> googleSync() =>
-      _call({'action': 'google_sync'});
+  static Future<Map<String, dynamic>> googleSync() async =>
+      Betrieb.lokal ? await GoogleDirekt.abgleichen() : await _call({'action': 'google_sync'});
 
   static Future<void> googleDeleteEvent(String eventId) async {
+    if (Betrieb.lokal) return GoogleDirekt.terminLoeschen(eventId);
     await _call({'action': 'google_delete_event', 'event_id': eventId});
   }
 
   static Future<void> googleDisconnect() async {
+    if (Betrieb.lokal) return GoogleDirekt.trennen();
     await _call({'action': 'google_disconnect'});
   }
 
