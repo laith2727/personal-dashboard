@@ -41,6 +41,9 @@ const hilfeThemen = <HilfeThema>[
     'Fast alles, was Sie anlegen, lässt sich antippen oder über das Menü mit den drei Punkten bearbeiten und löschen. Vor dem Löschen fragt die App nach.',
   ]),
   HilfeThema('Anfangen', 'Installieren und aktualisieren', 'Die App für Mac, Windows, Android und iPhone.', [
+    'Am schnellsten über das Terminal, auch zum Aktualisieren. Mac, Programm „Terminal“: curl -fsSL https://raw.githubusercontent.com/laith2727/personal-dashboard/main/tools/install.sh | bash',
+    'Windows, Programm „PowerShell“: irm https://raw.githubusercontent.com/laith2727/personal-dashboard/main/tools/install.ps1 | iex',
+    'Beenden Sie die App vorher. Ihre Daten bleiben erhalten. Oder laden Sie die Dateien von Hand:',
     'Mac: ZIP-Datei entpacken und „Personal Dashboard“ in „Programme“ ziehen. Beim ersten Start mit Rechtsklick „Öffnen“ wählen. Blockiert macOS die App, gehen Sie in die Systemeinstellungen, „Datenschutz & Sicherheit“, „Dennoch öffnen“.',
     'Windows: ZIP-Datei mit „Alle extrahieren“ entpacken und die EXE-Datei starten. Bei der Warnung „Weitere Informationen“, dann „Trotzdem ausführen“.',
     'Android: Die APK-Datei öffnen und die Installation aus dieser Quelle erlauben.',

@@ -7,7 +7,20 @@ Unter [Releases](https://github.com/laith2727/personal-dashboard/releases/latest
 - `Personal-Dashboard-macOS.zip`
 - `Personal-Dashboard-Windows.zip`
 
-## Installieren
+## Installieren oder aktualisieren über das Terminal
+Ein Befehl lädt die neueste Version, ersetzt die alte und startet die App. Ihre Daten bleiben erhalten. Beenden Sie die App vorher.
+
+Mac (Programm „Terminal“):
+```bash
+curl -fsSL https://raw.githubusercontent.com/laith2727/personal-dashboard/main/tools/install.sh | bash
+```
+Windows (Programm „PowerShell“, ohne Administratorrechte):
+```powershell
+irm https://raw.githubusercontent.com/laith2727/personal-dashboard/main/tools/install.ps1 | iex
+```
+Die Befehle führen ein Skript aus diesem Repository aus ([install.sh](../tools/install.sh), [install.ps1](../tools/install.ps1)). Auf diesem Weg erscheint die Sicherheitsabfrage beim ersten Start in der Regel nicht, weil die Datei nicht über den Browser kommt. Nutzen Sie die Befehle nur, wenn Sie diesem Projekt vertrauen.
+
+## Von Hand installieren
 - **Mac:** ZIP entpacken, „Personal Dashboard“ in den Ordner „Programme“ ziehen. Beim ersten Start: Rechtsklick auf die App, „Öffnen“, dann „Öffnen“ bestätigen. Die App ist nicht bei Apple signiert (das kostet jährlich Geld), deshalb fragt macOS einmal nach.
 - **Windows:** ZIP entpacken (Rechtsklick, „Alle extrahieren“), `personal_dashboard.exe` starten. Erscheint „Der Computer wurde durch Windows geschützt“, auf „Weitere Informationen“ und dann „Trotzdem ausführen“ klicken. Die App ist nicht signiert.
 

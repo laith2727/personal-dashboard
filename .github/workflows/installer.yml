@@ -1,0 +1,37 @@
+name: Installationsbefehle
+
+# Probiert die Befehle aus der Anleitung gegen das neueste Release aus
+on:
+  push:
+    paths: ['tools/install.*', '.github/workflows/installer.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Neu installieren und darüber aktualisieren
+        run: |
+          export ZIEL="$RUNNER_TEMP/programme" OHNE_START=1
+          mkdir -p "$ZIEL"
+          bash tools/install.sh
+          cat tools/install.sh | bash
+          test -x "$ZIEL/Personal Dashboard.app/Contents/MacOS/Personal Dashboard"
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Neu installieren und darüber aktualisieren (PowerShell 5)
+        shell: powershell
+        run: |
+          $env:ZIEL = "$env:RUNNER_TEMP\programme\Personal Dashboard"
+          $env:OHNE_START = '1'
+          .\tools\install.ps1
+          Get-Content -Raw .\tools\install.ps1 | Invoke-Expression
+          if (-not (Test-Path "$env:ZIEL\personal_dashboard.exe")) { throw 'App fehlt' }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Personal Dashboard.lnk")) { throw 'Verknuepfung fehlt' }

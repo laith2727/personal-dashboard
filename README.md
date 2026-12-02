@@ -12,6 +12,15 @@ Die lokale Version läuft ohne Konto und ohne Server, die Daten bleiben auf Ihre
 | Android | [Personal-Dashboard-Android.apk](https://github.com/laith2727/personal-dashboard/releases/latest/download/Personal-Dashboard-Android.apk) |
 | iPhone, iPad | [Web-App öffnen](https://personaldashboard.duckdns.org/lokal/), dann „Zum Home-Bildschirm“ |
 
+**Installation über das Terminal** (auch zum Aktualisieren):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/laith2727/personal-dashboard/main/tools/install.sh | bash
+```
+```powershell
+irm https://raw.githubusercontent.com/laith2727/personal-dashboard/main/tools/install.ps1 | iex
+```
+
 **[Anleitung](docs/LOKAL.md):** Installation, erste Einrichtung, Abgleich zwischen Geräten, KI, Instagram, Google-Kalender und Gmail, Hilfe bei Problemen.
 
 *English: a free, open-source all-in-one app for photographers and videographers (Flutter). Runs locally without any server; optional sync via your own folder or WebDAV. AGPL-3.0.*
