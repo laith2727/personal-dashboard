@@ -12,61 +12,37 @@ Die lokale Version läuft ohne Konto und ohne Server, die Daten bleiben auf Ihre
 | Android | [Personal-Dashboard-Android.apk](https://github.com/laith2727/personal-dashboard/releases/latest/download/Personal-Dashboard-Android.apk) |
 | iPhone, iPad | [Web-App öffnen](https://personaldashboard.duckdns.org/lokal/), dann „Zum Home-Bildschirm“ |
 
-Installation und Abgleich: [docs/LOKAL.md](docs/LOKAL.md). Daneben gibt es die Online-Version mit Supabase zum Selbst-Hosten: [docs/SELBST_HOSTEN.md](docs/SELBST_HOSTEN.md).
+**[Anleitung](docs/LOKAL.md):** Installation, erste Einrichtung, Abgleich zwischen Geräten, KI, Instagram, Google-Kalender und Gmail, Hilfe bei Problemen.
 
-*English: a free, open-source all-in-one dashboard for photographers and videographers (Flutter + Supabase). Self-hostable. AGPL-3.0.*
+*English: a free, open-source all-in-one app for photographers and videographers (Flutter). Runs locally without any server; optional sync via your own folder or WebDAV. AGPL-3.0.*
 
 ## Funktionen
 
-- **Projekte:** Kanban-Pipeline, Projekt-Details mit Budget, Deadline, Checkliste und Lieferlink, manueller Shotlist-Editor (am Set auf dem Handy nutzbar)
-- **Kunden** (CRM), **Locations**, **Equipment**, **Zeiterfassung**
-- **Angebote und Rechnungen** mit PDF-Export, Kleinunternehmer-Regelung und automatischer Nummerierung
-- **Verträge und Releases:** Foto-/Video-Auftrag, Model- und Property-Release mit digitaler Unterschrift und PDF
-- **Finanzen:** Einnahmen und Ausgaben, Monatsübersicht
-- **Kalender:** Aufgaben und Termine, CSV-Import/-Export, Kalender-Abo (ICS) für Google, Apple und Outlook, optional zweiseitiger Google-Sync
-- **E-Mail:** Vorlagen in förmlicher Anrede, optional Versand über Gmail mit PDF-Anhang
-- **Instagram-Kennzahlen** (optional) und **KI-Assistent** mit Chat-Verlauf
-- **Datenschutz:** Konto löschen und Datenexport in der App, Row Level Security für jeden Nutzer
+- **Startseite** mit Begrüßung, heutigen Terminen, Fristen, Monatszahlen und laufenden Projekten
+- **Projekte:** Kanban-Pipeline mit Fristen, Budget, Checkliste, Lieferlink und Shotlist für den Dreh
+- **Kunden** mit Detailansicht (Kontakt, Projekte, Termine, Rechnungen), **Locations**, **Equipment**, **Zeiterfassung**
+- **Angebote und Rechnungen** als PDF mit Kleinunternehmer-Regelung und fortlaufender Nummer
+- **Verträge und Releases** mit digitaler Unterschrift und PDF
+- **Finanzen** mit Monatsübersicht und Verlauf
+- **Kalender** mit Monatsansicht, CSV, optional Google-Kalender in beide Richtungen
+- **E-Mail-Vorlagen**, optional Versand über Gmail mit PDF-Anhang
+- **Content-Planer** und **Social-Analyse** (Instagram-Abruf, TikTok-Import, beste Zeiten, Hashtags, Publikum)
+- **KI-Assistent** mit eigenem, kostenlosem Schlüssel
+- **Ihre Daten:** lokal gespeichert, tägliche Sicherungen, Export, Import, Abgleich (auch verschlüsselt), vollständiges Löschen
 
-## Selbst betreiben
+## Online-Version und Entwicklung
 
-Voraussetzungen: [Flutter](https://flutter.dev), [Supabase CLI](https://supabase.com/docs/guides/cli), ein kostenloses Supabase-Projekt.
+Zusätzlich gibt es eine Online-Version mit Konto (Supabase), die auch automatisch auf Instagram veröffentlicht und ein Kalender-Abo bietet. Selbst betreiben: [docs/SELBST_HOSTEN.md](docs/SELBST_HOSTEN.md). Im Repository stehen keine Zugangsdaten.
 
-> **Eigene Installation:** Ausführliche Anleitung in [docs/SELBST_HOSTEN.md](docs/SELBST_HOSTEN.md). Im Repository stehen keine Zugangsdaten.
+Entwickeln:
+```bash
+flutter pub get
+flutter test
+flutter run -d chrome        # ohne --dart-define läuft die App im lokalen Modus
+```
+Ein Release für alle Plattformen baut ein Tag `v*` (siehe `.github/workflows/release.yml`).
 
-1. **Datenbank:** `supabase link --project-ref <ref>` und `supabase db push`, oder den Inhalt von `supabase/migrations/0001_init.sql` im SQL-Editor ausführen.
-2. **Edge Functions:**
-   ```bash
-   supabase functions deploy api --no-verify-jwt
-   supabase functions deploy gmail --no-verify-jwt
-   supabase functions deploy account --no-verify-jwt
-   ```
-3. **Secrets** (`supabase secrets set NAME=…`):
-
-   | Name | Zweck |
-   |---|---|
-   | `WEB_APP_URL` | öffentliche URL deiner App (für Weiterleitungen) |
-   | `GROQ_API_KEY` | KI-Assistent (kostenloser Key von console.groq.com), optional `GROQ_MODEL` |
-   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional: Google-Kalender-Sync und Gmail-Versand |
-   | `IG_APP_ID`, `IG_APP_SECRET` | optional: Instagram-Kennzahlen (Meta-App mit „Instagram API mit Instagram-Login“) |
-
-   Die Weiterleitungs-URI für Google und Instagram ist `https://<ref>.supabase.co/functions/v1/api`.
-4. **Auth** (Supabase-Dashboard): Site URL und Redirect URL auf deine App-URL setzen, „Confirm email“ und „Leaked password protection“ aktivieren und für viele Nutzer einen eigenen SMTP-Dienst eintragen.
-5. **Betreiberdaten:** Impressum und Datenschutz zeigen die Angaben, die du beim Bauen übergibst (`--dart-define=BETREIBER_NAME=…`, `BETREIBER_ANSCHRIFT`, `BETREIBER_EMAIL`, siehe `lib/config/betreiber.dart`). Ohne Angaben zeigen die Rechtsseiten eine Warnung.
-6. **Bauen und hosten:**
-   ```bash
-   flutter build web --release \
-     --dart-define=SUPABASE_URL=https://<ref>.supabase.co \
-     --dart-define=SUPABASE_ANON_KEY=<publishable key>
-   ```
-   Der Ordner `build/web` lässt sich bei jedem Static-Hosting veröffentlichen (Cloudflare Pages, GitHub Pages, Netlify). Die App nutzt Hash-Routing und braucht keine Rewrite-Regeln. Für Android: `flutter build apk` mit denselben `--dart-define`-Werten.
-
-## Hinweise für den öffentlichen Betrieb
-
-- **Google-Zugang für fremde Nutzer** braucht eine verifizierte OAuth-App (eigene Domain, Datenschutzerklärung, Prüfung durch Google). Im Testmodus sind nur eingetragene Testnutzer möglich. Es werden nur die Rechte `calendar.events` und `gmail.send` angefordert (kein Lesezugriff auf Mails), damit keine kostenpflichtige Sicherheitsprüfung nötig ist.
-- **Instagram** funktioniert für fremde Nutzer erst nach der Meta-App-Prüfung.
-- Der KI-Assistent teilt sich einen API-Key; Tageslimits pro Nutzer stehen in der Tabelle `plan_limits`.
-- Vertragsvorlagen und Rechtstexte sind **Muster und keine Rechtsberatung**.
+Vertragsvorlagen und Rechtstexte sind **Muster und keine Rechtsberatung**.
 
 ## Lizenz
 

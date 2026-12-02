@@ -1,6 +1,6 @@
-# Lokale Version (Mac, Windows, Android)
+# Anleitung: Personal Dashboard auf Mac, Windows, Android, iPhone
 
-Die Desktop-Version läuft **ohne Server und ohne Konto**. Alle Daten liegen in einer Datei auf Ihrem Rechner.
+Die lokale Version läuft **ohne Server und ohne Konto**. Alle Daten liegen in einer Datei auf Ihrem Rechner.
 
 ## Herunterladen
 Unter [Releases](https://github.com/laith2727/personal-dashboard/releases/latest) die Datei für Ihr System laden:
@@ -17,15 +17,36 @@ In Safari [personaldashboard.duckdns.org/lokal/](https://personaldashboard.duckd
 ## Was drin ist
 Pipeline, Kunden, Kalender, Zeiterfassung, Locations, Equipment, Angebote und Rechnungen (PDF), Finanzen, Verträge und Releases (mit Unterschrift), E-Mail-Vorlagen (öffnen in Ihrer Mail-App), Content-Planer, Social-Analyse mit Import von TikTok- und Instagram-Exporten (CSV, JSON).
 
-## KI und Instagram in der lokalen App
-Unter Einstellungen, „Zugänge“ tragen Sie eigene Schlüssel ein; die App spricht dann direkt mit dem Anbieter:
-- **KI-Assistent:** ein kostenloser Schlüssel von console.groq.com.
-- **Instagram-Auswertung:** ein Token aus Ihrer eigenen Meta-App („Instagram API“, „Token generieren“), Business- oder Creator-Konto.
+## Erste Einrichtung
+Beim ersten Start lesen Sie die Hinweise zu Ihren Daten, tragen Ihren Namen und Ihre Tätigkeit ein und, wenn Sie möchten, die Angaben für Rechnungen. Alles lässt sich später unter „Einstellungen“ ändern. Nutzen Sie die App schon auf einem anderen Gerät, tippen Sie bei der Namensfrage auf „Ich nutze die App schon auf einem anderen Gerät“.
 
-## Google-Kalender und Gmail (Mac, Windows; Android ungetestet)
-1. In der [Google Cloud](https://console.cloud.google.com/) ein Projekt anlegen, „Google Calendar API“ und „Gmail API“ aktivieren.
-2. Unter „Anmeldedaten“ einen OAuth-Client vom Typ **Desktop-App** erstellen. Beim Zustimmungsbildschirm sich selbst als Testnutzer eintragen oder die App veröffentlichen (im Testmodus läuft die Anmeldung nach sieben Tagen ab).
-3. In der App unter Einstellungen, „Zugänge“ Client-ID und Clientschlüssel eintragen und „Mit Google verbinden“.
+## Zugänge für KI, Instagram und Google
+Unter **Einstellungen, „Zugänge“** tragen Sie eigene Schlüssel ein. Die App spricht damit direkt mit dem Anbieter. Die Schlüssel bleiben auf dem Gerät, werden nicht abgeglichen und beim vollständigen Löschen entfernt.
+
+### KI-Assistent (kostenlos)
+1. Auf [console.groq.com/keys](https://console.groq.com/keys) anmelden und „Create API Key“ wählen.
+2. Den Schlüssel in der App bei „Groq-Schlüssel“ eintragen, „Zugänge speichern“.
+
+### Instagram-Auswertung
+Nötig ist ein Instagram-Konto vom Typ „Business“ oder „Creator“.
+1. Auf [developers.facebook.com/apps](https://developers.facebook.com/apps/) eine eigene App anlegen und das Produkt „Instagram“ („API mit Instagram-Anmeldung“) hinzufügen.
+2. Ihr Instagram-Konto unter den App-Rollen als Tester hinzufügen und die Einladung in Instagram annehmen.
+3. Bei der Instagram-API „Token generieren“ wählen und die Rechte für Basisdaten und Insights bestätigen.
+4. Das Token in der App bei „Instagram-Token“ eintragen. Danach im Bereich „Instagram“ auf „Instagram jetzt abrufen“ tippen.
+
+Das Token gilt 60 Tage. Die App verlängert es beim Abruf selbst; wer länger als 60 Tage nicht abruft, erzeugt ein neues.
+
+### Google-Kalender und Gmail (Mac und Windows; Android ungetestet, nicht in der iPhone-Web-App)
+Google verlangt für die Cloud-Konsole die **Zwei-Faktor-Anmeldung** und in der Regel ein volljähriges Konto.
+1. [console.cloud.google.com](https://console.cloud.google.com/) öffnen, oben ein Projekt wählen oder neu anlegen.
+2. Unter „APIs und Dienste“ die **Google Calendar API** und die **Gmail API** aktivieren.
+3. Unter „Google Auth Platform“ den Zustimmungsbildschirm einrichten (App-Name, Ihre E-Mail). Bei „Zielgruppe“: Firmenkonten mit eigener Domain wählen „Intern“ (keine Warnung, nur Adressen der Domain). Sonst „Extern“ und die App veröffentlichen; im Testmodus läuft die Anmeldung nach sieben Tagen ab.
+4. Unter „Clients“, „Client erstellen“, Anwendungstyp **Desktop-App**. Ein Web-Client funktioniert nicht.
+5. **Client-ID und Clientschlüssel sofort sichern** (Passwort-Manager). Google zeigt den Schlüssel meist nur einmal; geht er verloren, legen Sie einen neuen Client an.
+6. In der App unter „Zugänge“ beide Werte eintragen und **„Mit Google verbinden“** wählen. Im Browser Ihr Konto wählen. Bei „Google hat diese App nicht überprüft“ auf „Erweitert“ und „Zu … gehen“: es ist Ihre eigene App.
+7. Im Kalender über das Wolken-Symbol „Jetzt synchronisieren“.
+
+Ein neuer Client kann einige Minuten brauchen, bis er funktioniert. Verbinden Sie Google nur auf **einem** Gerät und gleichen Sie die anderen mit der App ab, sonst können Termine doppelt entstehen.
 
 ## Was es nur online gibt
 Funktionen, die dauerhaft einen Server brauchen: automatisches Veröffentlichen zum Termin und der Kalender-Abo-Link (siehe [SELBST_HOSTEN.md](SELBST_HOSTEN.md)).
@@ -44,6 +65,19 @@ Abgeglichen wird beim Start, kurz nach jeder Änderung und jede Minute. Je Eintr
 - **Sichern:** Einstellungen, „Daten exportieren“ speichert alles als eine Datei.
 - Es werden keine Daten an uns gesendet, und die App lädt nichts nach.
 - **Löschen:** Einstellungen, „Alle Daten löschen“. Bei eingerichtetem Abgleich wird das auch auf den anderen Geräten gelöscht.
+
+## Wenn etwas nicht klappt
+| Problem | Lösung |
+|---|---|
+| Mac: „App ist beschädigt“ oder lässt sich nicht öffnen | Rechtsklick, „Öffnen“; sonst Systemeinstellungen, „Datenschutz & Sicherheit“, „Dennoch öffnen“ |
+| Windows: Warnung beim Start | „Weitere Informationen“, „Trotzdem ausführen“ |
+| Google: „redirect_uri_mismatch“ oder „invalid_client“ | Der Client ist kein Desktop-Client, oder Schlüssel falsch kopiert |
+| Google: „access_blocked“ | Konto nicht als Testnutzer eingetragen oder bei „Intern“ eine Adresse außerhalb der Domain |
+| Google-Anmeldung läuft nach einer Woche ab | Projekt steht auf „Testen“: App veröffentlichen |
+| Gmail: „kein Gmail-Postfach“ | Ein Konto mit Gmail verbinden |
+| Abgleich: „Passphrase stimmt nicht“ | Auf allen Geräten dieselbe Passphrase eintragen |
+
+Fehler gefunden? Melden Sie ihn unter [Issues](https://github.com/laith2727/personal-dashboard/issues).
 
 ## Selbst bauen
 ```bash
