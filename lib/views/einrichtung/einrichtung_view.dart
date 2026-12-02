@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/betrieb.dart';
 import '../../models/profil.dart';
@@ -113,7 +115,7 @@ class _EinrichtungViewState extends State<EinrichtungView> {
     'Angaben für Rechnungen',
     'Kosten und Preise',
     'Ihre Zugänge',
-    if (Betrieb.lokal) 'Geräte und Erinnerungen',
+    if (Betrieb.lokal) 'Speicherort und Geräte',
   ];
   static final _texte = [
     'Bitte lesen Sie kurz, wo Ihre Daten liegen und was Sie selbst tun müssen.',
@@ -122,7 +124,7 @@ class _EinrichtungViewState extends State<EinrichtungView> {
     'Diese Angaben stehen auf Angeboten, Rechnungen und in der E-Rechnung.',
     'Je genauer Ihre Angaben, desto verlässlicher der Tages- und Stundensatz. Was Sie noch nicht wissen, lassen Sie leer.',
     'Für KI, Instagram (Meta-API), YouTube und mehr. Alles ist freiwillig: Was Sie nicht nutzen, lassen Sie leer.',
-    if (Betrieb.lokal) 'Zum Schluss: Abgleich mit weiteren Geräten und Mitteilungen.',
+    if (Betrieb.lokal) 'Zum Schluss: Wo Ihre Daten zusätzlich liegen sollen, damit alle Geräte denselben Stand haben.',
   ];
   final _kalkulation = GlobalKey<KalkulationFormularState>();
   final _zugaenge = GlobalKey<ZugaengeState>();
@@ -212,6 +214,25 @@ class _EinrichtungViewState extends State<EinrichtungView> {
       ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Speichern fehlgeschlagen: $e')));
     }
+  }
+
+  /// Die frühere Version mit Konto liegt unter /konto/; von dort kommen die Daten als Datei.
+  Future<void> _fruehesKonto() async {
+    final oeffnen = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Daten aus dem Konto übernehmen'),
+        content: const Text('1. Öffnen Sie das frühere Konto und melden Sie sich an.\n'
+            '2. Wählen Sie unter „Einstellungen“, „Daten“, „Daten exportieren“.\n'
+            '3. Kommen Sie hierher zurück und wählen Sie „Aus einer Sicherung wiederherstellen“.\n\n'
+            'Ihr Konto bleibt dabei unverändert.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Schließen')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Früheres Konto öffnen')),
+        ],
+      ),
+    );
+    if (oeffnen == true) await launchUrl(Uri.base.resolve('/konto/'), webOnlyWindowName: '_blank');
   }
 
   Future<void> _anderesGeraet() async {
@@ -438,6 +459,15 @@ class _EinrichtungViewState extends State<EinrichtungView> {
                                     onPressed: _anderesGeraet,
                                   ),
                                 ),
+                      if (_schritt == 1 && Betrieb.lokal && kIsWeb)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            icon: const Icon(Icons.history),
+                            label: const Text('Ich hatte ein Konto mit E-Mail und Passwort'),
+                            onPressed: _fruehesKonto,
+                          ),
+                        ),
                       if (_schritt == 1 && Betrieb.lokal)
                         Align(
                           alignment: Alignment.centerLeft,

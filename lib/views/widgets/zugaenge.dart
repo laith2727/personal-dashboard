@@ -7,6 +7,7 @@ import '../../services/edge_api.dart';
 import '../../services/google_direkt.dart';
 import '../../services/ki.dart';
 import '../../services/zugang.dart';
+import '../../services/zugang_uebertragung.dart';
 
 /// Eigene Schlüssel für KI, Instagram, YouTube und Google.
 class Zugaenge extends StatefulWidget {
@@ -35,7 +36,11 @@ class ZugaengeState extends State<Zugaenge> {
   @override
   void initState() {
     super.initState();
-    Zugang.laden().then((z) {
+    _laden();
+  }
+
+  Future<void> _laden() {
+    return Zugang.laden().then((z) {
       if (!mounted) return;
       setState(() {
         _alt = z;
@@ -213,6 +218,46 @@ class ZugaengeState extends State<Zugaenge> {
     }
   }
 
+  /// Verschlüsselt ins Konto legen oder von dort holen.
+  Future<void> _uebertragen(bool senden) async {
+    final c = TextEditingController();
+    final wort = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(senden ? 'Schlüssel verschlüsselt ablegen' : 'Schlüssel holen'),
+        content: SizedBox(
+          width: 400,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(senden
+                ? 'Wählen Sie eine Passphrase mit mindestens 8 Zeichen. Nur damit lassen sich die Schlüssel lesen.'
+                : 'Geben Sie die Passphrase ein, mit der die Schlüssel abgelegt wurden.'),
+            const SizedBox(height: 16),
+            TextField(controller: c, obscureText: true, autofocus: true, decoration: const InputDecoration(labelText: 'Passphrase')),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Abbrechen')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(senden ? 'Ablegen' : 'Holen')),
+        ],
+      ),
+    );
+    if (wort == null || !mounted) return;
+    final bote = ScaffoldMessenger.of(context);
+    try {
+      if (senden) {
+        await _speichern(melden: false);
+        await zugaengeAblegen(wort);
+        bote.showSnackBar(const SnackBar(content: Text('Verschlüsselt abgelegt. Auf dem anderen Gerät „Schlüssel holen“ wählen.')));
+      } else {
+        await zugaengeHolen(wort);
+        await _laden();
+        bote.showSnackBar(const SnackBar(content: Text('Schlüssel übernommen')));
+      }
+    } catch (e) {
+      _melde(e.toString().replaceFirst('FormatException: ', ''));
+    }
+  }
+
   Widget _link(String text, String url) => Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
@@ -280,6 +325,14 @@ class ZugaengeState extends State<Zugaenge> {
         TextField(controller: _weitere['cloud_passwort'], obscureText: true, decoration: const InputDecoration(labelText: 'Cloud-App-Passwort')),
       ],
       const SizedBox(height: 8),
+      const SizedBox(height: 16),
+      const Text('Auf andere Geräte übertragen: Die Schlüssel werden mit Ihrer Passphrase verschlüsselt und mit Ihren Daten abgeglichen.'),
+      const SizedBox(height: 8),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        OutlinedButton.icon(icon: const Icon(Icons.lock_outline), label: const Text('Verschlüsselt ablegen'), onPressed: () => _uebertragen(true)),
+        OutlinedButton.icon(icon: const Icon(Icons.download), label: const Text('Schlüssel holen'), onPressed: () => _uebertragen(false)),
+      ]),
+      const SizedBox(height: 16),
       if (!widget.ohneKnopf) Align(alignment: Alignment.centerLeft, child: FilledButton.tonal(onPressed: () => _speichern(), child: const Text('Zugänge speichern'))),
     ]);
   }

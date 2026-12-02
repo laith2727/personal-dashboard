@@ -90,7 +90,7 @@ class _AuthViewState extends State<AuthView> {
     }
     setState(() => _loading = true);
     try {
-      await SupabaseService.sendPasswordReset(email, kIsWeb ? '${Uri.base.origin}/' : 'https://personaldashboard.duckdns.org/');
+      await SupabaseService.sendPasswordReset(email, kIsWeb ? '${Uri.base.origin}${Uri.base.path}' : 'https://personaldashboard.duckdns.org/');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         duration: Duration(seconds: 10),

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../services/abgleich.dart';
+import '../../services/google_direkt.dart';
+import '../../services/zugang.dart';
 
 /// Einstellungen „Geräte abgleichen“ der lokalen Version.
 class AbgleichKarte extends StatefulWidget {
@@ -20,6 +22,7 @@ class _AbgleichKarteState extends State<AbgleichKarte> {
   late final _url = TextEditingController(text: _alt.url);
   late final _benutzer = TextEditingController(text: _alt.benutzer);
   late final _passwort = TextEditingController(text: _alt.passwort);
+  bool _arbeitet = false;
   late final _passphrase = TextEditingController(text: _alt.passphrase);
 
   /// Ordner wählen geht nur am Rechner; Handys erlauben keinen direkten Ordnerzugriff.
@@ -28,6 +31,9 @@ class _AbgleichKarteState extends State<AbgleichKarte> {
       (defaultTargetPlatform == TargetPlatform.macOS ||
           defaultTargetPlatform == TargetPlatform.windows ||
           defaultTargetPlatform == TargetPlatform.linux);
+
+  /// shortcut: die Anmeldung gibt es bisher nur in der App am Rechner; Browser und Android brauchen eigene OAuth-Zugänge.
+  bool get _googleMoeglich => _ordnerMoeglich;
 
   @override
   void dispose() {
@@ -38,21 +44,33 @@ class _AbgleichKarteState extends State<AbgleichKarte> {
   }
 
   Future<void> _speichern() async {
-    final e = AbgleichEinstellung(
-      art: _art,
-      ordner: _ordner,
-      url: _url.text.trim(),
-      benutzer: _benutzer.text.trim(),
-      passwort: _passwort.text,
-      passphrase: _passphrase.text,
-    );
-    final problem = e.problem;
-    if (problem != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(problem)));
-      return;
+    final bote = ScaffoldMessenger.of(context);
+    setState(() => _arbeitet = true);
+    try {
+      if (_art == 'google' && !(await Zugang.laden()).googleAppDaten) {
+        await GoogleDirekt.anmelden();
+        if (!(await Zugang.laden()).googleAppDaten) throw Exception('Setzen Sie bei der Anmeldung den Haken für Google Drive.');
+      }
+      final e = AbgleichEinstellung(
+        art: _art,
+        ordner: _ordner,
+        url: _url.text.trim(),
+        benutzer: _benutzer.text.trim(),
+        passwort: _passwort.text,
+        passphrase: _passphrase.text,
+      );
+      final problem = e.problem;
+      if (problem != null) {
+        bote.showSnackBar(SnackBar(content: Text(problem)));
+        return;
+      }
+      await Abgleich.instance.speichern(e);
+      await Abgleich.instance.jetzt();
+    } catch (e) {
+      bote.showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+    } finally {
+      if (mounted) setState(() => _arbeitet = false);
     }
-    await Abgleich.instance.speichern(e);
-    await Abgleich.instance.jetzt();
   }
 
   Widget _feld(TextEditingController c, String label, {bool geheim = false, String? hinweis}) => Padding(
@@ -70,8 +88,13 @@ class _AbgleichKarteState extends State<AbgleichKarte> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text('Geräte abgleichen', style: theme.textTheme.titleMedium),
       const SizedBox(height: 8),
-      const Text('Ihre Daten bleiben auf Ihren Geräten. Der Abgleich läuft über eine Datei, die Sie selbst ablegen: '
-          'in einem Cloud-Ordner oder auf einem WebDAV-Server wie Nextcloud. Richten Sie alle Geräte gleich ein.'),
+      const Text('Ihre Daten bleiben auf Ihren Geräten und in Ihrem eigenen Speicher. Wählen Sie, wie sie auf weitere '
+          'Geräte kommen: ein Cloud-Ordner, Ihre Nextcloud oder Ihr Google Drive. Richten Sie alle Geräte gleich ein.'),
+      if (kIsWeb)
+        const Padding(
+          padding: EdgeInsets.only(top: 8),
+          child: Text('Im Browser geht nur WebDAV. Sonst sichern Sie Ihre Daten unter „Einstellungen“, „Daten“, als Datei.'),
+        ),
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(
         initialValue: _art,
@@ -79,8 +102,10 @@ class _AbgleichKarteState extends State<AbgleichKarte> {
         decoration: const InputDecoration(labelText: 'Abgleich über'),
         items: [
           const DropdownMenuItem(value: 'aus', child: Text('Aus')),
+          if (_googleMoeglich || _art == 'google')
+            const DropdownMenuItem(value: 'google', child: Text('Google Drive (mit Google anmelden)')),
           if (_ordnerMoeglich || _art == 'ordner')
-            const DropdownMenuItem(value: 'ordner', child: Text('Ordner (iCloud Drive, Dropbox, Syncthing …)')),
+            const DropdownMenuItem(value: 'ordner', child: Text('Cloud-Ordner (iCloud, Google Drive, Dropbox …)')),
           const DropdownMenuItem(value: 'webdav', child: Text('WebDAV (Nextcloud, NAS)')),
         ],
         onChanged: (v) => setState(() => _art = v ?? 'aus'),
@@ -102,14 +127,19 @@ class _AbgleichKarteState extends State<AbgleichKarte> {
         _feld(_benutzer, 'Benutzer'),
         _feld(_passwort, 'Passwort oder App-Passwort', geheim: true),
       ],
+      if (_art == 'google')
+        const Padding(
+          padding: EdgeInsets.only(bottom: 12),
+          child: Text('Dafür tragen Sie unter „Zugänge“ Ihren eigenen Google-Zugang ein (Client-ID und Clientschlüssel, Drive-API aktiviert).'),
+        ),
       if (_art != 'aus')
         _feld(_passphrase, 'Passphrase zum Verschlüsseln (empfohlen)',
             geheim: true,
             hinweis: 'Auf allen Geräten dieselbe, mindestens 8 Zeichen. Wenn Sie sie vergessen, ist die abgelegte Datei nicht lesbar.'),
       FilledButton.icon(
         icon: const Icon(Icons.sync),
-        label: Text(_art == 'aus' ? 'Speichern' : 'Speichern und abgleichen'),
-        onPressed: _speichern,
+        label: Text(switch (_art) { 'aus' => 'Speichern', 'google' => 'Mit Google anmelden und abgleichen', _ => 'Speichern und abgleichen' }),
+        onPressed: _arbeitet ? null : _speichern,
       ),
       ValueListenableBuilder<AbgleichStatus>(
         valueListenable: Abgleich.instance.status,

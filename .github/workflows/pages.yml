@@ -23,35 +23,41 @@ jobs:
         with:
           channel: stable
       - run: flutter pub get
-      - name: Build
-        run: >
-          flutter build web --release --base-href /
-          --dart-define=SUPABASE_URL=${{ vars.SUPABASE_URL }}
-          --dart-define=SUPABASE_ANON_KEY=${{ vars.SUPABASE_ANON_KEY }}
-          --dart-define=BETREIBER_NAME="${{ vars.BETREIBER_NAME }}"
-          --dart-define=BETREIBER_ANSCHRIFT="${{ vars.BETREIBER_ANSCHRIFT }}"
-          --dart-define=BETREIBER_EMAIL="${{ vars.BETREIBER_EMAIL }}"
-      - name: Betreiberdaten in Rechtsseiten einsetzen
+      # Frühere Version mit Konto: bleibt vorerst unter /konto/, damit niemand seine Daten verliert
+      - name: Version mit Konto (/konto/)
         env:
           BETREIBER_NAME: ${{ vars.BETREIBER_NAME }}
           BETREIBER_ANSCHRIFT: ${{ vars.BETREIBER_ANSCHRIFT }}
           BETREIBER_EMAIL: ${{ vars.BETREIBER_EMAIL }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-        run: tools/fill_legal.sh
-      - name: Lokale Web-App unter /lokal/ (ohne Server, für iPhone und iPad)
-        env:
-          BETREIBER_NAME: ${{ vars.BETREIBER_NAME }}
-          BETREIBER_ANSCHRIFT: ${{ vars.BETREIBER_ANSCHRIFT }}
-          BETREIBER_EMAIL: ${{ vars.BETREIBER_EMAIL }}
         run: |
-          mv build/web "$RUNNER_TEMP/online"
-          flutter build web --release --base-href /lokal/ --no-web-resources-cdn \
+          flutter build web --release --base-href /konto/ \
+            --dart-define=SUPABASE_URL=${{ vars.SUPABASE_URL }} \
+            --dart-define=SUPABASE_ANON_KEY=${{ vars.SUPABASE_ANON_KEY }} \
             --dart-define=BETREIBER_NAME="$BETREIBER_NAME" \
             --dart-define=BETREIBER_ANSCHRIFT="$BETREIBER_ANSCHRIFT" \
             --dart-define=BETREIBER_EMAIL="$BETREIBER_EMAIL"
           tools/fill_legal.sh
-          mv build/web "$RUNNER_TEMP/online/lokal"
-          mv "$RUNNER_TEMP/online" build/web
+          mv build/web "$RUNNER_TEMP/konto"
+      - name: App mit Gerätespeicher (Startadresse und /lokal/)
+        env:
+          BETREIBER_NAME: ${{ vars.BETREIBER_NAME }}
+          BETREIBER_ANSCHRIFT: ${{ vars.BETREIBER_ANSCHRIFT }}
+          BETREIBER_EMAIL: ${{ vars.BETREIBER_EMAIL }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+        run: |
+          bauen() {
+            flutter build web --release --base-href "$1" --no-web-resources-cdn \
+              --dart-define=BETREIBER_NAME="$BETREIBER_NAME" \
+              --dart-define=BETREIBER_ANSCHRIFT="$BETREIBER_ANSCHRIFT" \
+              --dart-define=BETREIBER_EMAIL="$BETREIBER_EMAIL"
+            tools/fill_legal.sh
+          }
+          bauen /lokal/
+          mv build/web "$RUNNER_TEMP/lokal"
+          bauen /
+          mv "$RUNNER_TEMP/lokal" build/web/lokal
+          mv "$RUNNER_TEMP/konto" build/web/konto
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web

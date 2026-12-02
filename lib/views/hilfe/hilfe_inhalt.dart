@@ -42,7 +42,6 @@ const hilfeThemen = <HilfeThema>[
   ]),
   HilfeThema('Anfangen', 'Installieren und aktualisieren', 'Die App für Mac, Windows, Android und iPhone.', [
     'Beim ersten Öffnen im Browser sehen Sie den passenden Download für Ihr System, auf iPhone und iPad eine Anleitung mit Bildern. Mit „Im Browser weitermachen“ nutzen Sie die Web-App; den Download finden Sie danach auf der Anmeldeseite.',
-    'Mit Konto (E-Mail und Passwort) nutzen Sie auf allen Geräten die Web-App, auf dem Mac zum Beispiel in Safari über „Ablage“, „Zum Dock hinzufügen“. Die Apps zum Herunterladen speichern nur auf dem Gerät und gleichen nicht mit dem Konto ab.',
     'Am schnellsten über das Terminal, auch zum Aktualisieren. Mac, Programm „Terminal“: curl -fsSL https://raw.githubusercontent.com/laith2727/personal-dashboard/main/tools/install.sh | bash',
     'Windows, Programm „PowerShell“: irm https://raw.githubusercontent.com/laith2727/personal-dashboard/main/tools/install.ps1 | iex',
     'Beenden Sie die App vorher. Ihre Daten bleiben erhalten. Oder laden Sie die Dateien von Hand:',
@@ -465,6 +464,13 @@ const hilfeThemen = <HilfeThema>[
     'Die Einrichtung fragt die Zugänge ab. Später finden Sie sie unter „Einstellungen“, Reiter „Zugänge“.',
     'KI: Anbieter wählen (Groq, Claude, ChatGPT, Gemini oder eigener Server) und Schlüssel eintragen. Ohne eigenen Schlüssel läuft die Web-Version über den gemeinsamen Groq-Zugang.',
     'Instagram: Token aus Ihrer Meta-App eintragen. In der Web-Version wählen Sie „Token prüfen und hinterlegen“; es gilt dann auf allen Geräten. KI- und YouTube-Schlüssel bleiben im jeweiligen Browser.',
+  ], route: '/profil'),
+
+  HilfeThema('Konto und Daten', 'Speicherort wählen', 'Ihre Daten bleiben bei Ihnen.', [
+    'Die App speichert auf Ihrem Gerät. Es gibt bei uns kein Konto und keine Datenbank.',
+    'Für weitere Geräte wählen Sie unter „Einstellungen“, „Abgleich“: einen Cloud-Ordner (iCloud, Google Drive, Dropbox; Mac und Windows), Ihre Nextcloud oder Ihr Google Drive mit eigenem Google-Zugang.',
+    'Schlüssel übertragen Sie unter „Zugänge“ mit „Verschlüsselt ablegen“ und auf dem anderen Gerät „Schlüssel holen“.',
+    'Hatten Sie früher ein Konto: unter personaldashboard.duckdns.org/konto/ anmelden, Daten exportieren und hier unter „Einstellungen“, „Daten“, „Wiederherstellen“ einlesen.',
   ], route: '/profil'),
 
   // Konto und Daten

@@ -66,7 +66,7 @@
   <script src="flutter_bootstrap.js" async></script>
   <script>
     // Die lokale Web-App soll auch ohne Netz starten
-    if (location.pathname.startsWith('/lokal/') && 'serviceWorker' in navigator) {
+    if (!location.pathname.startsWith('/konto/') && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js');
     }
   </script>

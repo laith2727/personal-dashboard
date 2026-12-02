@@ -73,7 +73,7 @@ void main() {
     await t.pumpAndSettle();
     await t.enterText(find.widgetWithText(TextField, 'YouTube-Kanal (zum Beispiel @name)'), '@kim');
     await weiter();
-    expect(find.text('Geräte und Erinnerungen'), findsOneWidget);
+    expect(find.text('Speicherort und Geräte'), findsOneWidget);
     await t.tap(find.text('Einrichtung abschließen'));
     await t.pumpAndSettle();
     expect(fertig, isTrue);

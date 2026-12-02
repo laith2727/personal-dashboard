@@ -157,6 +157,15 @@ class LocalDb {
     return (lokalGeaendert: lokal, fremdVeraltet: fremd);
   }
 
+  /// Lebende Zeilen einer Tabelle als Kopien.
+  Future<List<Map<String, dynamic>>> zeilen(String tabelle) async {
+    await ensureLoaded();
+    return [
+      for (final r in _tables[tabelle] ?? const <Map<String, dynamic>>[])
+        if (r[_marke] != true) jsonDecode(jsonEncode(r)) as Map<String, dynamic>
+    ];
+  }
+
   void _alteMarkenEntfernen() {
     final grenze = DateTime.now().toUtc().subtract(const Duration(days: _marken_tage));
     for (final rows in _tables.values) {

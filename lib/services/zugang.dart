@@ -42,6 +42,9 @@ class Zugang {
   String get googleId => _w['google_id'] ?? '';
   String get googleGeheimnis => _w['google_geheimnis'] ?? '';
 
+  /// Darf die Google-Anmeldung den App-Bereich in Drive nutzen?
+  bool get googleAppDaten => googleToken.isNotEmpty && _w['google_appdata'] == '1';
+
   /// Dauer-Token der Google-Anmeldung; leer, wenn nicht verbunden.
   String get googleToken => _w['google_token'] ?? '';
   String get googleMail => _w['google_mail'] ?? '';

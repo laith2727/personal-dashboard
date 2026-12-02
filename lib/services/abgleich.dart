@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import 'google_abgleich.dart';
 import 'local_db.dart';
 import 'local_persistence_stub.dart'
     if (dart.library.io) 'local_persistence_io.dart' as persist;
@@ -52,7 +53,7 @@ class AbgleichEinstellung {
     this.passphrase = '',
   });
 
-  /// aus | ordner | webdav
+  /// aus | google | ordner | webdav
   final String art;
   final String ordner, url, benutzer, passwort, passphrase;
 
@@ -88,6 +89,7 @@ class AbgleichEinstellung {
   }
 
   SyncTransport? transport() => switch (art) {
+        'google' => GoogleDriveAbgleich(),
         'ordner' => ordnerTransport(ordner),
         'webdav' => WebDavTransport(url, benutzer, passwort),
         _ => null,
@@ -125,7 +127,7 @@ class Abgleich {
       _verzoegert?.cancel();
       _verzoegert = Timer(const Duration(seconds: 5), jetzt);
     });
-    Timer.periodic(const Duration(minutes: 1), (_) => jetzt());
+    Timer.periodic(const Duration(minutes: 1), (_) => jetzt(vomTakt: true));
     await jetzt();
   }
 
@@ -158,8 +160,13 @@ class Abgleich {
     }
   }
 
-  Future<void> jetzt() async {
+  /// [vomTakt]: der Minutentakt; Google Drive wird dabei nur alle zehn Minuten abgefragt.
+  Future<void> jetzt({bool vomTakt = false}) async {
     if (_laeuft || einstellung.art == 'aus' || einstellung.problem != null) return;
+    final zuletzt = status.value.zuletzt;
+    if (vomTakt && einstellung.art == 'google' && zuletzt != null && DateTime.now().difference(zuletzt).inMinutes < 10) {
+      return;
+    }
     _laeuft = true;
     status.value = AbgleichStatus(laeuft: true, zuletzt: status.value.zuletzt);
     try {

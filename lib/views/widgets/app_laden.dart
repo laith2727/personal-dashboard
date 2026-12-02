@@ -231,13 +231,14 @@ class _IphoneAnleitung extends StatelessWidget {
       bild(Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [kachel(), kachel(), markiert(kachel(neu: true)), kachel()])),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: TextButton(
-          onPressed: () => launchUrl(Uri.base.resolve('/lokal/'), webOnlyWindowName: '_self'),
-          child: const Text('Lieber ohne Konto: Variante öffnen, die nur auf dem Gerät speichert'),
+      if (!Betrieb.lokal)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: () => launchUrl(Uri.base.resolve('/lokal/'), webOnlyWindowName: '_self'),
+            child: const Text('Lieber ohne Konto: Variante öffnen, die nur auf dem Gerät speichert'),
+          ),
         ),
-      ),
     ]);
   }
 }

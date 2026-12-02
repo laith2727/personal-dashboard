@@ -61,6 +61,12 @@ Belege und Bilder liegen in derselben Datei wie Ihre Daten und wandern beim Abgl
 - Aufgeräumt: gleiche Namen, „Neu“ immer unten rechts, Links und Wochenrückblick auf der Startseite.
 - Behoben: Speichern-Knopf in den Einstellungen, keine Android-Cloud-Sicherung der Schlüssel mehr, deutsche Zahlen.
 
+## Neu in 0.12
+
+- **Kein Server des Betreibers:** Auch die Web-Version speichert auf dem Gerät. Die frühere Version mit Konto bleibt vorerst unter `/konto/`, um Daten zu exportieren.
+- **Abgleich über den eigenen Speicher:** Cloud-Ordner, Nextcloud oder Google Drive (eigener Google-Zugang).
+- **Schlüssel übertragen:** verschlüsselt mit eigener Passphrase zwischen Geräten.
+
 ## Neu in 0.11
 
 - **Posten:** Video oder Foto und Text einmal vorbereiten und nacheinander an Instagram, TikTok und YouTube übergeben; Einträge landen im Content-Planer.
