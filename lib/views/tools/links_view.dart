@@ -1,92 +1,228 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-class _Link {
-  const _Link(this.name, this.url, this.icon);
+import '../../services/supabase_service.dart';
+import '../widgets/confirm.dart';
 
+class Link {
+  const Link(this.name, this.url);
   final String name;
   final String url;
-  final IconData icon;
+
+  Map<String, dynamic> toJson() => {'name': name, 'url': url};
+
+  /// Ergänzt https:// und lässt nur Web-Adressen zu; null, wenn die Eingabe keine ist.
+  static String? adresse(String eingabe) {
+    var t = eingabe.trim();
+    if (t.isEmpty || t.contains(' ')) return null;
+    if (!t.contains('://')) t = 'https://$t';
+    final u = Uri.tryParse(t);
+    return u != null &&
+            (u.scheme == 'https' || u.scheme == 'http') &&
+            u.host.contains('.')
+        ? t
+        : null;
+  }
 }
 
-class LinksView extends StatelessWidget {
+const _standard = [
+  Link('Google Drive', 'https://drive.google.com'),
+  Link('Mega', 'https://mega.nz'),
+  Link('Proton Drive', 'https://drive.proton.me'),
+  Link('pCloud', 'https://my.pcloud.com'),
+  Link('Nextcloud', 'https://nextcloud.com'),
+  Link('Gmail', 'https://mail.google.com'),
+  Link('Outlook', 'https://outlook.live.com'),
+  Link('Instagram', 'https://www.instagram.com'),
+  Link('YouTube Studio', 'https://studio.youtube.com'),
+  Link('Notion', 'https://www.notion.so'),
+];
+
+class LinksView extends StatefulWidget {
   const LinksView({super.key});
 
-  static const _links = [
-    _Link('Google Drive', 'https://drive.google.com', Icons.add_to_drive),
-    _Link('Mega', 'https://mega.nz', Icons.cloud_outlined),
-    _Link('Proton Drive', 'https://drive.proton.me', Icons.shield_outlined),
-    _Link('pCloud', 'https://my.pcloud.com', Icons.cloud_queue),
-    _Link('Nextcloud', 'https://nextcloud.com', Icons.dns_outlined),
-    _Link('Strato', 'https://www.strato.de/apps/CustomerService', Icons.account_balance_outlined),
-    _Link('Webmail', 'https://webmail.strato.de', Icons.mail_outline),
-    _Link('Gmail', 'https://mail.google.com', Icons.email_outlined),
-    _Link('Outlook', 'https://outlook.live.com', Icons.mark_email_unread_outlined),
-    _Link('Instagram', 'https://www.instagram.com', Icons.camera_alt_outlined),
-    _Link('YouTube Studio', 'https://studio.youtube.com', Icons.play_circle_outline),
-    _Link('Notion', 'https://www.notion.so', Icons.note_alt_outlined),
-  ];
+  @override
+  State<LinksView> createState() => _LinksViewState();
+}
 
-  Future<void> _open(BuildContext context, _Link link) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final fehler = SnackBar(content: Text('${link.name} konnte nicht geöffnet werden.'));
+class _LinksViewState extends State<LinksView> {
+  List<Link>? _links;
+  String _id = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _laden();
+  }
+
+  void _melde(String t) {
+    if (mounted)
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+  }
+
+  Future<void> _laden() async {
     try {
-      final ok = await launchUrl(
-        Uri.parse(link.url),
-        mode: LaunchMode.externalApplication,
-      );
-      if (!ok) messenger.showSnackBar(fehler);
+      final e = (await SupabaseService.getExtras('links')).firstOrNull;
+      if (!mounted) return;
+      setState(() {
+        _id = e?.id ?? '';
+        _links = e == null
+            ? [..._standard]
+            : [
+                for (final l in e.daten['liste'] as List? ?? const [])
+                  Link('${(l as Map)['name']}', '${l['url']}')
+              ];
+      });
+    } catch (e) {
+      if (mounted) setState(() => _links = [..._standard]);
+      _melde('Links konnten nicht geladen werden: $e');
+    }
+  }
+
+  Future<void> _speichern(List<Link> neu) async {
+    setState(() => _links = neu);
+    try {
+      await SupabaseService.saveExtra(
+          'links',
+          {
+            'liste': [for (final l in neu) l.toJson()]
+          },
+          id: _id);
+      await _laden();
+    } catch (e) {
+      _melde('Speichern fehlgeschlagen: $e');
+    }
+  }
+
+  Future<void> _bearbeiten([int? i]) async {
+    final name = TextEditingController(text: i == null ? '' : _links![i].name);
+    final url = TextEditingController(text: i == null ? '' : _links![i].url);
+    String? fehler;
+    final neu = await showDialog<Link>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: Text(i == null ? 'Neuer Link' : 'Link bearbeiten'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+                controller: name,
+                autofocus: true,
+                decoration: const InputDecoration(labelText: 'Name')),
+            const SizedBox(height: 12),
+            TextField(
+                controller: url,
+                keyboardType: TextInputType.url,
+                decoration:
+                    InputDecoration(labelText: 'Adresse', errorText: fehler)),
+          ]),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Abbrechen')),
+            FilledButton(
+              onPressed: () {
+                final a = Link.adresse(url.text);
+                if (a == null)
+                  return setD(() => fehler = 'Bitte eine Web-Adresse eingeben');
+                Navigator.pop(
+                    ctx,
+                    Link(
+                        name.text.trim().isEmpty
+                            ? Uri.parse(a).host
+                            : name.text.trim(),
+                        a));
+              },
+              child: const Text('Speichern'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (neu == null) return;
+    final l = [..._links!];
+    i == null ? l.add(neu) : l[i] = neu;
+    await _speichern(l);
+  }
+
+  Future<void> _oeffnen(Link l) async {
+    final a = Link.adresse(l.url);
+    try {
+      if (a == null ||
+          !await launchUrl(Uri.parse(a),
+              mode: LaunchMode.externalApplication)) {
+        _melde('${l.name} konnte nicht geöffnet werden.');
+      }
     } catch (_) {
-      messenger.showSnackBar(fehler);
+      _melde('${l.name} konnte nicht geöffnet werden.');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final links = _links;
     return Scaffold(
-      appBar: AppBar(title: const Text('Links')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: GridView.builder(
-            padding: const EdgeInsets.all(16),
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 160,
-              mainAxisExtent: 120,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-            ),
-            itemCount: _links.length,
-            itemBuilder: (context, i) {
-              final link = _links[i];
-              return Card(
-                margin: EdgeInsets.zero,
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => _open(context, link),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(link.icon, size: 32, color: scheme.primary),
-                        const SizedBox(height: 8),
-                        Text(
-                          link.name,
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
+      appBar: AppBar(title: const Text('Links'), actions: [
+        IconButton(
+          tooltip: 'Standardliste wiederherstellen',
+          icon: const Icon(Icons.restore),
+          onPressed: _id.isEmpty
+              ? null
+              : () async {
+                  if (!await confirmDelete(
+                      context, 'Standardliste wiederherstellen?',
+                      hint: 'Ihre eigenen Links werden entfernt.')) return;
+                  await SupabaseService.deleteExtra(_id);
+                  await _laden();
+                },
         ),
-      ),
+      ]),
+      floatingActionButton: FloatingActionButton.extended(
+          onPressed: links == null ? null : _bearbeiten,
+          icon: const Icon(Icons.add),
+          label: const Text('Link')),
+      body: links == null
+          ? const Center(child: CircularProgressIndicator())
+          : Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                    children: [
+                      if (links.isEmpty)
+                        const Padding(
+                            padding: EdgeInsets.all(24),
+                            child: Text('Keine Links.',
+                                textAlign: TextAlign.center)),
+                      for (var i = 0; i < links.length; i++)
+                        Card(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          child: ListTile(
+                            leading: const Icon(Icons.link),
+                            title: Text(links[i].name),
+                            subtitle: Text(Uri.tryParse(links[i].url)?.host ??
+                                links[i].url),
+                            onTap: () => _oeffnen(links[i]),
+                            trailing: PopupMenuButton<String>(
+                              tooltip: 'Mehr',
+                              onSelected: (v) async {
+                                if (v == 'edit') return _bearbeiten(i);
+                                if (await confirmDelete(
+                                    context, '„${links[i].name}“ löschen?')) {
+                                  await _speichern([...links]..removeAt(i));
+                                }
+                              },
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(
+                                    value: 'edit', child: Text('Bearbeiten')),
+                                PopupMenuItem(
+                                    value: 'del', child: Text('Löschen')),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ]),
+              ),
+            ),
     );
   }
 }

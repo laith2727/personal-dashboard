@@ -6,6 +6,7 @@ class LocationItem {
   final String? mapsUrl;
   final String? kontakt;
   final double? kosten;
+  final String? koordinaten;
   final String? notizen;
   final DateTime createdAt;
 
@@ -17,6 +18,7 @@ class LocationItem {
     this.mapsUrl,
     this.kontakt,
     this.kosten,
+    this.koordinaten,
     this.notizen,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
@@ -28,12 +30,14 @@ class LocationItem {
         adresse: json['adresse'] as String?,
         mapsUrl: json['maps_url'] as String?,
         kontakt: json['kontakt'] as String?,
+        koordinaten: json['koordinaten'] as String?,
         kosten: (json['kosten'] as num?)?.toDouble(),
         notizen: json['notizen'] as String?,
         createdAt: json['created_at'] == null ? null : DateTime.parse(json['created_at'] as String).toLocal(),
       );
 
   Map<String, dynamic> toJson() => {
+        'koordinaten': koordinaten,
         'name': name,
         'adresse': adresse,
         'maps_url': mapsUrl,
@@ -52,6 +56,7 @@ class LocationItem {
     double? kosten,
     String? notizen,
     DateTime? createdAt,
+    String? koordinaten,
   }) =>
       LocationItem(
         id: id ?? this.id,
@@ -60,6 +65,7 @@ class LocationItem {
         adresse: adresse ?? this.adresse,
         mapsUrl: mapsUrl ?? this.mapsUrl,
         kontakt: kontakt ?? this.kontakt,
+        koordinaten: koordinaten ?? this.koordinaten,
         kosten: kosten ?? this.kosten,
         notizen: notizen ?? this.notizen,
         createdAt: createdAt ?? this.createdAt,

@@ -6,6 +6,8 @@ class Customer {
   final String? instagramHandle;
   final String? email;
   final String? telefon;
+  final String? plzOrt;
+  final String? adresse;
   final String? notizen;
   final DateTime createdAt;
 
@@ -17,6 +19,8 @@ class Customer {
     this.instagramHandle,
     this.email,
     this.telefon,
+    this.plzOrt,
+    this.adresse,
     this.notizen,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
@@ -28,6 +32,8 @@ class Customer {
         unternehmen: json['unternehmen'] as String?,
         instagramHandle: json['instagram_handle'] as String?,
         email: json['email'] as String?,
+        adresse: json['adresse'] as String?,
+        plzOrt: json['plz_ort'] as String?,
         telefon: json['telefon'] as String?,
         notizen: json['notizen'] as String?,
         createdAt: json['created_at'] == null
@@ -37,6 +43,8 @@ class Customer {
 
   /// id, user_id und created_at werden von DB/Service gesetzt.
   Map<String, dynamic> toJson() => {
+        'plz_ort': plzOrt,
+        'adresse': adresse,
         'name': name,
         'unternehmen': unternehmen,
         'instagram_handle': instagramHandle,
@@ -55,6 +63,8 @@ class Customer {
     String? telefon,
     String? notizen,
     DateTime? createdAt,
+    String? adresse,
+    String? plzOrt,
   }) =>
       Customer(
         id: id ?? this.id,
@@ -63,6 +73,8 @@ class Customer {
         unternehmen: unternehmen ?? this.unternehmen,
         instagramHandle: instagramHandle ?? this.instagramHandle,
         email: email ?? this.email,
+        adresse: adresse ?? this.adresse,
+        plzOrt: plzOrt ?? this.plzOrt,
         telefon: telefon ?? this.telefon,
         notizen: notizen ?? this.notizen,
         createdAt: createdAt ?? this.createdAt,

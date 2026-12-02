@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+
+import 'instagram_view.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -70,6 +72,19 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
     } finally {
       if (mounted) setState(() => _laedt = false);
     }
+  }
+
+  /// Neu laden ohne Ladekreis, damit der offene Reiter stehen bleibt.
+  Future<void> _leiseLaden() async {
+    try {
+      final r = await Future.wait([SupabaseService.getSocialPosts(), SupabaseService.getSocialTage(), SupabaseService.getSocialPublikum()]);
+      if (!mounted) return;
+      setState(() {
+        _alle = r[0] as List<SocialPost>;
+        _tage = r[1] as List<SocialTag>;
+        _publikum = r[2] as List<SocialPublikum>;
+      });
+    } catch (_) {}
   }
 
   List<SocialPost> get _posts {
@@ -157,10 +172,10 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 6,
+      length: 7,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Social-Analyse'),
+          title: const Text('Instagram und Social'),
           actions: [
             IconButton(
                 tooltip: 'Aktualisieren',
@@ -169,6 +184,7 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
           ],
           bottom: const TabBar(isScrollable: true, tabs: [
             Tab(text: 'Übersicht'),
+            Tab(text: 'Konto'),
             Tab(text: 'Beiträge'),
             Tab(text: 'Beste Zeiten'),
             Tab(text: 'Inhalte'),
@@ -190,6 +206,7 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
                     Expanded(
                       child: TabBarView(children: [
                         _uebersicht(),
+                        InstagramKonto(onGeaendert: _leiseLaden),
                         _beitraege(),
                         _zeiten(),
                         _inhalte(),

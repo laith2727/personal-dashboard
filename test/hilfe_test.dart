@@ -8,7 +8,7 @@ void main() {
   test('jeder Bereich der Navigation hat eine Anleitung', () {
     final erklaert = {for (final t in hilfeThemen) t.route};
     for (final z in navigation.values.expand((l) => l)) {
-      if (z.route == '/hilfe' || z.route == '/mail' || z.route == '/instagram') continue;
+      if (z.route == '/hilfe' || z.route == '/mail') continue;
       expect(erklaert, contains(z.route), reason: z.name);
     }
   });

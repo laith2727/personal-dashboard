@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 
 import '../config/betrieb.dart';
 import '../models/calendar.dart';
+import '../models/content_plan.dart';
+import '../models/social.dart';
 import '../models/customer.dart';
 import '../models/dokument.dart';
 import '../models/finanz.dart';
@@ -31,14 +33,20 @@ class _DashboardViewState extends State<DashboardView> {
   List<FinanzEintrag> _finanzen = [];
   List<Dokument> _dokumente = [];
   List<Customer> _kunden = [];
+  List<ContentPlanItem> _plan = [];
+  List<SocialPost> _posts = [];
+  List<SocialTag> _tage = [];
   bool _laedt = true;
   String? _fehler;
 
   @override
   void initState() {
     super.initState();
-    EdgeApi.instagramAktuell(); // hält die Zahlen für Analyse und Assistent frisch
     _laden();
+    // hält die Zahlen für Analyse und Assistent frisch
+    EdgeApi.instagramAktuell().then((_) {
+      if (mounted) _laden();
+    });
   }
 
   Future<void> _laden() async {
@@ -50,6 +58,9 @@ class _DashboardViewState extends State<DashboardView> {
         SupabaseService.getFinanzen(),
         SupabaseService.getDokumente(),
         SupabaseService.getCustomers(),
+        SupabaseService.getContentPlan(),
+        SupabaseService.getSocialPosts(),
+        SupabaseService.getSocialTage(),
       ]);
       if (!mounted) return;
       setState(() {
@@ -59,6 +70,9 @@ class _DashboardViewState extends State<DashboardView> {
         _finanzen = r[3] as List<FinanzEintrag>;
         _dokumente = r[4] as List<Dokument>;
         _kunden = r[5] as List<Customer>;
+        _plan = r[6] as List<ContentPlanItem>;
+        _posts = r[7] as List<SocialPost>;
+        _tage = r[8] as List<SocialTag>;
         _fehler = null;
         _laedt = false;
       });
@@ -164,6 +178,9 @@ class _DashboardViewState extends State<DashboardView> {
     final jetzt = DateTime.now();
     final u = Uebersicht.berechnen(jetzt, _kalender, _projekte, _finanzen, _dokumente);
     final name = _profil?.vorname;
+    final rw = Reichweite.berechnen(jetzt, _posts, _tage);
+    final beitraege = faelligeBeitraege(jetzt, _plan);
+    final zahl = NumberFormat.decimalPattern('de_DE');
 
     final links = <Widget>[
       _ersteSchritte(),
@@ -174,11 +191,31 @@ class _DashboardViewState extends State<DashboardView> {
       _abschnitt('Nächste sieben Tage', [
         for (final k in u.demnaechst.take(6)) _zeile(_tag.format(k.datumZeit), k.titel, route: '/calendar'),
       ], leer: 'Keine weiteren Termine in dieser Woche.'),
+      _abschnitt('Beiträge dieser Woche', [
+        for (final b in beitraege.take(6))
+          _zeile(b.geplantFuer!.isBefore(DateTime(jetzt.year, jetzt.month, jetzt.day)) ? 'überfällig' : _tag.format(b.geplantFuer!), b.titel,
+              rechts: ContentPlanItem.statusLabels[b.status], route: '/content'),
+      ], route: '/content', leer: 'Kein Beitrag geplant.'),
     ];
     final rechts = <Widget>[
+      _abschnitt('Reichweite', [
+        if (rw.follower != null)
+          _zeile(zahl.format(rw.follower), 'Follower',
+              rechts: rw.zuwachs == null ? null : '${rw.zuwachs! > 0 ? '+' : ''}${zahl.format(rw.zuwachs)} in 7 Tagen', route: '/social'),
+        if (rw.reichweite7 != null) _zeile(zahl.format(rw.reichweite7), 'Reichweite in 7 Tagen', route: '/social'),
+        if (rw.letzter != null)
+          _zeile(DateFormat('d. MMM', 'de_DE').format(rw.letzter!.veroeffentlichtAm), 'Letzter Beitrag',
+              rechts: rw.letzter!.views != null
+                  ? '${zahl.format(rw.letzter!.views)} Aufrufe'
+                  : rw.letzter!.reach != null
+                      ? '${zahl.format(rw.letzter!.reach)} erreicht'
+                      : null,
+              route: '/social'),
+      ], route: '/social', leer: 'Noch keine Instagram- oder TikTok-Zahlen.'),
       _abschnitt('Zu erledigen', [
         for (final d in u.ueberfaellig)
           _zeile('überfällig', d.nummer, rechts: _geld.format(d.brutto), farbe: theme.colorScheme.error, route: '/dokumente'),
+        for (final k in u.versaeumt.take(5)) _zeile('offen', k.titel, farbe: theme.colorScheme.error, route: '/calendar'),
         for (final p in u.deadlines) _zeile(_tag.format(p.deadline!), p.titel, route: '/pipeline'),
       ], leer: 'Keine offenen Fristen oder überfälligen Rechnungen.'),
       _abschnitt(DateFormat('MMMM', 'de_DE').format(jetzt), [

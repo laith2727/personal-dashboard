@@ -208,7 +208,7 @@ const hilfeThemen = <HilfeThema>[
       'Automatisch auf Instagram veröffentlichen',
       'Die Datei wird zum Termin von selbst veröffentlicht.',
       [
-        'Verbinden Sie Instagram im Bereich „Instagram“.',
+        'Verbinden Sie Instagram unter „Instagram und Social“, Reiter „Konto“.',
         'Legen Sie im „Content-Planer“ einen Instagram-Eintrag als Reel, Foto oder Story mit Termin in der Zukunft an.',
         'Laden Sie ein Video (MP4, MOV) oder ein JPEG-Bild bis 50 MB hoch und schalten Sie „Zum Termin automatisch veröffentlichen“ ein.',
         'Der Server prüft alle fünf Minuten. Nach dem Veröffentlichen wird die Datei gelöscht.',
@@ -217,7 +217,7 @@ const hilfeThemen = <HilfeThema>[
       nurLokal: false),
   HilfeThema(
       'Reichweite',
-      'Social-Analyse',
+      'Instagram und Social',
       'Alle Kennzahlen Ihrer Beiträge im Detail.',
       [
         'Filtern Sie oben nach Plattform und Zeitraum (30 Tage, 90 Tage, 12 Monate, Gesamt).',
@@ -233,7 +233,7 @@ const hilfeThemen = <HilfeThema>[
       'Zahlen ohne Schnittstelle übernehmen.',
       [
         'Öffnen Sie TikTok Studio im Browser und laden Sie unter „Analysen“ den Export als CSV herunter.',
-        'In der App: „Social-Analyse“, Reiter „Daten“, Plattform wählen und „Datei wählen“.',
+        'In der App: „Instagram und Social“, Reiter „Daten“, Plattform wählen und „Datei wählen“.',
         'Erkannt werden deutsche und englische Spaltennamen sowie JSON-Dateien. Mit „Importierte Beiträge löschen“ nehmen Sie den Import zurück.',
       ],
       route: '/social'),
@@ -247,7 +247,7 @@ const hilfeThemen = <HilfeThema>[
         'Tragen Sie Ihr Instagram-Konto unter den App-Rollen als Tester ein und nehmen Sie die Einladung in Instagram an (Einstellungen, „Website-Berechtigungen“, „Apps und Websites“, „Tester-Einladungen“).',
         'Wählen Sie bei der Instagram-API „Token generieren“ und bestätigen Sie die Rechte für Basisdaten und Insights.',
         'Kopieren Sie das Token in der App nach „Einstellungen“, „Zugänge“, „Instagram-Token“ und tippen Sie auf „Zugänge speichern“.',
-        'Öffnen Sie „Instagram“ und tippen Sie auf „Instagram jetzt abrufen“. Der erste Abruf dauert bei vielen Beiträgen einige Minuten.',
+        'Öffnen Sie „Instagram und Social“, Reiter „Konto“, und tippen Sie auf „Instagram jetzt abrufen“. Der erste Abruf dauert bei vielen Beiträgen einige Minuten.',
         'Das Token gilt 60 Tage und wird beim Abruf automatisch verlängert. War die App länger ungenutzt, erzeugen Sie ein neues.',
       ],
       route: '/profil',
@@ -268,7 +268,7 @@ const hilfeThemen = <HilfeThema>[
         'Die App ruft beim Öffnen ab, wenn der Stand älter als sechs Stunden ist. Die Follower-Kurve wächst deshalb mit jedem Tag, an dem Sie die App nutzen.',
         'Nicht enthalten sind Direktnachrichten, die Texte von Kommentaren und fremde Konten. Welche Werte ankommen, entscheidet Instagram je nach Konto und Beitrag.',
       ],
-      route: '/instagram',
+      route: '/social',
       nurLokal: true),
   HilfeThema(
       'Reichweite',
@@ -279,7 +279,7 @@ const hilfeThemen = <HilfeThema>[
         'Mit jeder Frage gehen Ihre Instagram-Daten und der Content-Plan an den gewählten Anbieter: Summen, Ranglisten und die Liste Ihrer Beiträge mit Kennzahlen und Text.',
         'Schalten Sie „Termine, Projekte und Finanzen mitgeben“ ein, wenn die KI auch Ihren Tag und Ihr Geschäft kennen soll. Kundennamen werden nicht eigens mitgeschickt; Titel von Terminen und Projekten gehen so mit, wie Sie sie geschrieben haben.',
         'Frühere Gespräche finden Sie über das Uhr-Symbol; dort können Sie sie umbenennen und löschen.',
-        'Eine KI kann sich irren. Prüfen Sie wichtige Zahlen in der Social-Analyse.',
+        'Eine KI kann sich irren. Prüfen Sie wichtige Zahlen in der Instagram und Social.',
       ],
       route: '/ki'),
   HilfeThema(

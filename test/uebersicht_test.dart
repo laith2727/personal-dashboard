@@ -1,3 +1,5 @@
+import 'package:personal_dashboard/models/social.dart';
+import 'package:personal_dashboard/models/content_plan.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personal_dashboard/models/calendar.dart';
 import 'package:personal_dashboard/models/profil.dart';
@@ -31,5 +33,21 @@ void main() {
     final z = Profil.fromJson(p.toJson());
     expect((z.vorname, z.taetigkeit, z.eingerichtet), ('Laith', 'video', true));
     expect(Profil.fromJson({}).eingerichtet, false);
+  });
+
+  test('Reichweite der Woche und fällige Beiträge', () {
+    final jetzt = DateTime(2026, 12, 10, 12);
+    final r = Reichweite.berechnen(jetzt, [], [
+      SocialTag(plattform: 'instagram', tag: DateTime(2026, 12, 1), follower: 90, reach: 999),
+      SocialTag(plattform: 'instagram', tag: DateTime(2026, 12, 4), follower: 100, reach: 10),
+      SocialTag(plattform: 'instagram', tag: DateTime(2026, 12, 10), follower: 108, reach: 5),
+    ]);
+    expect((r.follower, r.zuwachs, r.reichweite7), (108, 8, 15));
+    final p = faelligeBeitraege(jetzt, [
+      ContentPlanItem(titel: 'spät', geplantFuer: DateTime(2026, 12, 30)),
+      ContentPlanItem(titel: 'überfällig', geplantFuer: DateTime(2026, 12, 8)),
+      ContentPlanItem(titel: 'fertig', status: 'veroeffentlicht', geplantFuer: DateTime(2026, 12, 11)),
+    ]);
+    expect(p.map((x) => x.titel), ['überfällig']);
   });
 }

@@ -29,8 +29,7 @@ const navigation = <String, List<Ziel>>{
   ],
   'Reichweite': [
     Ziel('/content', 'Content-Planer', Icons.event_note_outlined),
-    Ziel('/social', 'Social-Analyse', Icons.query_stats_outlined),
-    Ziel('/instagram', 'Instagram', Icons.insights_outlined),
+    Ziel('/social', 'Instagram und Social', Icons.query_stats_outlined),
     Ziel('/ki', 'KI-Assistent', Icons.forum_outlined),
     Ziel('/links', 'Links', Icons.link),
   ],

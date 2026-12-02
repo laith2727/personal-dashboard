@@ -6,6 +6,7 @@ class Zeit {
   final DateTime start;
   final DateTime? ende;
   final double? stundensatz;
+  final String? abgerechnet;
   final DateTime createdAt;
 
   Zeit({
@@ -16,6 +17,7 @@ class Zeit {
     required this.start,
     this.ende,
     this.stundensatz,
+    this.abgerechnet,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
@@ -32,11 +34,13 @@ class Zeit {
         beschreibung: json['beschreibung'] as String?,
         start: DateTime.parse(json['start'] as String).toLocal(),
         ende: json['ende'] == null ? null : DateTime.parse(json['ende'] as String).toLocal(),
+        abgerechnet: json['abgerechnet'] as String?,
         stundensatz: (json['stundensatz'] as num?)?.toDouble(),
         createdAt: json['created_at'] == null ? null : DateTime.parse(json['created_at'] as String).toLocal(),
       );
 
   Map<String, dynamic> toJson() => {
+        'abgerechnet': abgerechnet,
         'projekt_id': projektId,
         'beschreibung': beschreibung,
         'start': start.toUtc().toIso8601String(),
@@ -53,6 +57,7 @@ class Zeit {
     DateTime? ende,
     double? stundensatz,
     DateTime? createdAt,
+    String? abgerechnet,
   }) =>
       Zeit(
         id: id ?? this.id,
@@ -61,6 +66,7 @@ class Zeit {
         beschreibung: beschreibung ?? this.beschreibung,
         start: start ?? this.start,
         ende: ende ?? this.ende,
+        abgerechnet: abgerechnet ?? this.abgerechnet,
         stundensatz: stundensatz ?? this.stundensatz,
         createdAt: createdAt ?? this.createdAt,
       );

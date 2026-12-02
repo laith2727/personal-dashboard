@@ -8,6 +8,7 @@ import '../models/content_plan.dart';
 import '../models/customer.dart';
 import '../models/dokument.dart';
 import '../models/equipment.dart';
+import '../models/extra.dart';
 import '../models/finanz.dart';
 import '../models/location.dart';
 import '../models/profil.dart';
@@ -414,6 +415,19 @@ class SupabaseService {
       'updated_at': DateTime.now().toUtc().toIso8601String(),
     }, onConflict: 'id');
   }
+
+  // Extras
+  static Future<List<Extra>> getExtras(String art, {String? bezug}) async {
+    var q = _db.from('extras').select().eq('art', art);
+    if (bezug != null) q = q.eq('bezug', bezug);
+    final r = await q.order('created_at', ascending: true);
+    return [for (final e in r as List) Extra.fromJson(Map<String, dynamic>.from(e as Map))];
+  }
+
+  static Future<void> saveExtra(String art, Map<String, dynamic> daten, {String id = '', String? bezug}) =>
+      _save('extras', id, {'art': art, 'bezug': bezug, 'daten': daten});
+
+  static Future<void> deleteExtra(String id) => _delete('extras', id);
 
   // Verträge & Releases
   static Future<List<Vertrag>> getVertraege() async =>

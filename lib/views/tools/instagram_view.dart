@@ -7,14 +7,18 @@ import 'package:personal_dashboard/services/edge_api.dart';
 import 'package:personal_dashboard/services/ki_kontext.dart';
 import 'package:personal_dashboard/services/supabase_service.dart';
 
-class InstagramView extends StatefulWidget {
-  const InstagramView({super.key});
+/// Reiter „Konto“ in „Instagram und Social“: Verbindung, Profil und 30-Tage-Summen.
+class InstagramKonto extends StatefulWidget {
+  const InstagramKonto({super.key, this.onGeaendert});
+
+  /// Nach Abruf oder Trennen, damit die übrigen Reiter neu laden.
+  final VoidCallback? onGeaendert;
 
   @override
-  State<InstagramView> createState() => _InstagramViewState();
+  State<InstagramKonto> createState() => _InstagramKontoState();
 }
 
-class _InstagramViewState extends State<InstagramView> {
+class _InstagramKontoState extends State<InstagramKonto> {
   InstagramInsights? _insights;
   bool _loading = true;
   bool _connecting = false;
@@ -37,6 +41,7 @@ class _InstagramViewState extends State<InstagramView> {
     try {
       await SupabaseService.disconnectInstagram();
       if (mounted) setState(() => _insights = null);
+      widget.onGeaendert?.call();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -64,6 +69,7 @@ class _InstagramViewState extends State<InstagramView> {
         // lokal: mit dem eigenen Token direkt abrufen
         await EdgeApi.instagramSync();
         await _load();
+        widget.onGeaendert?.call();
       } else {
         await EdgeApi.startMetaOAuth();
       }
@@ -85,55 +91,31 @@ class _InstagramViewState extends State<InstagramView> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Instagram'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Aktualisieren',
-            onPressed: _load,
-          ),
-          if (_insights != null)
-            IconButton(
-              icon: const Icon(Icons.link_off),
-              tooltip: 'Verbindung trennen',
-              onPressed: _disconnect,
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+          children: [
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              FilledButton.icon(
+                onPressed: _connecting ? null : _connect,
+                icon: _connecting
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.link),
+                label: const Text(Betrieb.lokal ? 'Instagram jetzt abrufen' : 'Meta Konto verbinden'),
+              ),
+              if (_insights != null)
+                OutlinedButton.icon(onPressed: _disconnect, icon: const Icon(Icons.link_off), label: const Text('Verbindung trennen')),
+            ]),
+            const SizedBox(height: 8),
+            Text(
+              Betrieb.lokal ? 'Ihr Instagram-Token tragen Sie unter Einstellungen, „Zugänge“ ein.' : 'Nach der Verbindung hier aktualisieren.',
+              style: theme.textTheme.bodySmall,
             ),
-        ],
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: RefreshIndicator(
-            onRefresh: _load,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
-              children: [
-                FilledButton.icon(
-                  onPressed: _connecting ? null : _connect,
-                  icon: _connecting
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.link),
-                  label: const Text(Betrieb.lokal ? 'Instagram jetzt abrufen' : 'Meta Konto verbinden'),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  Betrieb.lokal
-                      ? 'Ihr Instagram-Token tragen Sie unter Einstellungen, „Zugänge“ ein.'
-                      : 'Nach der Verbindung hier aktualisieren.',
-                  style: theme.textTheme.bodySmall,
-                ),
-                const SizedBox(height: 24),
-                ..._inhalt(theme, scheme),
-              ],
-            ),
-          ),
+            const SizedBox(height: 24),
+            ..._inhalt(theme, scheme),
+          ],
         ),
       ),
     );
@@ -259,15 +241,6 @@ class _InstagramViewState extends State<InstagramView> {
         style: theme.textTheme.bodySmall,
       ),
       ..._monat(theme, i, zahl),
-      const SizedBox(height: 16),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: OutlinedButton.icon(
-          icon: const Icon(Icons.query_stats_outlined),
-          label: const Text('Alle Beiträge und Auswertungen'),
-          onPressed: () => Navigator.pushNamed(context, '/social'),
-        ),
-      ),
     ];
   }
 }

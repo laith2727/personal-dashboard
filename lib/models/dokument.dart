@@ -40,6 +40,7 @@ class Dokument {
   final DateTime? faelligAm;
   final List<Position> positionen;
   final double ustSatz;
+  final int mahnstufe;
   final String? notizen;
   final DateTime createdAt;
 
@@ -64,6 +65,7 @@ class Dokument {
     this.faelligAm,
     this.positionen = const [],
     this.ustSatz = 0.0,
+    this.mahnstufe = 0,
     this.notizen,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
@@ -85,6 +87,7 @@ class Dokument {
         datum: DateTime.parse(json['datum'] as String),
         faelligAm: json['faellig_am'] == null ? null : DateTime.parse(json['faellig_am'] as String),
         positionen: _parsePositionen(json['positionen']),
+        mahnstufe: (json['mahnstufe'] as num?)?.toInt() ?? 0,
         ustSatz: (json['ust_satz'] as num?)?.toDouble() ?? 0.0,
         notizen: json['notizen'] as String?,
         createdAt: json['created_at'] == null ? null : DateTime.parse(json['created_at'] as String).toLocal(),
@@ -105,6 +108,7 @@ class Dokument {
         'faellig_am': faelligAm?.toIso8601String().substring(0, 10),
         'positionen': positionen.map((p) => p.toJson()).toList(),
         'ust_satz': ustSatz,
+        'mahnstufe': mahnstufe,
         'notizen': notizen,
       };
 
@@ -120,6 +124,7 @@ class Dokument {
     DateTime? faelligAm,
     List<Position>? positionen,
     double? ustSatz,
+    int? mahnstufe,
     String? notizen,
     DateTime? createdAt,
   }) =>
@@ -135,6 +140,7 @@ class Dokument {
         faelligAm: faelligAm ?? this.faelligAm,
         positionen: positionen ?? this.positionen,
         ustSatz: ustSatz ?? this.ustSatz,
+        mahnstufe: mahnstufe ?? this.mahnstufe,
         notizen: notizen ?? this.notizen,
         createdAt: createdAt ?? this.createdAt,
       );

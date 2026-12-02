@@ -20,7 +20,6 @@ import 'views/shell/app_shell.dart';
 import 'views/tools/calendar_help_view.dart';
 import 'views/tools/calendar_view.dart';
 import 'views/tools/customer_view.dart';
-import 'views/tools/instagram_view.dart';
 import 'views/tools/ki_assistant_view.dart';
 import 'views/tools/links_view.dart';
 import 'views/tools/mail_view.dart';
@@ -122,12 +121,11 @@ class PersonalDashboardApp extends StatelessWidget {
         page = const AgbView();
       case '/calendar-help':
         page = const CalendarHelpView();
-      case '/instagram':
-        page = _guard(() => const InstagramView(), path);
       case '/ki':
         page = _guard(() => const KiAssistantView(), path);
       case '/links':
         page = _guard(() => const LinksView(), path);
+      case '/instagram':
       case '/social':
         page = _guard(() => const SocialAnalyticsView(), path);
       case '/content':
