@@ -85,6 +85,8 @@ List<_Abschnitt> get _datenschutzLokal => [
           'Die lokale Version hat kein Konto und keinen Server von uns. Ihre Eingaben werden ausschließlich auf Ihrem Gerät gespeichert. Wir erhalten sie nicht und können sie nicht einsehen.'),
       const _Abschnitt('Abgleich zwischen Geräten',
           'Nur wenn Sie ihn einrichten, legt die App eine Datei in dem Ordner oder auf dem WebDAV-Server ab, den Sie wählen. Es gelten die Bedingungen dieses Anbieters. Mit einer Passphrase ist die Datei verschlüsselt.'),
+      const _Abschnitt('Galerien',
+          'Nur wenn Sie Ihre Nextcloud verbinden und Dateien hochladen, gehen diese Dateien an Ihre Cloud. Link, Passwort der Galerie und Zuordnung werden in Ihren Daten gespeichert. Wer den Link kennt, kann die Galerie öffnen; ob Sie Aufnahmen von Personen weitergeben dürfen, verantworten Sie selbst. Fragen Sie im Ausrüstungsplaner die KI, gehen Auftragsdaten, Projektnotizen, Shotlist und Gerätenamen an Ihren KI-Anbieter.'),
       const _Abschnitt('KI-Assistent und Instagram',
           'Nur wenn Sie eigene Zugänge eintragen: Fragen an den Assistenten gehen an den von Ihnen gewählten Anbieter (Groq, Anthropic, OpenAI, Google oder Ihren eigenen Server), zusammen mit Ihren Instagram-Daten, Beitragstexten und dem Content-Plan. Termine, Projekttitel, Rechnungsbeträge und Finanzsummen gehen nur mit, wenn Sie das im Assistenten einschalten; Kundennamen werden nicht eigens mitgeschickt. Der Instagram-Abruf geht an Meta, Kalender-Abgleich und E-Mail-Versand an Google. Es gelten die Datenschutzbestimmungen dieser Anbieter, die meist außerhalb der EU verarbeiten.'),
       const _Abschnitt('Daten über andere Personen',

@@ -32,6 +32,10 @@ Der Punkt **„Hilfe und Anleitung“** in der Navigation (auf dem Handy das Fra
 
 Belege und Bilder liegen in derselben Datei wie Ihre Daten und wandern beim Abgleich mit. Im Browser (iPhone) fasst der Speicher nur etwa 5 MB.
 
+## Neu in 0.8
+- **Galerien:** eigene Nextcloud/ownCloud verbinden (App-Passwort), Dateien hochladen, Link mit Passwort und Ablauf erzeugen; oder Freigabelinks jeder anderen Cloud einfügen. Verknüpft mit Kunden und Projekten. Hochladen nur in der installierten App.
+- **Ausrüstungsplaner:** Packliste nach Art und Dauer des Auftrags mit Speicherbedarf, Abgleich mit Ihrem Equipment, auf Wunsch von Ihrer KI ergänzt.
+
 ## Erste Einrichtung
 Beim ersten Start lesen Sie die Hinweise zu Ihren Daten, tragen Ihren Namen und Ihre Tätigkeit ein und, wenn Sie möchten, die Angaben für Rechnungen. Alles lässt sich später unter „Einstellungen“ ändern. Nutzen Sie die App schon auf einem anderen Gerät, tippen Sie bei der Namensfrage auf „Ich nutze die App schon auf einem anderen Gerät“.
 

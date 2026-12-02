@@ -29,6 +29,7 @@ Die lokale Version läuft ohne Konto und ohne Server, die Daten bleiben auf Ihre
 - **Content-Planer** und **Social-Analyse** (Instagram-Abruf, TikTok-Import, beste Zeiten, Hashtags, Publikum)
 - **KI-Assistent**, der Ihre Instagram-Daten kennt, mit eigenem Schlüssel (Groq kostenlos, Claude, ChatGPT, Gemini oder Ihr eigener Server)
 - **E-Rechnung, Mahnungen, Belege, Preisrechner, Jahresübersicht**
+- **Kundengalerien** über Ihre eigene Cloud und **Ausrüstungsplaner** mit KI
 - **Drehplan, Moodboard, Packliste, goldene Stunde**
 - **Hilfe in der App:** jeder Bereich Schritt für Schritt erklärt
 - **Ihre Daten:** lokal gespeichert, tägliche Sicherungen, Export, Import, Abgleich (auch verschlüsselt), vollständiges Löschen

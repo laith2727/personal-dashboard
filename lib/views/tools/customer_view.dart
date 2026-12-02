@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'galerien_view.dart';
+
 import '../../models/calendar.dart';
 import '../../models/customer.dart';
 import '../../models/dokument.dart';
@@ -279,6 +281,10 @@ class _KundeDetail extends StatelessWidget {
       if ((c.notizen ?? '').isNotEmpty) ...[const SizedBox(height: 16), SelectableText(c.notizen!)],
       ...block('Projekte', [for (final p in projekte) zeile(p.titel, p.status.label)], 'Noch kein Projekt für diesen Kunden.'),
       ...block('Nächste Termine', [for (final t in termine.take(5)) zeile(t.titel, tag.format(t.datumZeit))], 'Keine offenen Termine.'),
+      const SizedBox(height: 24),
+      Text('Galerien', style: theme.textTheme.titleMedium),
+      const SizedBox(height: 8),
+      GalerieListe(key: ValueKey('g${c.id}'), kundeId: c.id),
       ...block(
         'Angebote und Rechnungen',
         [for (final d in dokumente) zeile(d.nummer, Dokument.statusLabels[d.status] ?? d.status, geld.format(d.brutto))],

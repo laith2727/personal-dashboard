@@ -1,0 +1,570 @@
+import 'dart:math';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../models/customer.dart';
+import '../../models/extra.dart';
+import '../../models/profil.dart';
+import '../../models/project.dart';
+import '../../services/galerie.dart';
+import '../../services/nextcloud.dart';
+import '../../services/supabase_service.dart';
+import '../../services/zugang.dart';
+import '../widgets/confirm.dart';
+import 'links_view.dart' show Link;
+
+/// Galerielinks für Kunden: aus der eigenen Nextcloud erzeugt oder aus jeder anderen Cloud eingefügt.
+/// Mit [kundeId] oder [projektId] zeigt die Liste nur deren Galerien und wird eingebettet.
+class GalerieListe extends StatefulWidget {
+  const GalerieListe({super.key, this.kundeId, this.projektId});
+
+  final String? kundeId, projektId;
+
+  @override
+  State<GalerieListe> createState() => _GalerieListeState();
+}
+
+class _GalerieListeState extends State<GalerieListe> {
+  static final _tag = DateFormat('dd.MM.yyyy');
+
+  List<Extra>? _galerien;
+  List<Customer> _kunden = [];
+  List<Project> _projekte = [];
+  Profil _profil = Profil();
+  Zugang _zugang = Zugang();
+
+  /// Hochladen braucht direkten Zugriff auf die Cloud; im Browser verhindert das die Cloud selbst.
+  bool get _kannLaden => !kIsWeb;
+
+  @override
+  void initState() {
+    super.initState();
+    _laden();
+  }
+
+  void _melde(Object e) {
+    if (mounted)
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', ''))));
+  }
+
+  Future<void> _laden() async {
+    try {
+      final r = await Future.wait([
+        SupabaseService.getExtras('galerie'),
+        SupabaseService.getCustomers(),
+        SupabaseService.getProjects(),
+        SupabaseService.getProfil(),
+      ]);
+      final z = _kannLaden ? await Zugang.laden() : Zugang();
+      if (!mounted) return;
+      setState(() {
+        _galerien = (r[0] as List<Extra>)
+            .where((g) =>
+                (widget.kundeId == null ||
+                    g.text('kunde_id') == widget.kundeId) &&
+                (widget.projektId == null ||
+                    g.text('projekt_id') == widget.projektId))
+            .toList()
+            .reversed
+            .toList();
+        _kunden = r[1] as List<Customer>;
+        _projekte = r[2] as List<Project>;
+        _profil = r[3] as Profil;
+        _zugang = z;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _galerien = []);
+      _melde(e);
+    }
+  }
+
+  Customer? _kunde(String id) => _kunden.where((k) => k.id == id).firstOrNull;
+
+  Nextcloud _cloud() => Nextcloud(
+      _zugang.cloudAdresse, _zugang.cloudNutzer, _zugang.cloudPasswort);
+
+  Future<void> _verbinden() async {
+    final adresse = TextEditingController(text: _zugang.cloudAdresse);
+    final nutzer = TextEditingController(text: _zugang.cloudNutzer);
+    final passwort = TextEditingController(text: _zugang.cloudPasswort);
+    final wahl = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Cloud verbinden'),
+        content: SizedBox(
+          width: 400,
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Text(
+                  'Nextcloud oder ownCloud. Erzeugen Sie dort unter „Sicherheit“ ein App-Passwort; Ihr normales Passwort brauchen Sie nicht. Es bleibt auf diesem Gerät.'),
+              const SizedBox(height: 12),
+              TextField(
+                  controller: adresse,
+                  keyboardType: TextInputType.url,
+                  decoration: const InputDecoration(
+                      labelText: 'Adresse',
+                      hintText: 'https://cloud.beispiel.de')),
+              const SizedBox(height: 12),
+              TextField(
+                  controller: nutzer,
+                  autocorrect: false,
+                  decoration: const InputDecoration(labelText: 'Benutzername')),
+              const SizedBox(height: 12),
+              TextField(
+                  controller: passwort,
+                  obscureText: true,
+                  decoration: const InputDecoration(labelText: 'App-Passwort')),
+            ]),
+          ),
+        ),
+        actions: [
+          if (_zugang.cloudPasswort.isNotEmpty)
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, 'weg'),
+                child: const Text('Trennen')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Abbrechen')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, 'ok'),
+              child: const Text('Prüfen und verbinden')),
+        ],
+      ),
+    );
+    if (wahl == null) return;
+    try {
+      var werte = {
+        'cloud_adresse': '',
+        'cloud_nutzer': '',
+        'cloud_passwort': ''
+      };
+      if (wahl == 'ok') {
+        final c =
+            Nextcloud(adresse.text, nutzer.text.trim(), passwort.text.trim());
+        await c.teste();
+        werte = {
+          'cloud_adresse': c.basis,
+          'cloud_nutzer': c.nutzer,
+          'cloud_passwort': c.passwort
+        };
+      }
+      await Zugang.speichern((await Zugang.laden()).mit(werte));
+      _melde(wahl == 'ok' ? 'Cloud verbunden' : 'Cloud getrennt');
+      await _laden();
+    } catch (e) {
+      _melde(e);
+    }
+  }
+
+  Future<void> _bearbeiten([Extra? g]) async {
+    final gespeichert = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _GalerieDialog(
+        galerie: g,
+        kunden: _kunden,
+        projekte: _projekte,
+        vorKunde: widget.kundeId ??
+            _projekte
+                .where((p) => p.id == widget.projektId)
+                .firstOrNull
+                ?.kundeId,
+        vorProjekt: widget.projektId,
+        cloud: _zugang.cloudPasswort.isEmpty ? null : _cloud,
+      ),
+    );
+    if (gespeichert == true) await _laden();
+  }
+
+  Future<void> _kopieren(String text, String meldung) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    _melde(meldung);
+  }
+
+  Future<void> _aktion(String a, Extra g) async {
+    final k = _kunde(g.text('kunde_id'));
+    final absender = [_profil.vorname, _profil.nachname]
+        .where((t) => (t ?? '').isNotEmpty)
+        .join(' ');
+    final text = galerieNachricht(g, k, absender);
+    try {
+      switch (a) {
+        case 'link':
+          await _kopieren(g.text('link'), 'Link kopiert');
+        case 'text':
+          await _kopieren(text, 'Nachricht kopiert');
+        case 'mail':
+          final u = Uri(
+              scheme: 'mailto',
+              path: k?.email ?? '',
+              query:
+                  'subject=${Uri.encodeComponent('Ihre Galerie: ${g.text('titel')}')}&body=${Uri.encodeComponent(text)}');
+          if (!await launchUrl(u))
+            await _kopieren(
+                text, 'Kein Mailprogramm gefunden. Die Nachricht ist kopiert.');
+        case 'edit':
+          await _bearbeiten(g);
+        case 'del':
+          final cloud = g.text('freigabe').isNotEmpty;
+          if (!await confirmDelete(context, 'Galerie löschen?',
+              hint: cloud
+                  ? 'Der Link wird in der Cloud gesperrt. Die Dateien bleiben dort.'
+                  : 'Nur der Eintrag in der App wird entfernt, der Link in Ihrer Cloud bleibt gültig.')) {
+            return;
+          }
+          if (cloud) {
+            if (_zugang.cloudPasswort.isEmpty)
+              throw Exception(
+                  'Verbinden Sie auf diesem Gerät die Cloud, damit der Link gesperrt werden kann.');
+            await _cloud().sperre(g.text('freigabe'));
+          }
+          await SupabaseService.deleteExtra(g.id);
+          await _laden();
+      }
+    } catch (e) {
+      _melde(e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final leise =
+        TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    final l = _galerien;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        FilledButton.icon(
+            onPressed: l == null ? null : _bearbeiten,
+            icon: const Icon(Icons.add_photo_alternate_outlined),
+            label: const Text('Neue Galerie')),
+        if (_kannLaden)
+          OutlinedButton.icon(
+              onPressed: _verbinden,
+              icon: Icon(_zugang.cloudPasswort.isEmpty
+                  ? Icons.cloud_off_outlined
+                  : Icons.cloud_done_outlined),
+              label: Text(_zugang.cloudPasswort.isEmpty
+                  ? 'Cloud verbinden'
+                  : 'Cloud: ${Uri.tryParse(_zugang.cloudAdresse)?.host ?? ''}')),
+      ]),
+      const SizedBox(height: 12),
+      if (l == null) const LinearProgressIndicator(),
+      if (l != null && l.isEmpty) Text('Noch keine Galerie.', style: leise),
+      for (final g in l ?? const <Extra>[])
+        Card(
+          margin: const EdgeInsets.only(bottom: 8),
+          child: ListTile(
+            leading: const Icon(Icons.photo_library_outlined),
+            title: Text(g.text('titel')),
+            subtitle: Text([
+              _kunde(g.text('kunde_id'))?.name ?? 'Ohne Kunde',
+              if (g.zahl('anzahl') > 0) '${g.zahl('anzahl')} Dateien',
+              if (galerieAbgelaufen(g, DateTime.now()))
+                'abgelaufen'
+              else if (DateTime.tryParse(g.text('ablauf')) != null)
+                'bis ${_tag.format(DateTime.parse(g.text('ablauf')))}',
+              if (g.text('passwort').isNotEmpty) 'mit Passwort',
+            ].join(' · ')),
+            onTap: () async {
+              final a = Link.adresse(g.text('link'));
+              if (a == null ||
+                  !await launchUrl(Uri.parse(a),
+                      mode: LaunchMode.externalApplication))
+                _melde('Der Link konnte nicht geöffnet werden.');
+            },
+            trailing: PopupMenuButton<String>(
+              tooltip: 'Senden und mehr',
+              onSelected: (a) => _aktion(a, g),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'link', child: Text('Link kopieren')),
+                PopupMenuItem(value: 'text', child: Text('Nachricht kopieren')),
+                PopupMenuItem(value: 'mail', child: Text('Per E-Mail senden')),
+                PopupMenuItem(value: 'edit', child: Text('Bearbeiten')),
+                PopupMenuItem(value: 'del', child: Text('Löschen')),
+              ],
+            ),
+          ),
+        ),
+    ]);
+  }
+}
+
+class GalerienView extends StatelessWidget {
+  const GalerienView({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Galerien')),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: const [GalerieListe()]),
+          ),
+        ),
+      );
+}
+
+class _GalerieDialog extends StatefulWidget {
+  const _GalerieDialog(
+      {this.galerie,
+      required this.kunden,
+      required this.projekte,
+      this.vorKunde,
+      this.vorProjekt,
+      this.cloud});
+
+  final Extra? galerie;
+  final List<Customer> kunden;
+  final List<Project> projekte;
+  final String? vorKunde, vorProjekt;
+
+  /// null, wenn keine Cloud verbunden ist.
+  final Nextcloud Function()? cloud;
+
+  @override
+  State<_GalerieDialog> createState() => _GalerieDialogState();
+}
+
+class _GalerieDialogState extends State<_GalerieDialog> {
+  late final _titel =
+      TextEditingController(text: widget.galerie?.text('titel') ?? '');
+  late final _link =
+      TextEditingController(text: widget.galerie?.text('link') ?? '');
+  late final _passwort =
+      TextEditingController(text: widget.galerie?.text('passwort') ?? '');
+  late String? _kunde = _wert(
+      widget.galerie?.text('kunde_id') ?? widget.vorKunde,
+      widget.kunden.map((k) => k.id));
+  late String? _projekt = _wert(
+      widget.galerie?.text('projekt_id') ?? widget.vorProjekt,
+      widget.projekte.map((p) => p.id));
+  late DateTime? _ablauf =
+      DateTime.tryParse(widget.galerie?.text('ablauf') ?? '');
+  List<PlatformFile> _dateien = [];
+  String? _stand, _fehler;
+
+  bool get _neuMitCloud => widget.galerie == null && widget.cloud != null;
+
+  static String? _wert(String? id, Iterable<String> vorhanden) =>
+      vorhanden.contains(id) ? id : null;
+
+  @override
+  void dispose() {
+    _titel.dispose();
+    _link.dispose();
+    _passwort.dispose();
+    super.dispose();
+  }
+
+  Future<void> _waehlen() async {
+    final r = await FilePicker.platform
+        .pickFiles(allowMultiple: true, withReadStream: true);
+    if (r != null && mounted) setState(() => _dateien = r.files);
+  }
+
+  void _zufall() {
+    // ohne leicht verwechselbare Zeichen
+    const z = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    final r = Random.secure();
+    setState(() => _passwort.text =
+        List.generate(12, (_) => z[r.nextInt(z.length)]).join());
+  }
+
+  Future<void> _speichern() async {
+    final titel = _titel.text.trim();
+    if (titel.isEmpty)
+      return setState(() => _fehler = 'Bitte einen Titel eingeben.');
+    var link = _link.text.trim();
+    var freigabe = widget.galerie?.text('freigabe') ?? '';
+    var anzahl = widget.galerie?.zahl('anzahl') ?? 0;
+    final laden = _neuMitCloud && _dateien.isNotEmpty;
+    if (!laden) {
+      final a = Link.adresse(link);
+      if (a == null)
+        return setState(() => _fehler =
+            widget.cloud != null && widget.galerie == null
+                ? 'Wählen Sie Dateien oder fügen Sie einen Link ein.'
+                : 'Bitte den Galerielink einfügen.');
+      link = a;
+    }
+    setState(() {
+      _fehler = null;
+      _stand = 'Speichern …';
+    });
+    try {
+      if (laden) {
+        final c = widget.cloud!();
+        final ordner = await c.galerieOrdner(titel, DateTime.now());
+        for (var i = 0; i < _dateien.length; i++) {
+          final d = _dateien[i];
+          if (mounted)
+            setState(() =>
+                _stand = 'Lade ${i + 1} von ${_dateien.length}: ${d.name}');
+          await c.lade(ordner, d.name, d.readStream!, d.size);
+        }
+        (link, freigabe) = await c.teile(ordner,
+            passwort: _passwort.text.trim(), ablauf: _ablauf);
+        anzahl = _dateien.length;
+      }
+      await SupabaseService.saveExtra(
+          'galerie',
+          {
+            'titel': titel,
+            'link': link,
+            'passwort': _passwort.text.trim(),
+            'ablauf': _ablauf?.toIso8601String().substring(0, 10) ?? '',
+            'kunde_id': _kunde ?? '',
+            'projekt_id': _projekt ?? '',
+            'freigabe': freigabe,
+            'anzahl': anzahl,
+          },
+          id: widget.galerie?.id ?? '');
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      // ein schon gelesener Dateistrom lässt sich nicht erneut senden
+      if (mounted) {
+        setState(() {
+          _stand = null;
+          _dateien = [];
+          _fehler =
+              '${e.toString().replaceFirst('Exception: ', '')} Bitte die Dateien erneut wählen.';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final laeuft = _stand != null;
+    // Passwort und Ablauf eines Cloud-Links ändert die App nicht nachträglich
+    final fest = (widget.galerie?.text('freigabe') ?? '').isNotEmpty;
+    return AlertDialog(
+      title:
+          Text(widget.galerie == null ? 'Neue Galerie' : 'Galerie bearbeiten'),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                    controller: _titel,
+                    enabled: !laeuft,
+                    decoration: const InputDecoration(labelText: 'Titel')),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String?>(
+                  initialValue: _kunde,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Kunde'),
+                  items: [
+                    const DropdownMenuItem(
+                        value: null, child: Text('– kein Kunde –')),
+                    for (final k in widget.kunden)
+                      DropdownMenuItem(value: k.id, child: Text(k.name))
+                  ],
+                  onChanged: laeuft ? null : (v) => _kunde = v,
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String?>(
+                  initialValue: _projekt,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Projekt'),
+                  items: [
+                    const DropdownMenuItem(
+                        value: null, child: Text('– kein Projekt –')),
+                    for (final p in widget.projekte)
+                      DropdownMenuItem(value: p.id, child: Text(p.titel))
+                  ],
+                  onChanged: laeuft ? null : (v) => _projekt = v,
+                ),
+                const SizedBox(height: 12),
+                if (_neuMitCloud) ...[
+                  OutlinedButton.icon(
+                      onPressed: laeuft ? null : _waehlen,
+                      icon: const Icon(Icons.upload_file),
+                      label: Text(_dateien.isEmpty
+                          ? 'Dateien in die Cloud laden'
+                          : '${_dateien.length} Dateien gewählt')),
+                  const SizedBox(height: 12),
+                ],
+                if (_dateien.isEmpty)
+                  TextField(
+                      controller: _link,
+                      enabled: !laeuft && !fest,
+                      keyboardType: TextInputType.url,
+                      decoration: InputDecoration(
+                          labelText: _neuMitCloud
+                              ? 'Oder vorhandenen Link einfügen'
+                              : 'Galerielink aus Ihrer Cloud')),
+                const SizedBox(height: 12),
+                TextField(
+                    controller: _passwort,
+                    enabled: !laeuft && !fest,
+                    decoration: InputDecoration(
+                        labelText: 'Passwort der Galerie (optional)',
+                        suffixIcon: _dateien.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Passwort erzeugen',
+                                icon: const Icon(Icons.casino_outlined),
+                                onPressed: _zufall))),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.event_busy_outlined),
+                  label: Text(_ablauf == null
+                      ? 'Ablaufdatum (optional)'
+                      : 'Gültig bis ${DateFormat('dd.MM.yyyy').format(_ablauf!)}'),
+                  onPressed: laeuft || fest
+                      ? null
+                      : () async {
+                          final morgen =
+                              DateTime.now().add(const Duration(days: 1));
+                          final d = await showDatePicker(
+                              context: context,
+                              initialDate:
+                                  DateTime.now().add(const Duration(days: 30)),
+                              firstDate: morgen,
+                              lastDate: DateTime(2100));
+                          if (d != null) setState(() => _ablauf = d);
+                        },
+                ),
+                if (fest)
+                  const Padding(
+                      padding: EdgeInsets.only(top: 8),
+                      child: Text(
+                          'Link, Passwort und Ablauf stammen aus der Cloud. Für andere Werte legen Sie eine neue Galerie an.')),
+                if (laeuft) ...[
+                  const SizedBox(height: 16),
+                  const LinearProgressIndicator(),
+                  const SizedBox(height: 8),
+                  Text(_stand!)
+                ],
+                if (_fehler != null)
+                  Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(_fehler!,
+                          style: TextStyle(
+                              color: Theme.of(context).colorScheme.error))),
+              ]),
+        ),
+      ),
+      actions: [
+        TextButton(
+            onPressed: laeuft ? null : () => Navigator.pop(context),
+            child: const Text('Abbrechen')),
+        FilledButton(
+            onPressed: laeuft ? null : _speichern,
+            child: const Text('Speichern')),
+      ],
+    );
+  }
+}

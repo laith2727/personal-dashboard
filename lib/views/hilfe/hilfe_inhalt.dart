@@ -192,6 +192,24 @@ const hilfeThemen = <HilfeThema>[
       ],
       route: '/pipeline'),
 
+  HilfeThema('Arbeit', 'Galerien für Kunden', 'Bilder über Ihre eigene Cloud teilen.', [
+    'Mit eigener Nextcloud oder ownCloud (installierte App): Öffnen Sie „Galerien“, „Cloud verbinden“, und tragen Sie Adresse, Benutzername und ein App-Passwort ein. Das App-Passwort erzeugen Sie in der Cloud unter „Einstellungen“, „Sicherheit“.',
+    '„Neue Galerie“: Titel, Kunde und Projekt wählen, Dateien auswählen, auf Wunsch Passwort und Ablaufdatum setzen. Die App lädt in den Ordner „Galerien“ und erzeugt einen Link zum Ansehen und Herunterladen.',
+    'Mit anderen Clouds (Google Drive, Dropbox, pCloud, WeTransfer und weitere): Laden Sie dort hoch, kopieren Sie den Freigabelink und fügen Sie ihn in „Neue Galerie“ ein.',
+    'Im Menü der Galerie: „Link kopieren“, „Nachricht kopieren“ oder „Per E-Mail senden“. Die Nachricht enthält Link, Passwort und Ablaufdatum. Sicherer ist es, das Passwort auf einem zweiten Weg zu schicken.',
+    'Die Galerien erscheinen auch beim Kunden und auf der Projektseite.',
+    'Beim Löschen einer selbst erzeugten Galerie sperrt die App den Link; die Dateien bleiben in der Cloud.',
+    'Große Mengen laden Sie besser mit dem Programm Ihrer Cloud hoch und fügen nur den Link ein. Die App muss beim Hochladen geöffnet bleiben.',
+  ], route: '/galerien'),
+  HilfeThema('Arbeit', 'Ausrüstungsplaner', 'Was Sie für einen Auftrag mitnehmen sollten.', [
+    'Öffnen Sie „Ausrüstungsplaner“ oder im Projekt „Ausrüstung planen“.',
+    'Wählen Sie Art, Foto oder Video, drinnen oder draußen, Licht, Ton, Drohne, Dauer und Videoqualität.',
+    'Die Liste nennt Kameras, Objektive, Licht, Stative, Ton, Karten, Akkus und mehr, mit Begründung und geschätztem Speicherbedarf. Passende Geräte aus Ihrem „Equipment“ werden angezeigt; die Zuordnung läuft über die Gerätenamen und ist ein Hinweis.',
+    '„KI fragen“ ergänzt den Vorschlag für Ihren Fall. Wählen Sie, welche Ergänzungen Sie übernehmen.',
+    '„In die Projekt-Checkliste übernehmen“ speichert alles zum Abhaken.',
+    'Die Mengen sind Faustwerte. Prüfen Sie Vorschriften, etwa für Drohnen, selbst.',
+  ], route: '/planer'),
+
   // Geschäft
   HilfeThema(
       'Geschäft',

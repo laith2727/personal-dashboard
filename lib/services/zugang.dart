@@ -24,6 +24,11 @@ class Zugang {
   /// Sollen auch Termine, Projekte und Finanzen an die KI gehen?
   bool get kiGeschaeft => _w['ki_geschaeft'] == '1';
 
+  /// Eigene Nextcloud für Galerien (App-Passwort).
+  String get cloudAdresse => _w['cloud_adresse'] ?? '';
+  String get cloudNutzer => _w['cloud_nutzer'] ?? '';
+  String get cloudPasswort => _w['cloud_passwort'] ?? '';
+
   bool get erinnerungen => _w['erinnerungen'] == '1';
 
   String get instagram => _w['instagram'] ?? '';

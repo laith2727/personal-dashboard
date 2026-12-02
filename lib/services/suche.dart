@@ -67,6 +67,7 @@ Future<List<Treffer>> ladeSuchbares() async {
     teil(() async => (await SupabaseService.getEquipment()).map((e) => Treffer(
         'Gerät', e.name, e.hersteller ?? '', '/equipment',
         heuhaufen: '${e.seriennummer} ${e.kategorie}'))),
+    teil(() async => (await SupabaseService.getExtras('galerie')).map((g) => Treffer('Galerie', g.text('titel'), '', '/galerien', heuhaufen: g.text('link')))),
     teil(() async => (await SupabaseService.getVertraege()).map(
         (v) => Treffer('Vertrag', v.titel, v.parteiName ?? '', '/vertraege'))),
     teil(() async => (await SupabaseService.getFinanzen()).map((f) => Treffer(

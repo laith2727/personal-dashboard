@@ -16,6 +16,8 @@ const navigation = <String, List<Ziel>>{
   'Arbeit': [
     Ziel('/pipeline', 'Pipeline', Icons.view_kanban_outlined),
     Ziel('/customers', 'Kunden', Icons.people_outline),
+    Ziel('/galerien', 'Galerien', Icons.photo_library_outlined),
+    Ziel('/planer', 'Ausrüstungsplaner', Icons.backpack_outlined),
     Ziel('/calendar', 'Kalender', Icons.calendar_month_outlined),
     Ziel('/zeiten', 'Zeiterfassung', Icons.timer_outlined),
     Ziel('/locations', 'Locations', Icons.place_outlined),
