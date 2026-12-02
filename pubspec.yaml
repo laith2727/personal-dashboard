@@ -1,7 +1,7 @@
 name: personal_dashboard
 description: Personal Dashboard – dein Leben auf einen Blick
 publish_to: none
-version: 0.2.0+3
+version: 0.2.1+4
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -33,3 +33,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/google_fonts/

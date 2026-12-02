@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -14,6 +15,9 @@ import '../models/vertrag.dart';
 class PdfHelper {
   PdfHelper._();
 
+  static Future<pw.Font> _schrift(String schnitt) async =>
+      pw.Font.ttf(await rootBundle.load('assets/google_fonts/Inter-$schnitt.ttf'));
+
   static final _money = NumberFormat.currency(locale: 'de_DE', symbol: '€');
   static final _date = DateFormat('dd.MM.yyyy');
 
@@ -22,8 +26,8 @@ class PdfHelper {
     pw.ThemeData? theme;
     try {
       theme = pw.ThemeData.withFont(
-        base: await PdfGoogleFonts.interRegular(),
-        bold: await PdfGoogleFonts.interBold(),
+        base: await _schrift('Regular'),
+        bold: await _schrift('Bold'),
       );
     } catch (_) {}
 
@@ -181,8 +185,8 @@ class PdfHelper {
     pw.ThemeData? theme;
     try {
       theme = pw.ThemeData.withFont(
-        base: await PdfGoogleFonts.interRegular(),
-        bold: await PdfGoogleFonts.interBold(),
+        base: await _schrift('Regular'),
+        bold: await _schrift('Bold'),
       );
     } catch (_) {}
     final doc = pw.Document(theme: theme);

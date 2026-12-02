@@ -31,7 +31,7 @@ Abgeglichen wird beim Start, kurz nach jeder Änderung und jede Minute. Je Eintr
 ## Ihre Daten
 - Speicherort (die Datei `personal_dashboard_daten.json`, daneben eine Sicherungskopie `.bak`): macOS `~/Library/Application Support/io.github.laith2727.personaldashboard/`, Windows `%APPDATA%\personaldashboard\personal_dashboard\`.
 - **Sichern:** Einstellungen, „Daten exportieren“ speichert alles als eine Datei.
-- Es werden keine Daten an uns gesendet. Nur die Schrift wird beim ersten Start online geladen, ohne Netz nutzt die App eine Standardschrift.
+- Es werden keine Daten an uns gesendet, und die App lädt nichts nach.
 - **Löschen:** Einstellungen, „Alle Daten löschen“. Bei eingerichtetem Abgleich wird das auch auf den anderen Geräten gelöscht.
 
 ## Selbst bauen

@@ -70,6 +70,8 @@ Future<void> _verbindeSupabase() async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Schriften liegen in der App (assets/google_fonts), es wird nichts nachgeladen
+  GoogleFonts.config.allowRuntimeFetching = false;
   await initializeDateFormatting('de_DE');
   if (Betrieb.lokal) {
     unawaited(Abgleich.instance.start());
