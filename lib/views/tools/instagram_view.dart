@@ -6,6 +6,7 @@ import 'package:personal_dashboard/models/insights.dart';
 import 'package:personal_dashboard/services/edge_api.dart';
 import 'package:personal_dashboard/services/ki_kontext.dart';
 import 'package:personal_dashboard/services/supabase_service.dart';
+import '../widgets/youtube_karte.dart';
 
 /// Reiter „Konto“ in „Instagram und Social“: Verbindung, Profil und 30-Tage-Summen.
 class InstagramKonto extends StatefulWidget {
@@ -115,6 +116,7 @@ class _InstagramKontoState extends State<InstagramKonto> {
             ),
             const SizedBox(height: 24),
             ..._inhalt(theme, scheme),
+            if (Betrieb.lokal) ...[const SizedBox(height: 24), YouTubeKarte(onGeaendert: widget.onGeaendert)],
           ],
         ),
       ),

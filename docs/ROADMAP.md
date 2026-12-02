@@ -12,8 +12,7 @@ Lokale Apps (Mac, Windows, Android, iPhone-Web-App) mit Abgleich, Einrichtung be
 - Öffentliche Buchungsseite mit Verfügbarkeit
 - Fragebögen und Briefing-Formulare für Kunden
 - Automatisierungen (z. B. Rechnung nach Lieferung, Erinnerungen)
-- Belege und Ausgaben mit Foto, Fahrtenbuch
-- Wiederkehrende Rechnungen, Mahnwesen
+- Fahrtenbuch
 - Lead-Pipeline mit Quellen-Auswertung
 - Wettbewerber-Vergleich (öffentliche Profile), Konkurrenz-Hashtags
 - YouTube-Analyse über die YouTube Analytics API

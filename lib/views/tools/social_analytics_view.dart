@@ -218,6 +218,7 @@ class _SocialAnalyticsViewState extends State<SocialAnalyticsView> {
                   ButtonSegment(value: 'alle', label: Text('Alle')),
                   ButtonSegment(value: 'instagram', label: Text('Instagram')),
                   ButtonSegment(value: 'tiktok', label: Text('TikTok')),
+                  ButtonSegment(value: 'youtube', label: Text('YouTube')),
                 ],
                 selected: {_plattform},
                 onSelectionChanged: (s) => setState(() => _plattform = s.first),

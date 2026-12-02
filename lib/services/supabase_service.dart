@@ -95,9 +95,7 @@ class SupabaseService {
     });
   }
 
-  static Future<void> deleteCustomer(String id) async {
-    await _db.from('kunden').delete().eq('id', id);
-  }
+  static Future<void> deleteCustomer(String id) => _delete('kunden', id);
 
   // Projekte
   static Future<List<Project>> getProjects() async {
@@ -141,10 +139,7 @@ class SupabaseService {
     }).eq('id', p.id);
   }
 
-  static Future<void> deleteProject(String id) async {
-    await _db.from('projekte').delete().eq('id', id);
-    await _db.from('extras').delete().eq('art', 'bild').eq('bezug', id);
-  }
+  static Future<void> deleteProject(String id) => _delete('projekte', id);
 
   // Kalender
   static Future<List<CalendarItem>> getCalendarItems() async {
@@ -171,9 +166,7 @@ class SupabaseService {
         .insert(items.map((i) => {...i.toJson(), 'user_id': uid}).toList());
   }
 
-  static Future<void> deleteCalendarItem(String id) async {
-    await _db.from('kalender').delete().eq('id', id);
-  }
+  static Future<void> deleteCalendarItem(String id) => _delete('kalender', id);
 
   // Generische Helfer für einfache Tabellen
   static Future<List<Map<String, dynamic>>> _rows(String table,
@@ -198,7 +191,55 @@ class SupabaseService {
   }
 
   static Future<void> _delete(String table, String id) async {
+    if (papierkorbTabellen.containsKey(table)) {
+      final alt = await _db.from(table).select().eq('id', id).maybeSingle();
+      if (alt != null) await saveExtra('papierkorb', {'tabelle': table, 'zeile': Map<String, dynamic>.from(alt as Map)}, bezug: id);
+    }
     await _db.from(table).delete().eq('id', id);
+  }
+
+  /// Diese Einträge lassen sich 30 Tage lang zurückholen.
+  static const papierkorbTabellen = {
+    'kunden': 'Kunde',
+    'projekte': 'Projekt',
+    'kalender': 'Termin',
+    'finanzen': 'Buchung',
+    'dokumente': 'Angebot oder Rechnung',
+    'equipment': 'Gerät',
+    'zeiten': 'Zeit',
+    'locations': 'Location',
+    'vertraege': 'Vertrag',
+    'content_plan': 'Beitrag',
+  };
+  static const papierkorbTage = 30;
+
+  /// Räumt Abgelaufenes weg und gibt den Rest zurück, Neuestes zuerst.
+  static Future<List<Extra>> getPapierkorb({DateTime? jetzt}) async {
+    final grenze = (jetzt ?? DateTime.now()).subtract(const Duration(days: papierkorbTage));
+    final bleibt = <Extra>[];
+    for (final e in await getExtras('papierkorb')) {
+      if (e.createdAt != null && e.createdAt!.isBefore(grenze)) {
+        await endgueltigLoeschen(e);
+      } else {
+        bleibt.add(e);
+      }
+    }
+    return bleibt.reversed.toList();
+  }
+
+  static Future<void> wiederherstellen(Extra e) async {
+    final tabelle = e.text('tabelle');
+    if (!papierkorbTabellen.containsKey(tabelle)) throw Exception('Dieser Eintrag lässt sich nicht zurückholen.');
+    final zeile = Map<String, dynamic>.from(e.daten['zeile'] as Map)..['user_id'] = _uid;
+    await _db.from(tabelle).upsert(zeile, onConflict: 'id');
+    await deleteExtra(e.id);
+  }
+
+  /// Entfernt den Eintrag samt seinen Anhängen.
+  static Future<void> endgueltigLoeschen(Extra e) async {
+    final art = switch (e.text('tabelle')) { 'finanzen' => 'beleg', 'projekte' => 'bild', _ => null };
+    if (art != null && e.bezug != null) await _db.from('extras').delete().eq('art', art).eq('bezug', e.bezug!);
+    await deleteExtra(e.id);
   }
 
   // Equipment
@@ -249,10 +290,7 @@ class SupabaseService {
           .toList();
   static Future<void> saveFinanz(FinanzEintrag f) =>
       _save('finanzen', f.id, f.toJson());
-  static Future<void> deleteFinanz(String id) async {
-    await _delete('finanzen', id);
-    await _db.from('extras').delete().eq('art', 'beleg').eq('bezug', id);
-  }
+  static Future<void> deleteFinanz(String id) => _delete('finanzen', id);
 
   // Angebote & Rechnungen
   static Future<List<Dokument>> getDokumente() async =>
@@ -412,6 +450,15 @@ class SupabaseService {
         .select('id')
         .single();
     await _db.from('content_plan').update({'kalender_id': neu['id']}).eq('id', c.id);
+  }
+
+  /// Beiträge und heutiger Followerstand eines weiteren Kanals (YouTube).
+  static Future<void> speichereKanal(String plattform, List<SocialPost> posts, int? follower, DateTime jetzt) async {
+    await saveSocialPosts(posts, nurWerte: true);
+    if (follower == null) return;
+    await _db.from('social_tagesstand').upsert(
+        {'tag': jetzt.toUtc().toIso8601String().substring(0, 10), 'follower': follower, 'plattform': plattform, 'user_id': _uid},
+        onConflict: 'user_id,plattform,tag');
   }
 
   /// Lokale App: speichert, was direkt von Instagram geholt wurde.

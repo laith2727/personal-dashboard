@@ -32,6 +32,9 @@ class Zugang {
   String get cloudNutzer => _w['cloud_nutzer'] ?? '';
   String get cloudPasswort => _w['cloud_passwort'] ?? '';
 
+  String get youtubeSchluessel => _w['youtube_schluessel'] ?? '';
+  String get youtubeKanal => _w['youtube_kanal'] ?? '';
+
   bool get erinnerungen => _w['erinnerungen'] == '1';
 
   String get instagram => _w['instagram'] ?? '';

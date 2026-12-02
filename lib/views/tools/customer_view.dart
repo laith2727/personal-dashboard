@@ -1,4 +1,9 @@
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+
+import '../../services/kunden_import.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -86,6 +91,41 @@ class _CustomerViewState extends State<CustomerView> {
     if (saved == true) await _load();
   }
 
+  Future<void> _importieren() async {
+    final r = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['csv', 'txt'], withData: true);
+    final bytes = r?.files.single.bytes;
+    if (bytes == null) return;
+    try {
+      String text;
+      try {
+        text = utf8.decode(bytes);
+      } on FormatException {
+        text = latin1.decode(bytes); // ältere Tabellenprogramme
+      }
+      final erg = kundenAusCsv(text, _customers);
+      if (!mounted) return;
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Kunden importieren'),
+          content: Text('${erg.neu.length} neue Kunden, ${erg.uebersprungen} schon vorhandene werden übersprungen.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Abbrechen')),
+            FilledButton(onPressed: erg.neu.isEmpty ? null : () => Navigator.pop(ctx, true), child: const Text('Importieren')),
+          ],
+        ),
+      );
+      if (ok != true) return;
+      for (final c in erg.neu) {
+        await SupabaseService.saveCustomer(c);
+      }
+      await _load();
+    } catch (e) {
+      _showError(e);
+      await _load();
+    }
+  }
+
   Future<bool> _loeschen(Customer c) async {
     var anzahl = 0;
     try {
@@ -146,8 +186,7 @@ class _CustomerViewState extends State<CustomerView> {
     return Scaffold(
       appBar: AppBar(
         title: Text(_customers.isEmpty ? 'Kunden' : 'Kunden (${_customers.length})'),
-        actions: [
-        ],
+        actions: [IconButton(tooltip: 'Aus CSV importieren', icon: const Icon(Icons.upload_file), onPressed: _loading ? null : _importieren)],
       ),
       floatingActionButton: FloatingActionButton.extended(onPressed: _openForm, icon: const Icon(Icons.add), label: const Text('Neuer Kunde')),
       body: _loading

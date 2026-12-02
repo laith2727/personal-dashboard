@@ -15,6 +15,7 @@ import '../einrichtung/einrichtung_view.dart';
 import '../neues_passwort_view.dart';
 import '../shell/app_shell.dart';
 import '../widgets/abgleich_karte.dart';
+import '../widgets/papierkorb.dart';
 import '../widgets/sicherung_dialoge.dart';
 import '../widgets/zugaenge.dart';
 
@@ -398,6 +399,7 @@ class _ProfilViewState extends State<ProfilView> {
       (
         'Daten',
         () => [
+              _abschnitt('Papierkorb', const [Papierkorb()]),
               _abschnitt('Konto und Daten', [
                 Text(Betrieb.lokal
                     ? 'Sie können alle Ihre Daten als Datei sichern oder vollständig löschen.'

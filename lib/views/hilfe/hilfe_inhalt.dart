@@ -433,6 +433,18 @@ const hilfeThemen = <HilfeThema>[
       ],
       route: '/content'),
 
+  HilfeThema('Reichweite', 'YouTube verbinden', 'Abonnenten und Videozahlen mit eigenem Schlüssel.', [
+    'Öffnen Sie die Google Cloud, aktivieren Sie die „YouTube Data API v3“ und erstellen Sie unter „Anmeldedaten“ einen „API-Schlüssel“.',
+    'In der App: „Instagram und Social“, Reiter „Konto“, Karte „YouTube“. Kanal (zum Beispiel @name) und Schlüssel eintragen und „YouTube abrufen“ wählen.',
+    'Abgerufen werden Abonnenten und bis zu 200 Videos mit Aufrufen, Likes, Kommentaren und Länge. Geteilt-Zahlen, Wiedergabezeit und Zielgruppe sind nicht dabei.',
+    'Die Zahlen aktualisieren sich, wenn Sie erneut abrufen. TikTok bietet ohne geprüfte Entwickler-App keine Anbindung; nutzen Sie dort den Datei-Import.',
+  ], route: '/social', link: ('Google Cloud öffnen', 'https://console.cloud.google.com/apis/library/youtube.googleapis.com'), nurLokal: true),
+  HilfeThema('Konto und Daten', 'Papierkorb und Kunden-Import', 'Gelöschtes zurückholen, Kontakte übernehmen.', [
+    'Gelöschtes liegt 30 Tage unter „Einstellungen“, Reiter „Daten“, „Papierkorb“. Dort stellen Sie es wieder her oder löschen es endgültig.',
+    'Verschickte Rechnungen stornieren Sie im Menü, statt sie zu löschen. Eine Rechnungsnummer wird nie zweimal vergeben.',
+    'Kunden importieren: „Kunden“, Symbol oben rechts, CSV-Datei mit Kopfzeile (Name oder Vorname und Nachname, Firma, E-Mail, Telefon, Straße, PLZ, Ort). Schon vorhandene werden übersprungen.',
+  ], route: '/customers'),
+
   // Konto und Daten
   HilfeThema(
       'Konto und Daten',
