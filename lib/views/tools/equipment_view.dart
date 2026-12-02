@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../widgets/leer.dart';
 import '../../models/equipment.dart';
 import '../../services/supabase_service.dart';
 
@@ -195,14 +196,17 @@ class _EquipmentViewState extends State<EquipmentView> {
       child: list.isEmpty
           ? ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(32),
               children: [
-                Text(
-                  _items.isEmpty
-                      ? 'Noch keine Geräte. Tippen Sie auf „Gerät“, um das erste anzulegen.'
-                      : 'Keine Treffer.',
-                  textAlign: TextAlign.center,
-                ),
+                if (_items.isEmpty)
+                  LeerZustand(
+                    icon: Icons.photo_camera_outlined,
+                    titel: 'Noch keine Geräte',
+                    text: 'Kameras, Objektive und Licht mit Seriennummer und Wert erfassen.',
+                    aktion: 'Erstes Gerät anlegen',
+                    onAktion: () => _openForm(),
+                  )
+                else
+                  const Padding(padding: EdgeInsets.all(32), child: Text('Keine Treffer.', textAlign: TextAlign.center)),
               ],
             )
           : ListView.separated(

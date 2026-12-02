@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../widgets/leer.dart';
 import '../../models/customer.dart';
 import '../../models/dokument.dart';
 import '../../models/finanz.dart';
@@ -195,8 +196,16 @@ class _DokumenteViewState extends State<DokumenteView>
             typ == 'rechnung' && (d.status == 'gesendet' || d.status == 'entwurf'))
         .fold<double>(0, (s, d) => s + d.brutto);
     if (items.isEmpty) {
-      return Center(
-          child: Text(typ == 'angebot' ? 'Noch keine Angebote' : 'Noch keine Rechnungen'));
+      final angebot = typ == 'angebot';
+      return LeerZustand(
+        icon: Icons.receipt_long_outlined,
+        titel: angebot ? 'Noch keine Angebote' : 'Noch keine Rechnungen',
+        text: angebot
+            ? 'Erstellen Sie ein Angebot als PDF und machen Sie daraus später eine Rechnung.'
+            : 'Schreiben Sie Ihre erste Rechnung. Anschrift und Bankverbindung kommen aus den Einstellungen.',
+        aktion: angebot ? 'Angebot erstellen' : 'Rechnung schreiben',
+        onAktion: () => _open(null, typ),
+      );
     }
     return RefreshIndicator(
       onRefresh: _load,

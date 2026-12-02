@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../widgets/leer.dart';
 import '../../models/location.dart';
 import '../../services/supabase_service.dart';
 
@@ -166,14 +167,17 @@ class _LocationsViewState extends State<LocationsView> {
       child: list.isEmpty
           ? ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(32),
               children: [
-                Text(
-                  _items.isEmpty
-                      ? 'Noch keine Orte. Tippen Sie auf „Ort“, um den ersten anzulegen.'
-                      : 'Keine Treffer.',
-                  textAlign: TextAlign.center,
-                ),
+                if (_items.isEmpty)
+                  LeerZustand(
+                    icon: Icons.place_outlined,
+                    titel: 'Noch keine Orte',
+                    text: 'Drehorte mit Adresse und Notizen sammeln, damit Sie sie wiederfinden.',
+                    aktion: 'Ersten Ort anlegen',
+                    onAktion: () => _edit(),
+                  )
+                else
+                  const Padding(padding: EdgeInsets.all(32), child: Text('Keine Treffer.', textAlign: TextAlign.center)),
               ],
             )
           : ListView.separated(

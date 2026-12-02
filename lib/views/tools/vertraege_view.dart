@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../widgets/leer.dart';
 import '../../models/customer.dart';
 import '../../models/profil.dart';
 import '../../models/project.dart';
@@ -147,9 +148,14 @@ class _VertraegeViewState extends State<VertraegeView> {
                 child: RefreshIndicator(
                   onRefresh: _load,
                   child: _items.isEmpty
-                      ? ListView(children: const [
-                          SizedBox(height: 120),
-                          Center(child: Text('Noch keine Verträge')),
+                      ? ListView(children: [
+                          LeerZustand(
+                            icon: Icons.draw_outlined,
+                            titel: 'Noch keine Verträge',
+                            text: 'Verträge und Model-Releases aus Vorlagen erstellen und direkt auf dem Gerät unterschreiben lassen.',
+                            aktion: 'Vertrag anlegen',
+                            onAktion: _new,
+                          ),
                         ])
                       : ListView(
                           padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),

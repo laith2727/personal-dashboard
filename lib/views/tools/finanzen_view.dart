@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import '../widgets/leer.dart';
 import '../../models/customer.dart';
 import '../../models/finanz.dart';
 import '../../models/project.dart';
@@ -473,14 +474,19 @@ class _FinanzenViewState extends State<FinanzenView>
               child: liste.isEmpty
                   ? ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.all(32),
                       children: [
-                        Text(
-                          _eintraege.isEmpty
-                              ? 'Noch keine Buchungen. Tippen Sie auf „Buchung“, um die erste anzulegen.'
-                              : 'Keine Buchungen für diesen Filter.',
-                          textAlign: TextAlign.center,
-                        ),
+                        if (_eintraege.isEmpty)
+                          LeerZustand(
+                            icon: Icons.account_balance_wallet_outlined,
+                            titel: 'Noch keine Buchungen',
+                            text: 'Einnahmen und Ausgaben erfassen, mit Monatsverlauf und Auswertung.',
+                            aktion: 'Erste Buchung erfassen',
+                            onAktion: () => _bearbeiten(),
+                          )
+                        else
+                          const Padding(
+                              padding: EdgeInsets.all(32),
+                              child: Text('Keine Buchungen für diesen Filter.', textAlign: TextAlign.center)),
                       ],
                     )
                   : ListView(

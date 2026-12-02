@@ -1,6 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:personal_dashboard/models/customer.dart';
-import 'package:personal_dashboard/services/supabase_service.dart';
+import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../models/calendar.dart';
+import '../../models/customer.dart';
+import '../../models/dokument.dart';
+import '../../models/project.dart';
+import '../../services/supabase_service.dart';
+import '../widgets/confirm.dart';
+import '../widgets/leer.dart';
 
 class CustomerView extends StatefulWidget {
   const CustomerView({super.key});
@@ -11,8 +19,12 @@ class CustomerView extends StatefulWidget {
 
 class _CustomerViewState extends State<CustomerView> {
   List<Customer> _customers = [];
+  List<Project> _projekte = [];
+  List<Dokument> _dokumente = [];
+  List<CalendarItem> _termine = [];
   bool _loading = true;
   String _query = '';
+  String? _gewaehlt;
 
   @override
   void initState() {
@@ -22,10 +34,21 @@ class _CustomerViewState extends State<CustomerView> {
 
   Future<void> _load() async {
     try {
-      final liste = await SupabaseService.getCustomers();
+      final r = await Future.wait([
+        SupabaseService.getCustomers(),
+        SupabaseService.getProjects(),
+        SupabaseService.getDokumente(),
+        SupabaseService.getCalendarItems(),
+      ]);
       if (!mounted) return;
+      final liste = r[0] as List<Customer>;
       liste.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-      setState(() => _customers = liste);
+      setState(() {
+        _customers = liste;
+        _projekte = r[1] as List<Project>;
+        _dokumente = r[2] as List<Dokument>;
+        _termine = r[3] as List<CalendarItem>;
+      });
     } catch (e) {
       _showError(e);
     } finally {
@@ -44,7 +67,7 @@ class _CustomerViewState extends State<CustomerView> {
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return _customers;
     return _customers
-        .where((c) => [c.name, c.unternehmen, c.instagramHandle]
+        .where((c) => [c.name, c.unternehmen, c.instagramHandle, c.email]
             .whereType<String>()
             .any((s) => s.toLowerCase().contains(q)))
         .toList();
@@ -58,127 +81,206 @@ class _CustomerViewState extends State<CustomerView> {
       showDragHandle: true,
       builder: (_) => _CustomerForm(customer: customer),
     );
-    if (saved == true) _load();
+    if (saved == true) await _load();
   }
 
-  Future<void> _confirmDelete(Customer c) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Kunde löschen?'),
-        content: Text('„${c.name}“ wird dauerhaft entfernt.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Abbrechen'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Löschen'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
+  Future<bool> _loeschen(Customer c) async {
+    if (!await confirmDelete(context, 'Kunde löschen?', hint: '„${c.name}“ wird dauerhaft entfernt.')) return false;
     try {
       await SupabaseService.deleteCustomer(c.id);
-      if (!mounted) return;
-      setState(() => _customers.removeWhere((x) => x.id == c.id));
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Kunde gelöscht')),
-      );
+      if (mounted) setState(() => _gewaehlt = null);
+      await _load();
+      return true;
     } catch (e) {
       _showError(e);
+      return false;
     }
+  }
+
+  Widget _detail(Customer c, {VoidCallback? nachAenderung, VoidCallback? nachLoeschen}) => _KundeDetail(
+        kunde: c,
+        projekte: _projekte.where((p) => p.kundeId == c.id).toList(),
+        dokumente: _dokumente.where((d) => d.kundeId == c.id).toList(),
+        termine: _termine.where((t) => t.kundeId == c.id && !t.erledigt).toList()
+          ..sort((a, b) => a.datumZeit.compareTo(b.datumZeit)),
+        onBearbeiten: () async {
+          await _openForm(c);
+          nachAenderung?.call();
+        },
+        onLoeschen: () async {
+          if (await _loeschen(c)) nachLoeschen?.call();
+        },
+      );
+
+  /// Auf schmalen Fenstern: Detail als eigene Seite.
+  Future<void> _oeffneSeite(Customer c) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => StatefulBuilder(builder: (ctx, neuZeichnen) {
+          final aktuell = _customers.where((x) => x.id == c.id).firstOrNull ?? c;
+          return Scaffold(
+            appBar: AppBar(title: Text(aktuell.name)),
+            body: _detail(aktuell,
+                nachAenderung: () => neuZeichnen(() {}), nachLoeschen: () => Navigator.pop(ctx)),
+          );
+        }),
+      ),
+    );
+    _load();
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Kunden')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openForm(),
-        icon: const Icon(Icons.add),
-        label: const Text('Neu'),
-      ),
-      body: Column(
-        children: [
+      appBar: AppBar(
+        title: Text(_customers.isEmpty ? 'Kunden' : 'Kunden (${_customers.length})'),
+        actions: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: TextField(
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Name, Unternehmen oder Instagram suchen',
-              ),
-              onChanged: (v) => setState(() => _query = v),
-            ),
+            padding: const EdgeInsets.only(right: 12),
+            child: FilledButton.icon(onPressed: _openForm, icon: const Icon(Icons.add), label: const Text('Neuer Kunde')),
           ),
-          Expanded(child: _body(scheme)),
         ],
       ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _customers.isEmpty
+              ? LeerZustand(
+                  icon: Icons.people_outline,
+                  titel: 'Noch keine Kunden',
+                  text: 'Legen Sie Kunden an, um Projekte, Termine und Rechnungen an einem Ort zu sehen.',
+                  aktion: 'Ersten Kunden anlegen',
+                  onAktion: _openForm,
+                )
+              : LayoutBuilder(builder: (context, constraints) {
+                  final breit = constraints.maxWidth >= 760;
+                  if (!breit) return _liste(false);
+                  final auswahl = _customers.where((c) => c.id == _gewaehlt).firstOrNull ?? _filtered.firstOrNull;
+                  return Row(children: [
+                    SizedBox(width: 320, child: _liste(true, auswahl?.id)),
+                    VerticalDivider(width: 1, thickness: 1, color: Theme.of(context).colorScheme.outlineVariant),
+                    Expanded(child: auswahl == null ? const SizedBox.shrink() : _detail(auswahl)),
+                  ]);
+                }),
     );
   }
 
-  Widget _body(ColorScheme scheme) {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+  Widget _liste(bool breit, [String? aktiv]) {
+    final scheme = Theme.of(context).colorScheme;
     final list = _filtered;
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: list.isEmpty
-          ? ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(32),
-              children: [
-                Text(
-                  _customers.isEmpty
-                      ? 'Noch keine Kunden. Tippen Sie auf „Neu“, um den ersten anzulegen.'
-                      : 'Keine Treffer für „$_query“.',
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            )
-          : GridView.builder(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 420,
-                mainAxisExtent: 120,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-              ),
-              itemCount: list.length,
-              itemBuilder: (context, i) => _tile(list[i], scheme),
-            ),
-    );
-  }
-
-  Widget _tile(Customer c, ColorScheme scheme) {
-    final handle = c.instagramHandle?.replaceFirst('@', '');
-    final details = [
-      c.unternehmen,
-      if (handle != null && handle.isNotEmpty) '@$handle',
-      c.email,
-    ].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
-
-    return Card(
-      margin: EdgeInsets.zero,
-      child: ListTile(
-        onTap: () => _openForm(c),
-        leading: CircleAvatar(
-          child: Text(c.name.isEmpty ? '?' : c.name[0].toUpperCase()),
-        ),
-        title: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-        subtitle: details.isEmpty
-            ? null
-            : Text(details, maxLines: 2, overflow: TextOverflow.ellipsis),
-        trailing: IconButton(
-          tooltip: 'Löschen',
-          icon: Icon(Icons.delete_outline, color: scheme.error),
-          onPressed: () => _confirmDelete(c),
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        child: TextField(
+          decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Suchen', isDense: true),
+          onChanged: (v) => setState(() => _query = v),
         ),
       ),
-    );
+      Expanded(
+        child: list.isEmpty
+            ? Center(child: Text('Keine Treffer für „$_query“'))
+            : ListView.builder(
+                itemCount: list.length,
+                itemBuilder: (_, i) {
+                  final c = list[i];
+                  return ListTile(
+                    selected: c.id == aktiv,
+                    selectedTileColor: scheme.surfaceContainerHigh,
+                    leading: CircleAvatar(
+                      backgroundColor: scheme.surfaceContainerHigh,
+                      foregroundColor: scheme.onSurface,
+                      child: Text(c.name.isEmpty ? '?' : c.name[0].toUpperCase()),
+                    ),
+                    title: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    subtitle: (c.unternehmen ?? '').isEmpty ? null : Text(c.unternehmen!, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    onTap: () => breit ? setState(() => _gewaehlt = c.id) : _oeffneSeite(c),
+                  );
+                },
+              ),
+      ),
+    ]);
+  }
+}
+
+/// Alles zu einem Kunden auf einen Blick.
+class _KundeDetail extends StatelessWidget {
+  const _KundeDetail({
+    required this.kunde,
+    required this.projekte,
+    required this.dokumente,
+    required this.termine,
+    required this.onBearbeiten,
+    required this.onLoeschen,
+  });
+
+  final Customer kunde;
+  final List<Project> projekte;
+  final List<Dokument> dokumente;
+  final List<CalendarItem> termine;
+  final VoidCallback onBearbeiten;
+  final VoidCallback onLoeschen;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final leise = theme.colorScheme.onSurfaceVariant;
+    final geld = NumberFormat.currency(locale: 'de_DE', symbol: '€');
+    final tag = DateFormat('d. MMM yyyy', 'de_DE');
+    final c = kunde;
+    final handle = c.instagramHandle?.replaceFirst('@', '') ?? '';
+    final umsatz = dokumente.where((d) => d.typ == 'rechnung' && d.status == 'bezahlt').fold(0.0, (s, d) => s + d.brutto);
+
+    Widget kontakt(IconData icon, String text, Uri uri) => OutlinedButton.icon(
+          icon: Icon(icon, size: 18),
+          label: Text(text),
+          onPressed: () => launchUrl(uri, mode: LaunchMode.externalApplication),
+        );
+
+    List<Widget> block(String titel, List<Widget> zeilen, String leer) => [
+          const SizedBox(height: 28),
+          Text(titel, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w500)),
+          const SizedBox(height: 4),
+          const Divider(height: 1),
+          if (zeilen.isEmpty)
+            Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(leer, style: TextStyle(color: leise)))
+          else
+            ...zeilen,
+        ];
+
+    Widget zeile(String titel, String unter, [String? rechts]) => ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(titel),
+          subtitle: Text(unter),
+          trailing: rechts == null ? null : Text(rechts),
+        );
+
+    return ListView(padding: const EdgeInsets.all(24), children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(c.name, style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w500)),
+            if ((c.unternehmen ?? '').isNotEmpty) Text(c.unternehmen!, style: TextStyle(color: leise)),
+            if (umsatz > 0) Text('Bezahlter Umsatz: ${geld.format(umsatz)}', style: TextStyle(color: leise)),
+          ]),
+        ),
+        IconButton(tooltip: 'Bearbeiten', onPressed: onBearbeiten, icon: const Icon(Icons.edit_outlined)),
+        IconButton(tooltip: 'Löschen', onPressed: onLoeschen, icon: const Icon(Icons.delete_outline)),
+      ]),
+      const SizedBox(height: 16),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        if ((c.email ?? '').isNotEmpty) kontakt(Icons.mail_outline, c.email!, Uri(scheme: 'mailto', path: c.email)),
+        if ((c.telefon ?? '').isNotEmpty) kontakt(Icons.call_outlined, c.telefon!, Uri(scheme: 'tel', path: c.telefon)),
+        if (handle.isNotEmpty) kontakt(Icons.alternate_email, handle, Uri.https('instagram.com', '/$handle')),
+      ]),
+      if ((c.notizen ?? '').isNotEmpty) ...[const SizedBox(height: 16), SelectableText(c.notizen!)],
+      ...block('Projekte', [for (final p in projekte) zeile(p.titel, p.status.label)], 'Noch kein Projekt für diesen Kunden.'),
+      ...block('Nächste Termine', [for (final t in termine.take(5)) zeile(t.titel, tag.format(t.datumZeit))], 'Keine offenen Termine.'),
+      ...block(
+        'Angebote und Rechnungen',
+        [for (final d in dokumente) zeile(d.nummer, Dokument.statusLabels[d.status] ?? d.status, geld.format(d.brutto))],
+        'Noch kein Angebot und keine Rechnung.',
+      ),
+    ]);
   }
 }
 
