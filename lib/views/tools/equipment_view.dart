@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../widgets/anhang_dialog.dart';
 import '../widgets/leer.dart';
 import '../../models/equipment.dart';
 import '../../services/supabase_service.dart';
@@ -36,6 +37,7 @@ class EquipmentView extends StatefulWidget {
 
 class _EquipmentViewState extends State<EquipmentView> {
   List<Equipment> _items = [];
+  Set<String?> _mitRechnung = {};
   bool _loading = true;
   String _query = '';
   String? _filter;
@@ -49,7 +51,9 @@ class _EquipmentViewState extends State<EquipmentView> {
   Future<void> _load() async {
     try {
       final liste = await SupabaseService.getEquipment();
+      final rechnungen = await SupabaseService.getExtras('rechnung');
       if (!mounted) return;
+      _mitRechnung = {for (final r in rechnungen) r.bezug};
       liste.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
       setState(() => _items = liste);
     } catch (e) {
@@ -89,7 +93,7 @@ class _EquipmentViewState extends State<EquipmentView> {
       showDragHandle: true,
       builder: (_) => _EquipmentForm(item: item),
     );
-    if (saved == true) _load();
+    if (saved == true || item != null) _load(); // Rechnungen ändern sich auch ohne Speichern
   }
 
   Future<void> _confirmDelete(Equipment e) async {
@@ -231,6 +235,7 @@ class _EquipmentViewState extends State<EquipmentView> {
       if (details.isNotEmpty) details,
       Equipment.statusLabels[e.status] ?? e.status,
       if (preis != null) _eur.format(preis),
+      if (_mitRechnung.contains(e.id)) 'Rechnung hinterlegt',
     ].join(' · ');
 
     return Card(
@@ -294,7 +299,7 @@ class _EquipmentFormState extends State<_EquipmentForm> {
     if (d != null) setState(() => _kaufdatum = d);
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool mitRechnung = false}) async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _saving = true);
     final base = widget.item;
@@ -312,7 +317,15 @@ class _EquipmentFormState extends State<_EquipmentForm> {
       createdAt: base?.createdAt ?? DateTime.now(),
     );
     try {
-      await SupabaseService.saveEquipment(item);
+      final id = await SupabaseService.saveEquipment(item);
+      if (mitRechnung) {
+        try {
+          await anhangHinzufuegen('rechnung', id);
+        } catch (e) {
+          // das Gerät ist gespeichert; die Rechnung lässt sich beim Bearbeiten nachreichen
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Rechnung nicht gespeichert: ${e.toString().replaceFirst('Exception: ', '')}')));
+        }
+      }
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (e) {
@@ -421,9 +434,21 @@ class _EquipmentFormState extends State<_EquipmentForm> {
                     maxLines: 4,
                     decoration: const InputDecoration(labelText: 'Notizen'),
                   ),
+                  const SizedBox(height: 16),
+                  if (widget.item != null)
+                    AnhangListe(art: 'rechnung', bezug: widget.item!.id, knopf: 'Rechnung hinterlegen')
+                  else
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.attach_file),
+                        label: const Text('Speichern und Rechnung hinterlegen'),
+                        onPressed: _saving ? null : () => _save(mitRechnung: true),
+                      ),
+                    ),
                   const SizedBox(height: 20),
                   FilledButton(
-                    onPressed: _saving ? null : _save,
+                    onPressed: _saving ? null : () => _save(),
                     child: _saving
                         ? const SizedBox(
                             height: 20,

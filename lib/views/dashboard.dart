@@ -10,6 +10,7 @@ import '../models/social.dart';
 import '../models/customer.dart';
 import '../models/dokument.dart';
 import '../models/extra.dart';
+import '../services/abgleich.dart';
 import '../services/ziele.dart';
 import 'widgets/ziel_dialog.dart';
 import '../services/serien.dart';
@@ -92,6 +93,10 @@ class _DashboardViewState extends State<DashboardView> {
         _laedt = false;
       });
       Erinnerungen.planen();
+      // einmal geschafft, bleibt der Abschnitt weg, auch wenn später etwas gelöscht wird
+      if (_schritteFertig && !Vorgaben.aktuell.startseiteAus.contains('Erste Schritte')) {
+        await Vorgaben.speichern(Vorgaben.aktuell.mit(startseiteAus: {...Vorgaben.aktuell.startseiteAus, 'Erste Schritte'}));
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -183,16 +188,21 @@ class _DashboardViewState extends State<DashboardView> {
     );
   }
 
+  List<(bool, String, String)> get _pflicht => [
+        (_kunden.isNotEmpty, 'Ersten Kunden anlegen', '/customers'),
+        (_projekte.isNotEmpty, 'Erstes Projekt anlegen', '/pipeline'),
+        (_kalender.isNotEmpty, 'Einen Termin eintragen', '/calendar'),
+        ((_profil?.iban ?? '').isNotEmpty && (_profil?.adresse ?? '').isNotEmpty, 'Anschrift und Bankverbindung für Rechnungen ergänzen', '/profil'),
+      ];
+
+  bool get _schritteFertig => _pflicht.every((s) => s.$1);
+
   Widget _ersteSchritte() {
+    if (_schritteFertig) return const SizedBox.shrink();
     final schritte = [
-      (_kunden.isNotEmpty, 'Ersten Kunden anlegen', '/customers'),
-      (_projekte.isNotEmpty, 'Erstes Projekt anlegen', '/pipeline'),
-      (_kalender.isNotEmpty, 'Einen Termin eintragen', '/calendar'),
-      ((_profil?.iban ?? '').isNotEmpty && (_profil?.adresse ?? '').isNotEmpty, 'Anschrift und Bankverbindung für Rechnungen ergänzen', '/profil'),
-      if (Betrieb.lokal) (false, 'Auf Wunsch Geräte abgleichen', '/profil'),
+      ..._pflicht,
+      if (Betrieb.lokal) (Abgleich.instance.einstellung.art != 'aus', 'Auf Wunsch Geräte abgleichen', '/profil'),
     ];
-    final offen = schritte.where((s) => !s.$1 && s.$2 != 'Auf Wunsch Geräte abgleichen');
-    if (offen.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
     return _abschnitt('Erste Schritte', [
       for (final s in schritte)

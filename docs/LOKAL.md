@@ -68,6 +68,13 @@ Belege und Bilder liegen in derselben Datei wie Ihre Daten und wandern beim Abgl
 - **Zugänge** als aufklappbare Karten je Dienst, Instagram in drei Schritten.
 - **Startseite** direkt anpassbar; Verknüpfungen legt man selbst an.
 
+## Neu in 0.20
+
+- **Shotlist neu:** Szenen, Technik, Storyboard-Bilder, Zeitplan, Vorlagen, Ansicht „Am Set“, CSV und PDF (Tabelle oder Storyboard).
+- **Eigenes Teilen-Fenster** für PDFs: ansehen, speichern, E-Mail, WhatsApp, drucken.
+- **Rechnungen beim Equipment** hinterlegen.
+- „Erste Schritte“ verschwindet, wenn alles erledigt ist; Google-Fehler erklären, was zu tun ist.
+
 ## Neu in 0.18
 
 - **Konto mit E-Mail und Passwort** (Startadresse und Apps): Im Konto (Supabase) liegen nur Einstellungen, die Daten auf dem Gerät und im eigenen Google Drive. Ältere Kontodaten holt jedes Gerät, das noch keine eigenen Daten hat (seit 0.19.1); neuere Stände aus dem Abgleich haben Vorrang. Selbst gebaute Apps: `--dart-define=KONTO_URL=… --dart-define=KONTO_KEY=…`.

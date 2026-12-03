@@ -171,10 +171,23 @@ class GoogleDirekt {
     final d = r.bodyBytes.isEmpty ? <String, dynamic>{} : jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
     if (r.statusCode >= 300) {
       final m = '${(d['error'] as Map?)?['message'] ?? 'Google-Fehler ${r.statusCode}'}';
-      if (m.toLowerCase().contains('precondition')) throw Exception('Dieses Google-Konto hat kein Gmail-Postfach.');
-      throw Exception(m);
+      throw Exception(klartext(m));
     }
     return d;
+  }
+
+  /// Übersetzt die häufigsten Google-Fehler in das, was zu tun ist.
+  static String klartext(String m) {
+    final k = m.toLowerCase();
+    if (k.contains('precondition')) return 'Dieses Google-Konto hat kein Gmail-Postfach.';
+    if (k.contains('signed up for google calendar')) {
+      return 'Dieses Google-Konto hat noch keinen Google Kalender. Öffnen Sie calendar.google.com einmal mit genau diesem Konto, '
+          'oder verbinden Sie ein anderes Konto. Bei Firmenadressen muss der Kalender in Google Workspace eingeschaltet sein.';
+    }
+    if (k.contains('has not been used') || k.contains('it is disabled')) {
+      return 'In Ihrem Google-Projekt ist die Schnittstelle noch nicht aktiviert. Aktivieren Sie dort „Google Calendar API“ und versuchen Sie es nach einigen Minuten erneut.';
+    }
+    return m;
   }
 
   static String _tag(DateTime d) => d.toIso8601String().substring(0, 10);

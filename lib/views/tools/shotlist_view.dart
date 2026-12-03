@@ -1,9 +1,19 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/project.dart';
 import '../../models/shotlist.dart';
+import '../../services/shotlist_pdf.dart';
+import '../../services/shotlist_plan.dart';
 import '../../services/supabase_service.dart';
 import '../widgets/confirm.dart';
+import '../widgets/leer.dart';
+import '../widgets/teilen_dialog.dart';
+import 'am_set_view.dart';
+import 'shot_formular.dart';
 
 class ShotlistView extends StatefulWidget {
   final Project project;
@@ -14,256 +24,452 @@ class ShotlistView extends StatefulWidget {
 }
 
 class _ShotlistViewState extends State<ShotlistView> {
-  late List<ShotlistScene> _scenes;
-  bool _saving = false;
-  bool _dirty = false;
-
-  static const _sizes = [
-    'Totale',
-    'Halbtotale',
-    'Halbnah',
-    'Nah',
-    'Groß',
-    'Detail',
-    'Over-the-Shoulder',
-  ];
-  static const _moves = [
-    'Statisch',
-    'Schwenk',
-    'Neigen',
-    'Fahrt',
-    'Handheld',
-    'Gimbal',
-    'Drohne',
-    'Zoom',
-  ];
+  List<ShotlistScene> _shots = [];
+  Map<String, Uint8List> _bilder = {};
+  List<String> _geraete = [];
+  String _planId = '';
+  int? _beginn;
+  bool _laedt = true, _speichert = false, _ungespeichert = false, _storyboard = false;
+  String _filter = 'alle'; // alle | offen | muss
 
   @override
   void initState() {
     super.initState();
-    _scenes = List.of(widget.project.shotlist);
+    _laden();
   }
 
-  void _renumber() {
-    for (var i = 0; i < _scenes.length; i++) {
-      _scenes[i] = _scenes[i].copyWith(szeneNummer: i + 1);
-    }
+  void _melde(Object e) {
+    if (mounted)
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '').replaceFirst('FormatException: ', ''))));
   }
 
-  Future<void> _persist() async {
-    _renumber();
-    setState(() => _saving = true);
+  Future<void> _laden() async {
     try {
-      await SupabaseService.saveShotlist(widget.project.copyWith(shotlist: _scenes));
-      if (mounted) setState(() => _dirty = false);
+      // den aktuellen Stand holen, die übergebene Fassung kann älter sein
+      final p = (await SupabaseService.getProjects()).where((x) => x.id == widget.project.id).firstOrNull ?? widget.project;
+      final plan = (await SupabaseService.getExtras('shotplan', bezug: p.id)).lastOrNull;
+      final geraete = await SupabaseService.getEquipment();
+      _shots = List.of(p.shotlist);
+      _planId = plan?.id ?? '';
+      _beginn = minuten(plan?.text('beginn') ?? '');
+      _geraete = [
+        for (final g in geraete)
+          if (g.status != 'verkauft') g.name
+      ]..sort();
+      await _ladeBilder();
+      // ältere Einträge ohne Kennung bekommen jetzt eine dauerhafte
+      if (_shots.isNotEmpty) await _speichere();
     } catch (e) {
-      if (mounted) {
-        setState(() => _dirty = true);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Speichern fehlgeschlagen: $e')));
-      }
+      _melde(e);
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if (mounted) setState(() => _laedt = false);
     }
   }
 
-  void _mutate(VoidCallback fn) {
-    setState(fn);
-    _persist();
+  Future<void> _ladeBilder() async {
+    final bilder = <String, Uint8List>{};
+    for (final e in await SupabaseService.getExtras('shotbild')) {
+      if (e.bezug != null) bilder[e.bezug!] = base64Decode(e.text('daten'));
+    }
+    if (mounted) setState(() => _bilder = bilder);
   }
 
-  Future<void> _editScene(int? index) async {
-    final s = index == null ? null : _scenes[index];
-    final desc = TextEditingController(text: s?.beschreibung ?? '');
-    final audio = TextEditingController(text: s?.audioSfx ?? '');
-    var size = s?.einstellungsGroesse ?? '';
-    var move = s?.kameraBewegung ?? '';
-    final sizes = {..._sizes, if (size.isNotEmpty) size}.toList();
-    final moves = {..._moves, if (move.isNotEmpty) move}.toList();
+  Future<void> _speichere() async {
+    _shots = nummeriert(_shots);
+    if (mounted) setState(() => _speichert = true);
+    try {
+      await SupabaseService.saveShotlist(widget.project.copyWith(shotlist: _shots));
+      _ungespeichert = false;
+    } catch (e) {
+      _ungespeichert = true;
+      _melde('Speichern fehlgeschlagen: $e');
+    } finally {
+      if (mounted) setState(() => _speichert = false);
+    }
+  }
 
-    final ok = await showModalBottomSheet<bool>(
+  Future<void> _aendere(VoidCallback fn) {
+    setState(fn);
+    return _speichere();
+  }
+
+  int _wo(String id) => _shots.indexWhere((s) => s.id == id);
+
+  Future<void> _erledige(String id, bool erledigt) => _aendere(() {
+        final i = _wo(id);
+        if (i >= 0) _shots[i] = _shots[i].copyWith(istErledigt: erledigt);
+      });
+
+  List<String> _bisher(String Function(ShotlistScene) wert, [List<String> dazu = const []]) =>
+      {for (final s in _shots) wert(s), ...dazu}.where((t) => t.isNotEmpty).toList();
+
+  /// Öffnet das Formular; [stelle] ist der Platz einer neuen Einstellung.
+  Future<void> _bearbeite({ShotlistScene? shot, int? stelle}) async {
+    final neu = shot == null;
+    var platz = stelle ?? _shots.length;
+    final vorher = platz > 0 ? _shots[platz - 1] : null;
+    final entwurf = shot ??
+        ShotlistScene(szene: vorher?.szene ?? '', ort: vorher?.ort ?? '', kamera: vorher?.kamera ?? '', objektiv: vorher?.objektiv ?? '');
+    final r = await showModalBottomSheet<ShotErgebnis>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       showDragHandle: true,
+      constraints: const BoxConstraints(maxWidth: 720),
+      builder: (_) => ShotFormular(
+          shot: entwurf, neu: neu, kameras: _bisher((s) => s.kamera, _geraete), objektive: _bisher((s) => s.objektiv, _geraete)),
+    );
+    if (r == null) {
+      if (neu) await _loescheBilder(entwurf.id); // Bild eines verworfenen Entwurfs
+      await _ladeBilder();
+      return;
+    }
+    await _aendere(() {
+      if (neu) {
+        _shots.insert(platz.clamp(0, _shots.length), r.shot);
+      } else {
+        final i = _wo(r.shot.id);
+        if (i >= 0) _shots[i] = r.shot;
+      }
+    });
+    await _ladeBilder();
+    if (r.weiter && mounted) await _bearbeite(stelle: platz + 1);
+  }
+
+  Future<void> _loescheBilder(String id) async {
+    for (final e in await SupabaseService.getExtras('shotbild', bezug: id)) {
+      await SupabaseService.deleteExtra(e.id);
+    }
+  }
+
+  Future<void> _loesche(ShotlistScene s) async {
+    if (!await confirmDelete(context, 'Einstellung ${s.szeneNummer} löschen?')) return;
+    await _aendere(() => _shots.removeWhere((x) => x.id == s.id));
+    await _loescheBilder(s.id);
+  }
+
+  Future<void> _verdopple(ShotlistScene s) async {
+    final kopie = s.copyWith(neueKennung: true, istErledigt: false);
+    await _aendere(() => _shots.insert(_wo(s.id) + 1, kopie));
+  }
+
+  Future<void> _setzeBeginn() async {
+    final t = await showTimePicker(
+      context: context,
+      helpText: 'Drehbeginn',
+      initialTime: TimeOfDay(hour: (_beginn ?? 540) ~/ 60, minute: (_beginn ?? 540) % 60),
+    );
+    if (t == null) return;
+    final min = t.hour * 60 + t.minute;
+    try {
+      await SupabaseService.saveExtra('shotplan', {'beginn': uhrzeit(min)}, id: _planId, bezug: widget.project.id);
+      _planId = (await SupabaseService.getExtras('shotplan', bezug: widget.project.id)).lastOrNull?.id ?? '';
+      if (mounted) setState(() => _beginn = min);
+    } catch (e) {
+      _melde(e);
+    }
+  }
+
+  Future<void> _vorlage(String name) => _aendere(() => _shots.addAll(vorlage(name)));
+
+  Future<void> _importiere() async {
+    try {
+      final r = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['csv'], withData: true);
+      final bytes = r?.files.single.bytes;
+      if (bytes == null) return;
+      final neu = ausCsv(utf8.decode(bytes, allowMalformed: true));
+      await _aendere(() => _shots.addAll(neu));
+      _melde('${neu.length} Einstellungen übernommen');
+    } catch (e) {
+      _melde(e);
+    }
+  }
+
+  Future<void> _pdf() async {
+    var storyboard = _storyboard, nurOffene = false, mitBildern = true;
+    final ok = await showDialog<bool>(
+      context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) => Padding(
-          padding: EdgeInsets.fromLTRB(
-              16, 0, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(index == null ? 'Neue Szene' : 'Szene ${s!.szeneNummer}',
-                    style: Theme.of(ctx).textTheme.titleMedium),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  value: size.isEmpty ? null : size,
-                  decoration: const InputDecoration(labelText: 'Einstellungsgröße'),
-                  items: sizes
-                      .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                      .toList(),
-                  onChanged: (v) => setS(() => size = v ?? ''),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  value: move.isEmpty ? null : move,
-                  decoration: const InputDecoration(labelText: 'Kamerabewegung'),
-                  items: moves
-                      .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                      .toList(),
-                  onChanged: (v) => setS(() => move = v ?? ''),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: desc,
-                  minLines: 2,
-                  maxLines: 5,
-                  decoration: const InputDecoration(labelText: 'Beschreibung'),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: audio,
-                  decoration: const InputDecoration(labelText: 'Audio / SFX'),
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                    onPressed: () => Navigator.pop(ctx, true),
-                    child: const Text('Übernehmen')),
-              ],
-            ),
+        builder: (ctx, setD) => AlertDialog(
+          title: const Text('Shotlist als PDF'),
+          content: SizedBox(
+            width: 360,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: false, label: Text('Tabelle')),
+                  ButtonSegment(value: true, label: Text('Storyboard'))
+                ],
+                selected: {storyboard},
+                onSelectionChanged: (v) => setD(() => storyboard = v.first),
+              ),
+              const SizedBox(height: 8),
+              SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Nur offene Einstellungen'),
+                  value: nurOffene,
+                  onChanged: (v) => setD(() => nurOffene = v)),
+              if (!storyboard)
+                SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Mit Bildern'),
+                    value: mitBildern,
+                    onChanged: (v) => setD(() => mitBildern = v)),
+            ]),
           ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Abbrechen')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Erstellen')),
+          ],
         ),
       ),
     );
     if (ok != true) return;
-    _mutate(() {
-      final scene = (s ??
-              ShotlistScene(
-                  szeneNummer: _scenes.length + 1,
-                  einstellungsGroesse: '',
-                  kameraBewegung: '',
-                  beschreibung: '',
-                  audioSfx: '',
-                  istErledigt: false))
-          .copyWith(
-        einstellungsGroesse: size,
-        kameraBewegung: move,
-        beschreibung: desc.text.trim(),
-        audioSfx: audio.text.trim(),
-      );
-      if (index == null) {
-        _scenes.add(scene);
-      } else {
-        _scenes[index] = scene;
-      }
-    });
+    try {
+      final bytes = await shotlistPdf(widget.project.titel, _shots,
+          beginn: _beginn, bilder: storyboard || mitBildern ? _bilder : const {}, storyboard: storyboard, nurOffene: nurOffene);
+      await teile(bytes, 'Shotlist-${dateiname(widget.project.titel)}.pdf', betreff: 'Shotlist ${widget.project.titel}');
+    } catch (e) {
+      _melde('PDF fehlgeschlagen: $e');
+    }
+  }
+
+  Future<void> _menue(String v) async {
+    if (v == 'beginn') return _setzeBeginn();
+    if (v == 'import') return _importiere();
+    if (v == 'export') return teile(utf8.encode('﻿${alsCsv(_shots)}'), 'Shotlist-${dateiname(widget.project.titel)}.csv');
+    if (v.startsWith('v:')) return _vorlage(v.substring(2));
+  }
+
+  Future<void> _amSet() async {
+    await Navigator.push(context,
+        MaterialPageRoute<void>(builder: (_) => AmSetView(shots: () => _shots, bilder: _bilder, beginn: _beginn, erledige: _erledige)));
+    if (mounted) setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
-    final done = _scenes.where((s) => s.istErledigt).length;
+    final theme = Theme.of(context);
+    final fertig = _shots.where((s) => s.istErledigt).length;
+    final sichtbar = _shots.where((s) => _filter == 'alle' || (_filter == 'offen' ? !s.istErledigt : s.prio == 'muss')).toList();
+    final plan = zeitplan(_shots, _beginn);
+    final dauer = gesamtdauer(_shots);
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.project.titel, overflow: TextOverflow.ellipsis),
         actions: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Center(
-              child: _saving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2))
-                  : _dirty
-                      ? IconButton(
-                          tooltip: 'Erneut speichern',
-                          onPressed: _persist,
-                          icon: const Icon(Icons.cloud_off))
-                      : Text('$done/${_scenes.length}'),
-            ),
+          if (_speichert)
+            const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)))
+          else if (_ungespeichert)
+            IconButton(tooltip: 'Erneut speichern', onPressed: _speichere, icon: const Icon(Icons.cloud_off)),
+          IconButton(tooltip: 'Am Set', onPressed: _shots.isEmpty ? null : _amSet, icon: const Icon(Icons.play_circle_outline)),
+          IconButton(tooltip: 'Als PDF teilen', onPressed: _shots.isEmpty ? null : _pdf, icon: const Icon(Icons.picture_as_pdf_outlined)),
+          PopupMenuButton<String>(
+            tooltip: 'Mehr',
+            onSelected: _menue,
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'beginn', child: Text('Drehbeginn festlegen')),
+              for (final n in vorlagenNamen) PopupMenuItem(value: 'v:$n', child: Text('Vorlage einfügen: $n')),
+              const PopupMenuItem(value: 'import', child: Text('Aus CSV importieren')),
+              if (_shots.isNotEmpty) const PopupMenuItem(value: 'export', child: Text('Als CSV exportieren')),
+            ],
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _editScene(null),
-        icon: const Icon(Icons.add),
-        label: const Text('Szene'),
-      ),
-      body: _scenes.isEmpty
-          ? const Center(child: Text('Noch keine Szenen. Fügen Sie die erste manuell hinzu.'))
-          : ReorderableListView.builder(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
-              buildDefaultDragHandles: false,
-              itemCount: _scenes.length,
-              onReorder: (o, n) => _mutate(() {
-                if (n > o) n -= 1;
-                _scenes.insert(n, _scenes.removeAt(o));
-              }),
-              itemBuilder: (ctx, i) {
-                final s = _scenes[i];
-                final meta = [s.einstellungsGroesse, s.kameraBewegung]
-                    .where((e) => e.isNotEmpty)
-                    .join(' · ');
-                return Dismissible(
-                  key: ValueKey('scene_${i}_${s.beschreibung}_${s.szeneNummer}'),
-                  direction: DismissDirection.endToStart,
-                  background: Container(
-                    alignment: Alignment.centerRight,
-                    padding: const EdgeInsets.only(right: 20),
-                    color: Theme.of(ctx).colorScheme.errorContainer,
-                    child: const Icon(Icons.delete),
+      floatingActionButton: _laedt
+          ? null
+          : FloatingActionButton.extended(onPressed: () => _bearbeite(), icon: const Icon(Icons.add), label: const Text('Einstellung')),
+      body: _laedt
+          ? const Center(child: CircularProgressIndicator())
+          : _shots.isEmpty
+              ? ListView(children: [
+                  LeerZustand(
+                    icon: Icons.movie_creation_outlined,
+                    titel: 'Noch keine Einstellungen',
+                    text: 'Legen Sie die erste an oder beginnen Sie mit einer Vorlage.',
+                    aktion: 'Erste Einstellung anlegen',
+                    onAktion: () => _bearbeite(),
                   ),
-                  onDismissed: (_) => _mutate(() => _scenes.removeAt(i)),
-                  child: Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: ListTile(
-                      onTap: () => _editScene(i),
-                      leading: Checkbox(
-                        value: s.istErledigt,
-                        onChanged: (v) => _mutate(
-                            () => _scenes[i] = s.copyWith(istErledigt: v ?? false)),
+                  Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
+                    for (final n in vorlagenNamen) ActionChip(label: Text('Vorlage $n'), onPressed: () => _vorlage(n)),
+                  ]),
+                ])
+              : Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1000),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          Text([
+                            '$fertig von ${_shots.length} im Kasten',
+                            if (dauer > 0) 'Dauer ${dauerText(dauer)}',
+                            if (_beginn != null) '${uhrzeit(_beginn!)} bis ${uhrzeit(_beginn! + dauer)} Uhr',
+                          ].join('  ·  ')),
+                          const SizedBox(height: 8),
+                          LinearProgressIndicator(value: fertig / _shots.length),
+                          const SizedBox(height: 12),
+                          Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                            SegmentedButton<bool>(
+                              segments: const [
+                                ButtonSegment(value: false, icon: Icon(Icons.view_list_outlined), label: Text('Liste')),
+                                ButtonSegment(value: true, icon: Icon(Icons.grid_view_outlined), label: Text('Storyboard')),
+                              ],
+                              selected: {_storyboard},
+                              onSelectionChanged: (v) => setState(() => _storyboard = v.first),
+                            ),
+                            for (final f in const [('alle', 'Alle'), ('offen', 'Offen'), ('muss', 'Muss')])
+                              FilterChip(label: Text(f.$2), selected: _filter == f.$1, onSelected: (_) => setState(() => _filter = f.$1)),
+                          ]),
+                        ]),
                       ),
-                      title: Text(
-                        '${s.szeneNummer}. ${s.beschreibung.isEmpty ? 'Ohne Beschreibung' : s.beschreibung}',
-                        style: TextStyle(
-                            decoration: s.istErledigt
-                                ? TextDecoration.lineThrough
-                                : null),
+                      Expanded(
+                        child: sichtbar.isEmpty
+                            ? Center(child: Text('Keine Treffer.', style: TextStyle(color: theme.colorScheme.onSurfaceVariant)))
+                            : _storyboard
+                                ? _raster(sichtbar)
+                                : _liste(sichtbar, plan),
                       ),
-                      subtitle: Text([
-                        if (meta.isNotEmpty) meta,
-                        if (s.audioSfx.isNotEmpty) 'Ton: ${s.audioSfx}',
-                      ].join('\n')),
-                      isThreeLine: meta.isNotEmpty && s.audioSfx.isNotEmpty,
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          PopupMenuButton<String>(
-                            tooltip: 'Mehr',
-                            onSelected: (v) async {
-                              if (v == 'edit') _editScene(i);
-                              if (v == 'del' &&
-                                  await confirmDelete(context, 'Szene löschen?')) {
-                                _mutate(() => _scenes.removeAt(i));
-                              }
-                            },
-                            itemBuilder: (_) => const [
-                              PopupMenuItem(value: 'edit', child: Text('Bearbeiten')),
-                              PopupMenuItem(value: 'del', child: Text('Löschen')),
-                            ],
-                          ),
-                          ReorderableDragStartListener(
-                            index: i,
-                            child: const Icon(Icons.drag_handle),
-                          ),
-                        ],
-                      ),
+                    ]),
+                  ),
+                ),
+    );
+  }
+
+  Widget _mehr(ShotlistScene s) => PopupMenuButton<String>(
+        tooltip: 'Mehr',
+        onSelected: (v) {
+          if (v == 'edit') _bearbeite(shot: s);
+          if (v == 'copy') _verdopple(s);
+          if (v == 'insert') _bearbeite(stelle: _wo(s.id) + 1);
+          if (v == 'del') _loesche(s);
+        },
+        itemBuilder: (_) => const [
+          PopupMenuItem(value: 'edit', child: Text('Bearbeiten')),
+          PopupMenuItem(value: 'copy', child: Text('Duplizieren')),
+          PopupMenuItem(value: 'insert', child: Text('Darunter einfügen')),
+          PopupMenuItem(value: 'del', child: Text('Löschen')),
+        ],
+      );
+
+  Widget _liste(List<ShotlistScene> sichtbar, Map<String, String> plan) {
+    final theme = Theme.of(context);
+    final leise = TextStyle(color: theme.colorScheme.onSurfaceVariant);
+    final sortierbar = _filter == 'alle';
+    return ReorderableListView.builder(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
+      buildDefaultDragHandles: false,
+      itemCount: sichtbar.length,
+      onReorder: (o, n) {
+        if (!sortierbar) return;
+        _aendere(() {
+          if (n > o) n -= 1;
+          _shots.insert(n, _shots.removeAt(o));
+        });
+      },
+      itemBuilder: (_, i) {
+        final s = sichtbar[i];
+        final neueSzene = s.szene.isNotEmpty && (i == 0 || sichtbar[i - 1].szene != s.szene);
+        final technik = [s.einstellungsGroesse, s.perspektive, s.kameraBewegung, s.objektiv, s.kamera, s.bildrate]
+            .where((t) => t.isNotEmpty)
+            .join(' · ');
+        final rest =
+            [if (s.ort.isNotEmpty) s.ort, if (s.audioSfx.isNotEmpty) 'Ton: ${s.audioSfx}', if (s.notizen.isNotEmpty) s.notizen].join(' · ');
+        final zeit = [if (plan[s.id] != null) plan[s.id]!, if (s.dauer > 0) dauerText(s.dauer)].join(' · ');
+        return Column(key: ValueKey(s.id), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (neueSzene)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+              child: Text('${s.szene}  ·  ${dauerText(gesamtdauer(_shots.where((x) => x.szene == s.szene)))}',
+                  style: theme.textTheme.titleSmall),
+            ),
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => _bearbeite(shot: s),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Checkbox(value: s.istErledigt, onChanged: (v) => _erledige(s.id, v ?? false)),
+                  if (_bilder[s.id] != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 12, top: 4),
+                      child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: Image.memory(_bilder[s.id]!, width: 88, height: 56, fit: BoxFit.cover, gaplessPlayback: true)),
+                    ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('${s.szeneNummer}. ${s.beschreibung.isEmpty ? 'Ohne Beschreibung' : s.beschreibung}',
+                            style: TextStyle(decoration: s.istErledigt ? TextDecoration.lineThrough : null)),
+                        if (technik.isNotEmpty) Text(technik, style: leise),
+                        if (rest.isNotEmpty) Text(rest, style: leise, maxLines: 2, overflow: TextOverflow.ellipsis),
+                        if (zeit.isNotEmpty || s.prio == 'muss')
+                          Text([zeit, if (s.prio == 'muss') 'Muss'].where((t) => t.isNotEmpty).join(' · '),
+                              style: TextStyle(color: theme.colorScheme.primary)),
+                      ]),
                     ),
                   ),
-                );
-              },
+                  _mehr(s),
+                  if (sortierbar)
+                    ReorderableDragStartListener(
+                        index: i, child: const Padding(padding: EdgeInsets.all(12), child: Icon(Icons.drag_handle))),
+                ]),
+              ),
             ),
+          ),
+        ]);
+      },
+    );
+  }
+
+  Widget _raster(List<ShotlistScene> sichtbar) {
+    final scheme = Theme.of(context).colorScheme;
+    return GridView.builder(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 320, mainAxisExtent: 264, crossAxisSpacing: 8, mainAxisSpacing: 8),
+      itemCount: sichtbar.length,
+      itemBuilder: (_, i) {
+        final s = sichtbar[i];
+        return Card(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => _bearbeite(shot: s),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              SizedBox(
+                height: 160,
+                child: _bilder[s.id] != null
+                    ? Image.memory(_bilder[s.id]!, fit: BoxFit.cover, gaplessPlayback: true)
+                    : ColoredBox(color: scheme.surfaceContainerHigh, child: Icon(Icons.image_outlined, color: scheme.outline)),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 0, 4),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('${s.szeneNummer}. ${s.beschreibung}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(decoration: s.istErledigt ? TextDecoration.lineThrough : null)),
+                        Text([s.einstellungsGroesse, s.kameraBewegung].where((t) => t.isNotEmpty).join(' · '),
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: scheme.onSurfaceVariant)),
+                      ]),
+                    ),
+                    _mehr(s),
+                  ]),
+                ),
+              ),
+            ]),
+          ),
+        );
+      },
     );
   }
 }

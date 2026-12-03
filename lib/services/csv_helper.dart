@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:csv/csv.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../models/calendar.dart';
+import '../views/widgets/teilen_dialog.dart';
 import 'csv_download_stub.dart'
     if (dart.library.js_interop) 'csv_download_web.dart' as dl;
 
@@ -25,9 +25,7 @@ class CsvHelper {
     if (dl.supportsDirectDownload) {
       dl.downloadText(filename, csv);
     } else {
-      await Share.shareXFiles([
-        XFile.fromData(utf8.encode(csv), mimeType: 'text/csv', name: filename),
-      ], fileNameOverrides: [filename]);
+      await teile(utf8.encode(csv), filename);
     }
   }
 

@@ -241,7 +241,12 @@ class _ProjectDetailViewState extends State<ProjectDetailView> {
             ),
           IconButton(tooltip: 'Drehplan als PDF', icon: const Icon(Icons.picture_as_pdf_outlined), onPressed: _drehplan),
           TextButton.icon(
-            onPressed: () => Navigator.pushNamed(context, '/shotlist', arguments: _p),
+            onPressed: () async {
+              await Navigator.pushNamed(context, '/shotlist', arguments: _p);
+              final neu = (await SupabaseService.getProjects()).where((x) => x.id == _p.id).firstOrNull;
+              // sonst überschriebe das nächste Speichern hier die neue Shotlist
+              if (neu != null && mounted) setState(() => _p = neu);
+            },
             icon: const Icon(Icons.movie_creation_outlined),
             label: const Text('Shotlist'),
           ),

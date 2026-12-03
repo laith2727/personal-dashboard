@@ -56,8 +56,14 @@ void main() {
   });
 
   test('Equipment, Zeiten, Locations, Finanzen, Verträge', () async {
-    await s.SupabaseService.saveEquipment(Equipment(name: 'Kamera'));
-    await s.SupabaseService.deleteEquipment((await s.SupabaseService.getEquipment()).single.id);
+    final geraet = await s.SupabaseService.saveEquipment(Equipment(name: 'Kamera'));
+    expect((await s.SupabaseService.getEquipment()).single.id, geraet);
+    await s.SupabaseService.saveExtra('rechnung', {'name': 'r.pdf'}, bezug: geraet);
+    await s.SupabaseService.deleteEquipment(geraet);
+    for (final e in await s.SupabaseService.getPapierkorb()) {
+      await s.SupabaseService.endgueltigLoeschen(e);
+    }
+    expect(await s.SupabaseService.getExtras('rechnung'), isEmpty);
     await s.SupabaseService.startZeit(beschreibung: 'Schnitt');
     final z = (await s.SupabaseService.getZeiten()).single;
     await s.SupabaseService.stopZeit(z.id);

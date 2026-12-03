@@ -32,6 +32,8 @@ const hilfeThemen = <HilfeThema>[
         'Tragen Sie Termine im „Kalender“ ein. Die Startseite zeigt Ihnen dann jeden Tag, was ansteht.',
         'Für Instagram-Zahlen und den KI-Assistenten hinterlegen Sie unter „Einstellungen“, „Zugänge“ Ihre eigenen Schlüssel. Die Themen dazu finden Sie weiter unten.',
         'Erstellen Sie unter „Einstellungen“ eine Sicherung oder richten Sie den Abgleich ein, damit nichts verloren geht.',
+        'Sind alle Punkte unter „Erste Schritte“ erledigt, verschwindet der Abschnitt von der Startseite.',
+        'PDFs geben Sie über ein eigenes Fenster weiter: ansehen, speichern, per E-Mail, über WhatsApp oder drucken. Auf dem Handy übernimmt das Teilen-Menü des Systems.',
       ],
       route: '/dashboard'),
   HilfeThema('Anfangen', 'Aufbau und Navigation', 'Wo Sie was finden.', [
@@ -118,9 +120,13 @@ const hilfeThemen = <HilfeThema>[
       'Die Szenen eines Drehs planen und abhaken.',
       [
         'Öffnen Sie „Shotlists“ und tippen Sie ein Projekt an, oder wählen Sie im Menü eines Projekts „Shotlist“.',
-        'Fügen Sie mit „Szene“ eine Einstellung hinzu: Einstellungsgröße, Kamerabewegung, Beschreibung und Ton.',
-        'Haken Sie beim Dreh ab, was im Kasten ist. Oben sehen Sie, wie viele Szenen fertig sind.',
-        'Über „Mehr“ bearbeiten oder löschen Sie eine Szene.',
+        'Mit „Einstellung“ legen Sie an: Beschreibung, Szene, Ort, Größe, Perspektive, Bewegung, Bildrate, Kamera, Objektiv, Dauer, Priorität, Ton, Notizen und ein Storyboard-Bild. „Speichern und nächste“ erfasst mehrere hintereinander.',
+        'Für den Anfang gibt es Vorlagen für Hochzeit, Interview, Produktvideo und Eventfilm.',
+        'Wechseln Sie zwischen „Liste“ und „Storyboard“ und filtern Sie nach „Offen“ oder „Muss“. In der Liste ändern Sie die Reihenfolge am Griff rechts, solange „Alle“ gewählt ist.',
+        'Legen Sie im Menü „Drehbeginn festlegen“ fest. Aus den Dauern entsteht dann der Zeitplan.',
+        '„Am Set“ zeigt eine Einstellung groß. „Im Kasten“ hakt sie ab, und Sie sehen, ob Sie im Plan liegen.',
+        'Das PDF-Symbol erstellt eine Tabelle oder ein Storyboard im Querformat. Im Menü exportieren und importieren Sie CSV-Dateien.',
+        'Über „Mehr“ an der Einstellung bearbeiten, duplizieren oder löschen Sie sie.',
       ],
       route: '/shotlists'),
   HilfeThema(
@@ -143,6 +149,7 @@ const hilfeThemen = <HilfeThema>[
         'Aufgaben haken Sie als „Erledigt“ ab.',
         'Im Menü finden Sie „CSV importieren“, „CSV exportieren“ und „So geht’s“ mit der Anleitung zum Umzug aus Google oder Outlook.',
         'Für den Abgleich mit Google siehe „Google-Kalender und Gmail verbinden“.',
+        'Meldet der Abgleich, das Konto habe keinen Google Kalender, öffnen Sie calendar.google.com einmal mit genau diesem Konto.',
       ],
       route: '/calendar'),
   HilfeThema(
@@ -172,6 +179,7 @@ const hilfeThemen = <HilfeThema>[
         'Legen Sie ein Gerät an: Name, Kategorie, Hersteller, Seriennummer, Kaufdatum, Kaufpreis, Status und Notizen.',
         'Der Status ist „Verfügbar“, „Verliehen“, „In Reparatur“ oder „Verkauft“.',
         'Oben sehen Sie den Gesamtwert. Die Suche hilft bei Versicherungsfällen, eine Seriennummer schnell zu finden.',
+        'Beim Gerät hinterlegen Sie die Rechnung als PDF oder Foto („Rechnung hinterlegen“). Antippen und das Teilen-Symbol gibt sie wieder aus.',
       ],
       route: '/equipment'),
 

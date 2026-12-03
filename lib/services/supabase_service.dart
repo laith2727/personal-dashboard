@@ -237,8 +237,15 @@ class SupabaseService {
 
   /// Entfernt den Eintrag samt seinen Anhängen.
   static Future<void> endgueltigLoeschen(Extra e) async {
-    final art = switch (e.text('tabelle')) { 'finanzen' => 'beleg', 'projekte' => 'bild', _ => null };
+    final art = switch (e.text('tabelle')) { 'finanzen' => 'beleg', 'projekte' => 'bild', 'equipment' => 'rechnung', _ => null };
     if (art != null && e.bezug != null) await _db.from('extras').delete().eq('art', art).eq('bezug', e.bezug!);
+    if (e.text('tabelle') == 'projekte' && e.bezug != null) {
+      await _db.from('extras').delete().eq('art', 'shotplan').eq('bezug', e.bezug!);
+      for (final s in (e.daten['zeile'] as Map?)?['shotlist_daten'] as List? ?? const []) {
+        final id = (s as Map)['id'] as String?;
+        if (id != null) await _db.from('extras').delete().eq('art', 'shotbild').eq('bezug', id);
+      }
+    }
     await deleteExtra(e.id);
   }
 
@@ -247,8 +254,19 @@ class SupabaseService {
       (await _rows('equipment', orderBy: 'name', ascending: true))
           .map(Equipment.fromJson)
           .toList();
-  static Future<void> saveEquipment(Equipment e) =>
-      _save('equipment', e.id, e.toJson());
+  /// Gibt die Kennung zurück, damit sich gleich eine Rechnung anhängen lässt.
+  static Future<String> saveEquipment(Equipment e) async {
+    if (e.id.isNotEmpty) {
+      await _save('equipment', e.id, e.toJson());
+      return e.id;
+    }
+    var id = '';
+    await _limited(() async {
+      final r = await _db.from('equipment').insert({...e.toJson(), 'user_id': _uid}).select().single();
+      id = r['id'] as String;
+    });
+    return id;
+  }
   static Future<void> deleteEquipment(String id) => _delete('equipment', id);
 
   // Zeiterfassung

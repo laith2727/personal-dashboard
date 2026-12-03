@@ -1,29 +1,22 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart' show DateUtils;
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 
 import '../models/calendar.dart';
 import '../models/extra.dart';
 import '../models/location.dart';
 import '../models/project.dart';
+import '../views/widgets/teilen_dialog.dart';
+import 'shotlist_pdf.dart';
 import 'sonne.dart';
 
 /// Ein Blatt für Team und Kunde: Tag, Ort, Licht, Termine, Szenen, Packliste und Moodboard.
 Future<void> shareDrehplan(Project p, DateTime tag, LocationItem? ort,
     List<CalendarItem> termine, List<Extra> bilder) async {
-  pw.ThemeData? theme;
-  try {
-    theme = pw.ThemeData.withFont(
-        base: pw.Font.ttf(
-            await rootBundle.load('assets/google_fonts/Inter-Regular.ttf')),
-        bold: pw.Font.ttf(
-            await rootBundle.load('assets/google_fonts/Inter-Bold.ttf')));
-  } catch (_) {}
+  final theme = await pdfSchrift();
   final datum = DateFormat('EEEE, d. MMMM y', 'de_DE').format(tag);
   final k = koordinaten(ort?.koordinaten) ?? koordinaten(ort?.mapsUrl);
   const klein = pw.TextStyle(fontSize: 10);
@@ -69,23 +62,7 @@ Future<void> shareDrehplan(Project p, DateTime tag, LocationItem? ort,
       ],
       if (p.shotlist.isNotEmpty) ...[
         titel('Shotlist'),
-        pw.TableHelper.fromTextArray(
-          headers: ['Nr.', 'Einstellung', 'Bewegung', 'Beschreibung', 'Ton'],
-          cellStyle: const pw.TextStyle(fontSize: 9),
-          headerStyle:
-              pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
-          columnWidths: {3: const pw.FlexColumnWidth(3)},
-          data: [
-            for (final s in p.shotlist)
-              [
-                '${s.szeneNummer}',
-                s.einstellungsGroesse,
-                s.kameraBewegung,
-                s.beschreibung,
-                s.audioSfx
-              ]
-          ],
-        ),
+        ...shotTabellen(p.shotlist),
       ],
       if (p.checkliste.any((c) => !c.done)) ...[
         titel('Noch zu erledigen'),
@@ -105,7 +82,5 @@ Future<void> shareDrehplan(Project p, DateTime tag, LocationItem? ort,
       ],
     ],
   ));
-  await Printing.sharePdf(
-      bytes: await doc.save(),
-      filename: 'Drehplan-${DateFormat('yyyy-MM-dd').format(tag)}.pdf');
+  await teile(await doc.save(), 'Drehplan-${DateFormat('yyyy-MM-dd').format(tag)}.pdf', betreff: 'Drehplan ${p.titel}');
 }

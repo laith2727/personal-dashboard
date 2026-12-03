@@ -3,12 +3,12 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:printing/printing.dart';
 
 import '../../models/extra.dart';
 import '../../services/belege.dart';
 import '../../services/supabase_service.dart';
 import 'confirm.dart';
+import 'teilen_dialog.dart';
 
 /// Wählt eine Datei und legt sie als Anhang der Art [art] zum Eintrag [bezug] ab.
 /// Gibt false zurück, wenn abgebrochen wurde. Fehler kommen als Ausnahme.
@@ -98,9 +98,8 @@ class _AnhangListeState extends State<AnhangListe> {
                         icon: const Icon(Icons.ios_share),
                         onPressed: () async {
                           try {
-                            await Printing.sharePdf(
-                                bytes: base64Decode(a.text('daten')),
-                                filename: a.text('name'));
+                            await teile(
+                                base64Decode(a.text('daten')), a.text('name'));
                           } catch (e) {
                             _melde(e);
                           }

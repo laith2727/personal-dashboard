@@ -5,8 +5,8 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 
+import '../views/widgets/teilen_dialog.dart';
 import '../models/customer.dart';
 import '../models/dokument.dart';
 import '../models/profil.dart';
@@ -260,8 +260,7 @@ class PdfHelper {
 
   static Future<void> shareVertrag(Vertrag v, Profil p, Customer? kunde) async {
     final bytes = await buildVertrag(v, p, kunde);
-    await Printing.sharePdf(
-        bytes: bytes, filename: '${v.titel.replaceAll(RegExp(r'[^A-Za-z0-9äöüÄÖÜß _-]'), '')}.pdf');
+    await teile(bytes, '${v.titel.replaceAll(RegExp(r'[^A-Za-z0-9äöüÄÖÜß _-]'), '')}.pdf');
   }
 
   static const mahnTitel = ['Zahlungserinnerung', '1. Mahnung', 'Letzte Mahnung'];
@@ -298,7 +297,7 @@ class PdfHelper {
             'Mit freundlichen Grüßen\n${p.inhaber ?? p.firmenname ?? ''}', style: const pw.TextStyle(fontSize: 11, lineSpacing: 3)),
       ],
     ));
-    await Printing.sharePdf(bytes: await doc.save(), filename: '${titel.replaceAll(RegExp('[. ]+'), '-')}-${d.nummer}.pdf');
+    await teile(await doc.save(), '${titel.replaceAll(RegExp('[. ]+'), '-')}-${d.nummer}.pdf', betreff: '$titel zur Rechnung ${d.nummer}');
   }
 
   static pw.Widget _sumRow(String l, String v, {bool bold = false}) {
@@ -316,6 +315,6 @@ class PdfHelper {
 
   static Future<void> share(Dokument d, Profil p, Customer? kunde) async {
     final bytes = await build(d, p, kunde);
-    await Printing.sharePdf(bytes: bytes, filename: '${d.nummer}.pdf');
+    await teile(bytes, '${d.nummer}.pdf', betreff: '${d.typ == 'rechnung' ? 'Rechnung' : 'Angebot'} ${d.nummer}');
   }
 }

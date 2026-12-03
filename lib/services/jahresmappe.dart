@@ -6,8 +6,8 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 
+import '../views/widgets/teilen_dialog.dart';
 import '../models/extra.dart';
 import '../models/finanz.dart';
 
@@ -129,6 +129,5 @@ Future<void> shareJahresmappe(
                       fit: pw.BoxFit.contain)),
             ])));
   }
-  await Printing.sharePdf(
-      bytes: await doc.save(), filename: 'Jahresuebersicht-$jahr.pdf');
+  await teile(await doc.save(), 'Jahresuebersicht-$jahr.pdf');
 }
