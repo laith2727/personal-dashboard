@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personal_dashboard/models/calendar.dart';
-import 'package:personal_dashboard/models/content_plan.dart';
 import 'package:personal_dashboard/models/project.dart';
 import 'package:personal_dashboard/models/social.dart';
 import 'package:personal_dashboard/services/erinnerung_plan.dart';
@@ -16,11 +15,8 @@ void main() {
       CalendarItem(titel: 'vorbei', datumZeit: DateTime(2026, 12, 10, 12, 30)),
     ], [
       Project(titel: 'Film', typ: ProjektTyp.video, deadline: DateTime(2026, 12, 20))
-    ], [
-      ContentPlanItem(titel: 'Reel', geplantFuer: DateTime(2026, 12, 10, 18))
     ]);
     expect(l.map((e) => (e.wann, e.text)), [
-      (DateTime(2026, 12, 10, 18), 'Reel'),
       (DateTime(2026, 12, 11, 14), 'um 15:00 Uhr'),
       (DateTime(2026, 12, 19, 9), 'Film'),
     ]);

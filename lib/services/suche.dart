@@ -58,10 +58,6 @@ Future<List<Treffer>> ladeSuchbares() async {
         '/dokumente',
         heuhaufen:
             '${d.positionen.map((p) => p.beschreibung).join(' ')} ${d.notizen}'))),
-    teil(() async => (await SupabaseService.getContentPlan()).map((c) =>
-        Treffer('Beitrag', c.titel,
-            c.geplantFuer == null ? '' : tag.format(c.geplantFuer!), '/content',
-            heuhaufen: '${c.caption} ${c.hashtags} ${c.notizen}'))),
     teil(() async => (await SupabaseService.getLocations()).map((l) => Treffer(
         'Ort', l.name, l.adresse ?? '', '/locations',
         heuhaufen: '${l.kontakt} ${l.notizen}'))),

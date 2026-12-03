@@ -11,6 +11,7 @@ import 'local_persistence_stub.dart' if (dart.library.io) 'local_persistence_io.
 import 'sync_crypto.dart';
 import 'sync_transport.dart';
 import 'zugang.dart';
+import 'zugang_uebertragung.dart';
 
 /// Gleicht den lokalen Stand mit der Datei am anderen Ort ab: holen, zusammenführen, bei Bedarf zurückschreiben.
 /// Bei jedem Fehler (falsche Passphrase, beschädigte Datei) wird nichts hochgeladen.
@@ -118,6 +119,9 @@ class Abgleich {
   Timer? _verzoegert;
   bool _laeuft = false;
 
+  /// Die Schlüssel gehen nur in den privaten App-Bereich von Google Drive oder verschlüsselt mit.
+  bool get schluesselMit => einstellung.art == 'google' || (einstellung.art != 'aus' && _crypto != null);
+
   /// Anderes Konto auf diesem Gerät: dessen Einstellung laden; der Abgleich läuft damit weiter.
   Future<void> kontoGewechselt(String zusatz) async {
     _verzoegert?.cancel();
@@ -204,7 +208,9 @@ class Abgleich {
     _laeuft = true;
     status.value = AbgleichStatus(laeuft: true, zuletzt: status.value.zuletzt);
     try {
-      await abgleichen(LocalDb.instance, einstellung.transport()!, _crypto);
+      final db = LocalDb.instance;
+      await mitZugaengen(db, () => abgleichen(db, einstellung.transport()!, _crypto),
+          erlaubt: schluesselMit);
       status.value = AbgleichStatus(zuletzt: DateTime.now());
     } catch (e) {
       status.value = AbgleichStatus(

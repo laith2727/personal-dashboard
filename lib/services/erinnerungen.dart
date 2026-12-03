@@ -111,8 +111,7 @@ class Erinnerungen {
       final liste = planeErinnerungen(
           DateTime.now(),
           await SupabaseService.getCalendarItems(),
-          await SupabaseService.getProjects(),
-          await SupabaseService.getContentPlan());
+          await SupabaseService.getProjects());
       await _plugin.cancelAll();
       await timer(); // cancelAll nimmt auch die laufende Uhr weg
       for (var i = 0; i < liste.length; i++) {

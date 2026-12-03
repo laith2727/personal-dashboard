@@ -4,7 +4,7 @@ import 'local_db.dart';
 import 'local_persistence_stub.dart'
     if (dart.library.io) 'local_persistence_io.dart' as persist;
 
-/// Eigene Zugänge. Sie bleiben auf diesem Gerät (im Browser: in diesem Browser) und werden nicht abgeglichen.
+/// Eigene Zugänge dieses Geräts (im Browser: dieses Browsers). Der Abgleich nimmt sie mit, siehe `mitZugaengen`.
 /// shortcut: unverschlüsselt in der Programmdaten-Datei; für höhere Ansprüche den Schlüsselbund nutzen.
 class Zugang {
   Zugang([Map<String, String> werte = const {}])

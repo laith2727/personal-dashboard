@@ -345,20 +345,6 @@ class _ProjectDetailViewState extends State<ProjectDetailView> {
               const SizedBox(height: 8),
               GalerieListe(projektId: _p.id),
               const SizedBox(height: 16),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.backpack_outlined),
-                  label: const Text('Ausrüstung planen'),
-                  onPressed: () async {
-                    await Navigator.pushNamed(context, '/planer', arguments: _p);
-                    final neu = (await SupabaseService.getProjects()).where((x) => x.id == _p.id).firstOrNull;
-                    // der Planer ergänzt die Checkliste: den neuen Stand übernehmen, bevor hier wieder gespeichert wird
-                    if (neu != null && mounted) setState(() => _p = neu);
-                  },
-                ),
-              ),
-              const SizedBox(height: 16),
               ProjektBezug(
                 projekt: _p,
                 onGeaendert: _stats,

@@ -1,7 +1,6 @@
 import 'package:intl/intl.dart';
 
 import '../models/calendar.dart';
-import '../models/content_plan.dart';
 import '../models/dokument.dart';
 import '../models/finanz.dart';
 import '../models/insights.dart';
@@ -59,7 +58,6 @@ String kiKontext({
   List<SocialPost> posts = const [],
   List<SocialTag> tage = const [],
   List<SocialPublikum> publikum = const [],
-  List<ContentPlanItem> plan = const [],
   List<CalendarItem> termine = const [],
   List<Project> projekte = const [],
   List<Dokument> dokumente = const [],
@@ -176,15 +174,6 @@ String kiKontext({
     ]);
   }
 
-  final offen = plan.where((p) => p.status != 'veroeffentlicht').toList()
-    ..sort((a, z) => (a.geplantFuer ?? DateTime(9999))
-        .compareTo(z.geplantFuer ?? DateTime(9999)));
-  abschnitt('CONTENT-PLAN (noch nicht veröffentlicht)', [
-    for (final p in offen.take(30))
-      '${p.geplantFuer == null ? 'ohne Termin' : _zeit(p.geplantFuer!)}: ${_kurz(p.titel, 80)} '
-          '(${ContentPlanItem.formatLabels[p.format] ?? p.format}, ${ContentPlanItem.statusLabels[p.status] ?? p.status})'
-  ]);
-
   // Geschäft: bewusst ohne Kundennamen, Adressen und Notizen
   final heute = DateTime(jetzt.year, jetzt.month, jetzt.day);
   final bald = termine
@@ -274,7 +263,6 @@ Future<String> ladeKiKontext(
     posts: await sicher(SupabaseService.getSocialPosts),
     tage: await sicher(SupabaseService.getSocialTage),
     publikum: await sicher(SupabaseService.getSocialPublikum),
-    plan: await sicher(SupabaseService.getContentPlan),
     termine:
         geschaeft ? await sicher(SupabaseService.getCalendarItems) : const [],
     projekte: geschaeft ? await sicher(SupabaseService.getProjects) : const [],

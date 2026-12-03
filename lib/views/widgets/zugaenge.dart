@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -9,6 +10,7 @@ import '../../services/konto_sitzung.dart';
 import '../../services/ki.dart';
 import '../../services/zugang.dart';
 import 'google_einrichtung.dart';
+import '../../services/abgleich.dart';
 import '../../services/zugang_uebertragung.dart';
 
 /// Eigene Schlüssel für KI, Instagram, YouTube und Google.
@@ -87,7 +89,7 @@ class ZugaengeState extends State<Zugaenge> {
 
   Future<void> _speichern({bool melden = true}) async {
     final ig = Betrieb.lokal ? _ig.text.trim() : '';
-    final z = (await Zugang.laden()).mit({
+    final eingaben = {
       'ki_anbieter': _anbieter,
       for (final a in KiAnbieter.alle) ...{
         a.id == 'groq' ? 'groq' : 'ki_schluessel_${a.id}': _schluessel[a.id]!.text.trim(),
@@ -97,8 +99,12 @@ class ZugaengeState extends State<Zugaenge> {
       for (final e in _weitere.entries) e.key: e.value.text.trim(),
       'instagram': ig,
       if (ig != _alt?.instagram) 'instagram_am': '',
-    });
+    };
+    // nur selbst Geändertes schreiben: der Abgleich kann inzwischen Neueres gebracht haben
+    eingaben.removeWhere((k, v) => v == (_alt?.werte[k] ?? ''));
+    final z = (await Zugang.laden()).mit(eingaben);
     await Zugang.speichern(z);
+    unawaited(Abgleich.instance.jetzt());
     try {
       await KontoSitzung.sichern();
     } catch (_) {} // ohne Netz bleiben die Zugänge auf dem Gerät
@@ -458,9 +464,10 @@ class ZugaengeState extends State<Zugaenge> {
               obscureText: true,
               decoration: const InputDecoration(labelText: 'Cloud-App-Passwort')),
         ]),
+      if (!Abgleich.instance.schluesselMit)
       _dienst('Auf andere Geräte übertragen', Icons.devices_outlined, 'Schlüssel verschlüsselt mitnehmen', [
         const Text(
-            'Auf andere Geräte übertragen: Die Schlüssel werden mit Ihrer Passphrase verschlüsselt und mit Ihren Daten abgeglichen.'),
+            'Mit Google Drive oder einer Abgleich-Passphrase kommen die Schlüssel von selbst auf Ihre anderen Geräte. Ohne beides legen Sie sie hier verschlüsselt zu Ihren Daten.'),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
           OutlinedButton.icon(
@@ -475,7 +482,9 @@ class ZugaengeState extends State<Zugaenge> {
       ]),
       const SizedBox(height: 8),
       Text(
-          Betrieb.lokal
+          Abgleich.instance.schluesselMit
+              ? 'Die App spricht direkt mit dem Anbieter. Die Schlüssel werden mit Ihren Daten auf Ihre Geräte abgeglichen.'
+              : Betrieb.lokal
               ? 'Die App spricht direkt mit dem Anbieter. Die Schlüssel bleiben auf diesem Gerät.'
               : 'KI-Schlüssel bleiben in diesem Browser.',
           style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),

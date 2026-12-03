@@ -32,10 +32,7 @@ const navigation = <String, List<Ziel>>{
   ],
   weitere: [
     Ziel('/finanzen', 'Finanzen', Icons.account_balance_wallet_outlined),
-    Ziel('/posten', 'Auf Instagram posten', Icons.send_outlined),
-    Ziel('/content', 'Content-Planer', Icons.event_note_outlined),
     Ziel('/galerien', 'Galerien', Icons.photo_library_outlined),
-    Ziel('/planer', 'Ausrüstungsplaner', Icons.backpack_outlined),
     Ziel('/locations', 'Locations', Icons.place_outlined),
     Ziel('/vertraege', 'Verträge und Releases', Icons.draw_outlined),
     Ziel('/mail', 'E-Mail-Vorlagen', Icons.mail_outline),

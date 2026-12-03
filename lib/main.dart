@@ -28,7 +28,6 @@ import 'views/tools/links_view.dart';
 import 'views/tools/mail_view.dart';
 import 'views/tools/vertraege_view.dart';
 import 'views/tools/dokumente_view.dart';
-import 'views/tools/content_planer_view.dart';
 import 'views/tools/equipment_view.dart';
 import 'views/tools/social_analytics_view.dart';
 import 'views/tools/finanzen_view.dart';
@@ -38,14 +37,12 @@ import 'views/tools/project_detail_view.dart';
 import 'views/tools/zeiten_view.dart';
 import 'views/neues_passwort_view.dart';
 import 'views/tools/pipeline_view.dart';
-import 'views/tools/posten_view.dart';
 import 'views/widgets/app_laden.dart';
 import 'views/tools/shotlist_view.dart';
 import 'views/tools/shotlists_view.dart';
 import 'views/tools/rechnungs_editor_view.dart';
 import 'views/widgets/kalkulation_formular.dart';
 import 'views/tools/galerien_view.dart';
-import 'views/tools/planer_view.dart';
 import 'views/tools/suche_view.dart';
 import 'views/tools/woche_view.dart';
 
@@ -119,9 +116,6 @@ class PersonalDashboardApp extends StatelessWidget {
         page = _guard(() => const WocheView(), path);
       case '/galerien':
         page = _guard(() => const GalerienView(), path);
-      case '/planer':
-        final p = s.arguments;
-        page = _guard(() => PlanerView(projekt: p is Project ? p : null), path);
       case '/hilfe':
         page = _guard(() => const HilfeView(), path);
       case '/mehr':
@@ -147,8 +141,6 @@ class PersonalDashboardApp extends StatelessWidget {
         page = const CalendarHelpView();
       case '/ki':
         page = _guard(() => const KiAssistantView(), path);
-      case '/posten':
-        page = _guard(() => const PostenView(), path);
       case '/laden':
         page = const LadenView();
       case '/rechnungsdesign':
@@ -162,8 +154,6 @@ class PersonalDashboardApp extends StatelessWidget {
       case '/instagram':
       case '/social':
         page = _guard(() => const SocialAnalyticsView(), path);
-      case '/content':
-        page = _guard(() => const ContentPlanerView(), path);
       case '/equipment':
         page = _guard(() => const EquipmentView(), path);
       case '/zeiten':

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../config/betrieb.dart';
-import '../../models/content_plan.dart';
 import '../../models/insights.dart';
 import '../../services/edge_api.dart';
 import '../../services/ki.dart';
@@ -174,37 +173,6 @@ class _KiAssistantViewState extends State<KiAssistantView> {
       if (i < lines.length - 1) spans.add(const TextSpan(text: '\n'));
     }
     return TextSpan(children: spans);
-  }
-
-  Future<void> _alsIdee(String antwort) async {
-    final erste = antwort.split('\n').map((z) => z.replaceAll(RegExp(r'^[\s\-*0-9.)#]+|\*\*'), '').trim()).firstWhere((z) => z.isNotEmpty, orElse: () => 'Idee');
-    final titel = TextEditingController(text: erste.length > 60 ? '${erste.substring(0, 60)}…' : erste);
-    final notizen = TextEditingController(text: antwort);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Neue Idee'),
-        content: SizedBox(
-          width: 420,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: titel, autofocus: true, decoration: const InputDecoration(labelText: 'Titel')),
-            const SizedBox(height: 12),
-            TextField(controller: notizen, minLines: 4, maxLines: 10, decoration: const InputDecoration(labelText: 'Notizen')),
-          ]),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Abbrechen')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Anlegen')),
-        ],
-      ),
-    );
-    if (ok != true || titel.text.trim().isEmpty) return;
-    try {
-      await SupabaseService.saveContentPlan(ContentPlanItem(titel: titel.text.trim(), notizen: notizen.text.trim()));
-      _snack('Im Content-Planer unter „Idee“ angelegt.');
-    } catch (e) {
-      _snack('Anlegen fehlgeschlagen: $e');
-    }
   }
 
   void _toEnd() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -404,16 +372,7 @@ class _KiAssistantViewState extends State<KiAssistantView> {
                             color: me ? scheme.primaryContainer : scheme.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(14),
                           ),
-                          child: me || (m['content'] ?? '').startsWith('Fehler: ')
-                              ? SelectableText.rich(_md(m['content'] ?? ''))
-                              : Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                                  SelectableText.rich(_md(m['content'] ?? '')),
-                                  TextButton.icon(
-                                    icon: const Icon(Icons.event_note_outlined, size: 16),
-                                    label: const Text('Als Idee in den Content-Planer'),
-                                    onPressed: () => _alsIdee(m['content']!),
-                                  ),
-                                ]),
+                          child: SelectableText.rich(_md(m['content'] ?? '')),
                         ),
                       );
                     },

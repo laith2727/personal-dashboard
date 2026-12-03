@@ -1,16 +1,12 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:personal_dashboard/models/customer.dart';
-import 'package:personal_dashboard/models/equipment.dart';
 import 'package:personal_dashboard/models/extra.dart';
-import 'package:personal_dashboard/services/ausruestung.dart';
 import 'package:personal_dashboard/services/galerie.dart';
 import 'package:personal_dashboard/services/nextcloud.dart';
-import 'package:personal_dashboard/views/tools/planer_view.dart';
 
 void main() {
   test('Nextcloud: Ordner, Hochladen, Freigabe mit Passwort und Ablauf', () async {
@@ -49,33 +45,5 @@ void main() {
     expect(t, allOf(contains('Guten Tag Kim,'), contains('Passwort: pw'), contains('31.01.2027'), endsWith('Max')));
     expect(galerieAbgelaufen(g, DateTime(2027, 1, 31, 23)), isFalse);
     expect(galerieAbgelaufen(g, DateTime(2027, 2, 1)), isTrue);
-  });
-
-  test('Planer: Speicher und Akkus wachsen mit dem Auftrag, eigene Geräte werden erkannt', () {
-    const a = Auftrag(art: 'hochzeit', foto: true, video: true, stunden: 10, ton: true, drohne: true, mbit: 200);
-    final l = packvorschlag(a);
-    Posten p(String name) => l.firstWhere((x) => x.name == name);
-    expect(p('Kameragehäuse').menge, 2);
-    expect(p('Kamera-Akkus').menge, 20);
-    expect(speicherbedarf(a).gb, closeTo(2500 * 35 / 1000 + 150 * 60 * 200 / 8 / 1000, 0.1));
-    expect(p('Speicherkarte 128 GB').menge, (speicherbedarf(a).gb * 1.3 / 128).ceil());
-    expect(l.map((x) => x.gruppe), containsAll(['Drohne', 'Ton']));
-    final eigene = [Equipment(name: 'Sigma 24-70 mm'), Equipment(name: 'Alt 70-200', status: 'verkauft')];
-    expect(passende(p('Standardzoom 24-70 mm'), eigene).single.name, 'Sigma 24-70 mm');
-    expect(passende(p('Telezoom 70-200 mm'), eigene), isEmpty);
-    for (final art in auftragsArten.keys) {
-      expect(packvorschlag(Auftrag(art: art, video: true)), isNotEmpty, reason: art);
-    }
-    expect(kiPosten('Text\n+ Ersatzsicherung\n  + **Klammern**\n- nein'), ['Ersatzsicherung', 'Klammern']);
-  });
-
-  testWidgets('Planer passt auf ein schmales Handy', (t) async {
-    t.view.physicalSize = const Size(360, 780);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.reset);
-    await t.pumpWidget(const MaterialApp(home: PlanerView()));
-    await t.pump();
-    expect(find.text('Ausrüstungsplaner'), findsOneWidget);
-    expect(t.takeException(), isNull);
   });
 }

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../config/betrieb.dart';
 import 'edge_api.dart';
+import 'local_db.dart';
 import 'supabase_service.dart';
 import 'sync_crypto.dart';
 import 'zugang.dart';
@@ -34,4 +35,26 @@ Future<void> zugaengeHolen(String passphrase) async {
   final token = Betrieb.lokal ? null : werte.remove('instagram');
   await Zugang.speichern((await Zugang.laden()).mit(werte));
   if (token != null && token.isNotEmpty) await EdgeApi.instagramToken(token);
+}
+
+/// Gehört beim laufenden Abgleich nicht mit: die Anmeldung des Geräts und der Google-Zugang, mit dem sie erteilt wurde
+/// (den übernimmt das Konto auf neue Geräte; ein fremder würde die Anmeldung ungültig machen).
+final _nichtAbgleichen = {..._nurHier, 'google_id', 'google_geheimnis', 'google_web_id'}..remove('instagram_am');
+
+/// Gleicht [lauf] ab und nimmt dabei die Schlüssel mit. Ohne [erlaubt] (unverschlüsselter Ordner oder Server)
+/// verlassen sie das Gerät nicht.
+Future<void> mitZugaengen(LocalDb db, Future<void> Function() lauf, {required bool erlaubt}) async {
+  if (!erlaubt) {
+    await db.vergissSchluessel();
+    return lauf();
+  }
+  Map<String, String> eigene(Zugang z) => z.werte..removeWhere((k, _) => _nichtAbgleichen.contains(k));
+  final vorher = eigene(await Zugang.laden());
+  await db.merkeSchluessel(vorher);
+  await lauf();
+  final jetzt = await Zugang.laden();
+  final neu = (await db.schluessel())
+    // während des Abgleichs Geändertes bleibt; der nächste Lauf nimmt es mit
+    ..removeWhere((k, v) => _nichtAbgleichen.contains(k) || (jetzt.werte[k] ?? '') != (vorher[k] ?? '') || (jetzt.werte[k] ?? '') == v);
+  if (neu.isNotEmpty) await Zugang.speichern(jetzt.mit(neu));
 }

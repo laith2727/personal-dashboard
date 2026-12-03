@@ -50,6 +50,9 @@ class LocalDb {
   Stream<void> get changes => _changes.stream;
 
   static const _marke = '_geloescht';
+
+  /// Zeilen mit den eigenen Schlüsseln, damit sie über den Abgleich auf andere Geräte kommen. Nie Teil eines Exports.
+  static const schluesselTabelle = '_zugang';
   static const _marken_tage = 90;
 
   static DateTime _ts(Map<String, dynamic> r) =>
@@ -70,7 +73,7 @@ class LocalDb {
     return const JsonEncoder.withIndent('  ').convert({
       'exportiert_am': DateTime.now().toIso8601String(),
       for (final e in _tables.entries)
-        e.key: e.value.where((r) => r[_marke] != true).toList(),
+        if (e.key != schluesselTabelle) e.key: e.value.where((r) => r[_marke] != true).toList(),
     });
   }
 
@@ -142,7 +145,9 @@ class LocalDb {
         if (e == null) {
           eigene.add(f);
           lokal = true;
-        } else if (_ts(f).isAfter(_ts(e))) {
+        } else if (_ts(f).isAfter(_ts(e)) ||
+            // zwei noch nie geänderte Schlüssel: die Fassung am Abgleichort gilt
+            (t == schluesselTabelle && _ts(f) == _ts(e) && f['wert'] != e['wert'])) {
           eigene[eigene.indexOf(e)] = f;
           lokal = true;
         } else if (_ts(e).isAfter(_ts(f))) {
@@ -156,6 +161,39 @@ class LocalDb {
     }
     if (lokal) await _flush();
     return (lokalGeaendert: lokal, fremdVeraltet: fremd);
+  }
+
+  /// Übernimmt geänderte Schlüssel in die Daten. Neu erfasste gelten als uralt, geänderte und entfernte als neu.
+  Future<void> merkeSchluessel(Map<String, String> werte) async {
+    await ensureLoaded();
+    final rows = _tables[schluesselTabelle] ?? [];
+    final alt = {for (final r in rows) '${r['id']}': r};
+    var geaendert = false;
+    for (final id in {...werte.keys, ...alt.keys}) {
+      final wert = werte[id] ?? '';
+      final r = alt[id];
+      if (r != null && '${r['wert'] ?? ''}' == wert) continue;
+      final am = r == null ? DateTime.utc(1970) : DateTime.now().toUtc();
+      rows
+        ..remove(r)
+        ..add({'id': id, 'wert': wert, 'updated_at': am.toIso8601String()});
+      geaendert = true;
+    }
+    if (!geaendert) return;
+    _tables[schluesselTabelle] = rows;
+    await _flush();
+  }
+
+  /// Schlüssel aus den Daten; ein leerer Text heißt entfernt.
+  Future<Map<String, String>> schluessel() async {
+    await ensureLoaded();
+    return {for (final r in _tables[schluesselTabelle] ?? const <Map<String, dynamic>>[]) '${r['id']}': '${r['wert'] ?? ''}'};
+  }
+
+  /// Nimmt die Schlüssel spurlos aus den Daten, etwa vor einem unverschlüsselten Abgleich.
+  Future<void> vergissSchluessel() async {
+    await ensureLoaded();
+    if (_tables.remove(schluesselTabelle) != null) await _flush();
   }
 
   /// Lebende Zeilen einer Tabelle als Kopien.

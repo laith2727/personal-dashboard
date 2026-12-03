@@ -39,7 +39,7 @@ const hilfeThemen = <HilfeThema>[
   HilfeThema('Anfangen', 'Aufbau und Navigation', 'Wo Sie was finden.', [
     'Auf breiten Fenstern steht links die Leiste mit Start, Suche, den Gruppen „Arbeit“, „Geschäft“ und „Konto“.',
     'Auf dem Handy liegen unten „Start“, „Projekte“, „Kalender“, „Kunden“ und „Mehr“. Unter „Mehr“ stehen alle übrigen Bereiche.',
-    'Zu Beginn sehen Sie nur das Wesentliche. Weitere Bereiche wie Finanzen, Content-Planer, Galerien, Verträge, Verknüpfungen oder den KI-Assistenten schalten Sie unter „Einstellungen“, Reiter „Profil“, mit „Menü anpassen“ ein.',
+    'Zu Beginn sehen Sie nur das Wesentliche. Weitere Bereiche wie Finanzen, Galerien, Verträge, Verknüpfungen oder den KI-Assistenten schalten Sie unter „Einstellungen“, Reiter „Profil“, mit „Menü anpassen“ ein.',
     'Fast alles, was Sie anlegen, lässt sich antippen oder über das Menü mit den drei Punkten bearbeiten und löschen. Vor dem Löschen fragt die App nach.',
   ]),
   HilfeThema('Anfangen', 'Installieren und aktualisieren', 'Die App für Mac, Windows, Android und iPhone.', [
@@ -216,15 +216,6 @@ const hilfeThemen = <HilfeThema>[
     'Beim Löschen einer selbst erzeugten Galerie sperrt die App den Link; die Dateien bleiben in der Cloud.',
     'Große Mengen laden Sie besser mit dem Programm Ihrer Cloud hoch und fügen nur den Link ein. Die App muss beim Hochladen geöffnet bleiben.',
   ], route: '/galerien'),
-  HilfeThema('Arbeit', 'Ausrüstungsplaner', 'Was Sie für einen Auftrag mitnehmen sollten.', [
-    'Öffnen Sie „Ausrüstungsplaner“ oder im Projekt „Ausrüstung planen“.',
-    'Wählen Sie Art, Foto oder Video, drinnen oder draußen, Licht, Ton, Drohne, Dauer und Videoqualität.',
-    'Die Liste nennt Kameras, Objektive, Licht, Stative, Ton, Karten, Akkus und mehr, mit Begründung und geschätztem Speicherbedarf. Passende Geräte aus Ihrem „Equipment“ werden angezeigt; die Zuordnung läuft über die Gerätenamen und ist ein Hinweis.',
-    '„KI fragen“ ergänzt den Vorschlag für Ihren Fall. Wählen Sie, welche Ergänzungen Sie übernehmen.',
-    '„In die Projekt-Checkliste übernehmen“ speichert alles zum Abhaken.',
-    'Die Mengen sind Faustwerte. Prüfen Sie Vorschriften, etwa für Drohnen, selbst.',
-  ], route: '/planer'),
-
   // Geschäft
   HilfeThema('Geschäft', 'Rechnung gestalten und Logo', 'Eigene Vorlage für Angebote und Rechnungen.', [
     'Ihr Logo laden Sie bei der Einrichtung, unter „Einstellungen“, „Profil“, oder im Editor hoch. Die App verkleinert es passend.',
@@ -302,7 +293,6 @@ const hilfeThemen = <HilfeThema>[
       [
         'Öffnen Sie ein Projekt unter „Projekte“. Sie sehen Termine, Zeiten, Angebote, Rechnungen und Verträge dieses Auftrags und legen sie dort an.',
         'Zeiten mit Stundensatz rechnen Sie mit „… abrechnen“ ab: Es entsteht ein Rechnungsentwurf, die Zeiten sind als berechnet markiert. Löschen Sie die Rechnung, sind sie wieder frei.',
-        '„Ausrüstung planen“ erstellt die Packliste und übernimmt sie in die Checkliste.',
       ],
       route: '/pipeline'),
   HilfeThema(
@@ -328,29 +318,6 @@ const hilfeThemen = <HilfeThema>[
       route: '/dokumente'),
 
   // Reichweite
-  HilfeThema(
-      'Reichweite',
-      'Content-Planer',
-      'Beiträge von der Idee bis zur Veröffentlichung.',
-      [
-        'Legen Sie eine Idee an: Titel, Plattform, Format, Status, Termin, Caption, Hashtags, Projekt, Kunde, Link und Notizen.',
-        '„Beste Zeit vorschlagen“ nutzt Ihre bisherigen Beiträge für einen Terminvorschlag.',
-        'Wechseln Sie zwischen „Board“, „Liste“ und „Agenda“. Der Status ist „Idee“, „Geplant“, „Produziert“ oder „Veröffentlicht“.',
-        'Im Menü eines Eintrags finden Sie „Status wechseln“, „In Kalender eintragen“, „Duplizieren“ und „Löschen“.',
-      ],
-      route: '/content'),
-  HilfeThema(
-      'Reichweite',
-      'Automatisch auf Instagram veröffentlichen',
-      'Die Datei wird zum Termin von selbst veröffentlicht.',
-      [
-        'Verbinden Sie Instagram unter „Statistik“, Reiter „Konto“.',
-        'Legen Sie im „Content-Planer“ einen Instagram-Eintrag als Reel, Foto oder Story mit Termin in der Zukunft an.',
-        'Laden Sie ein Video (MP4, MOV) oder ein JPEG-Bild bis 50 MB hoch und schalten Sie „Zum Termin automatisch veröffentlichen“ ein.',
-        'Der Server prüft alle fünf Minuten. Nach dem Veröffentlichen wird die Datei gelöscht.',
-      ],
-      route: '/content',
-      nurLokal: false),
   HilfeThema(
       'Reichweite',
       'Instagram-Statistik',
@@ -433,14 +400,12 @@ const hilfeThemen = <HilfeThema>[
 
   HilfeThema(
       'Reichweite',
-      'Ziele, Textbausteine und Ideen vom Assistenten',
-      'Dranbleiben und weniger tippen.',
+      'Ziele',
+      'Dranbleiben mit klaren Zahlen.',
       [
         'Auf der Startseite wählen Sie unter „Ziele“ „Ziel setzen“: Follower, Beiträge pro Woche oder Einnahmen im Monat. Ein leeres Feld entfernt das Ziel.',
-        'Im Eintrag des Content-Planers speichern Sie unter „Caption-Vorlagen“ und „Hashtag-Sets“ wiederkehrende Texte. „Neu“ übernimmt, was im Feld steht; ein Tipp fügt ein.',
-        'Unter jeder Antwort des KI-Assistenten legt „Als Idee in den Content-Planer“ eine Idee an. Titel und Text prüfen Sie vorher.',
       ],
-      route: '/content'),
+      route: '/dashboard'),
 
   HilfeThema('Konto und Daten', 'Papierkorb und Kunden-Import', 'Gelöschtes zurückholen, Kontakte übernehmen.', [
     'Gelöschtes liegt 30 Tage unter „Einstellungen“, Reiter „Daten“, „Papierkorb“. Dort stellen Sie es wieder her oder löschen es endgültig.',
@@ -455,12 +420,6 @@ const hilfeThemen = <HilfeThema>[
     'Das Ergebnis ist eine Orientierung ohne Umsatzsteuer und ersetzt keine Steuerberatung.',
   ], route: '/rechner'),
 
-  HilfeThema('Reichweite', 'Auf Instagram posten', 'Ein Video direkt als Reel veröffentlichen.', [
-    'Der Bereich ist anfangs ausgeblendet: „Einstellungen“, Reiter „Profil“, „Menü anpassen“, „Auf Instagram posten“.',
-    'Wählen Sie ein Video, schreiben Sie Text und Hashtags und wählen Sie „Hochladen“. Das geht in den Apps mit verbundenem Instagram-Konto; das Token braucht das Recht „instagram_business_content_publish“.',
-    'Fotos oder der Weg im Browser: „Von Hand teilen“ beziehungsweise „Instagram öffnen“; der Text liegt in der Zwischenablage.',
-  ], route: '/posten'),
-
   HilfeThema('Konto und Daten', 'Instagram, KI und andere Zugänge', 'Auch in der Web-Version.', [
     'Die Einrichtung fragt die Zugänge ab. Später finden Sie sie unter „Einstellungen“, Reiter „Zugänge“: je Dienst eine aufklappbare Karte mit Stand.',
     'KI: Anbieter wählen (Groq, Claude, ChatGPT, Gemini oder eigener Server) und Schlüssel eintragen. Ohne eigenen Schlüssel läuft die Web-Version über den gemeinsamen Groq-Zugang.',
@@ -471,7 +430,7 @@ const hilfeThemen = <HilfeThema>[
     'Sie melden sich mit E-Mail und Passwort an. Im Konto liegen nur Einstellungen; Ihre Daten speichert die App auf dem Gerät und in Ihrem eigenen Speicher, am besten Google Drive.',
     'Auf einem weiteren Gerät melden Sie sich mit demselben Konto an und dann bei Google: Speicherort und Kennungen kommen aus dem Konto, die Daten aus Ihrem Google Drive.',
     'Für weitere Geräte wählen Sie unter „Einstellungen“, „Abgleich“ Ihr Google Drive mit eigenem Google-Zugang.',
-    'Schlüssel übertragen Sie unter „Zugänge“, „Auf andere Geräte übertragen“, mit „Verschlüsselt ablegen“ und auf dem anderen Gerät „Schlüssel holen“.',
+    'Ihre Schlüssel kommen mit dem Abgleich über Google Drive oder mit Passphrase von selbst auf Ihre anderen Geräte. Sonst nutzen Sie unter „Zugänge“, „Auf andere Geräte übertragen“, „Verschlüsselt ablegen“ und auf dem anderen Gerät „Schlüssel holen“.',
     'Hatten Sie früher ein Konto: unter personaldashboard.duckdns.org/konto/ anmelden, Daten exportieren und hier unter „Einstellungen“, „Daten“, „Wiederherstellen“ einlesen.',
   ], route: '/profil'),
 
@@ -513,7 +472,7 @@ const hilfeThemen = <HilfeThema>[
         'Öffnen Sie „Einstellungen“, Reiter „Abgleich“, wählen Sie „Google Drive“ und tippen Sie auf „Mit Google anmelden und abgleichen“, auf jedem Gerät gleich. Einen Ordner wählen Sie nicht.',
         'Unter „Andere Wege anzeigen“ finden Sie „Cloud-Ordner“ (Mac, Windows) und „WebDAV“ (Nextcloud, ownCloud oder ein eigenes NAS mit https-Adresse).',
         'Eine Passphrase verschlüsselt die abgelegte Datei. Ohne sie ist die Datei nicht lesbar.',
-        'Abgeglichen wird beim Start, kurz nach Änderungen und jede Minute. Je Eintrag gewinnt die neuere Änderung. Zugänge und Schlüssel werden nicht abgeglichen.',
+        'Abgeglichen wird beim Start, kurz nach Änderungen und jede Minute. Je Eintrag gewinnt die neuere Änderung. Mit Google Drive oder mit Passphrase werden auch Ihre Zugänge und Schlüssel abgeglichen; die Google-Anmeldung selbst machen Sie auf jedem Gerät einmal. Ordner und Server ohne Passphrase bekommen keine Schlüssel.',
       ],
       route: '/profil',
       nurLokal: true),

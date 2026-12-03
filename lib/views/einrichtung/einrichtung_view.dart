@@ -108,7 +108,7 @@ class _EinrichtungViewState extends State<EinrichtungView> {
     'foto_video': ('Foto und Video', 'Beides aus einer Hand'),
     'content': (
       'Content und Social Media',
-      'Inhalte planen und veröffentlichen'
+      'Inhalte, Reichweite und Social Media'
     ),
   };
   static final _titel = [
