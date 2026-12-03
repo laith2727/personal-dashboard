@@ -1,0 +1,32 @@
+@font-face{font-family:Instrument;src:url(schrift/regular.ttf);font-weight:400;font-display:swap}
+@font-face{font-family:Instrument;src:url(schrift/medium.ttf);font-weight:500;font-display:swap}
+:root{--grund:#141415;--flaeche:#1b1b1d;--linie:#2e2e31;--text:#eeedeb;--leise:#a5a3a0;--akzent:#e8a33d}
+@media(prefers-color-scheme:light){:root{--grund:#f7f7f5;--flaeche:#fff;--linie:#dedcd8;--text:#1b1b1d;--leise:#5d5b58;--akzent:#9a6620}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--grund);color:var(--text);font:400 16px/1.6 Instrument,system-ui,sans-serif}
+.breite{max-width:960px;margin:0 auto;padding:0 24px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:24px;padding-bottom:24px;flex-wrap:wrap}
+header strong{font-weight:500}
+nav{display:flex;gap:24px;flex-wrap:wrap}
+a{color:var(--akzent)}
+nav a,footer a{color:var(--leise);text-decoration:none}
+nav a:hover,footer a:hover{color:var(--text)}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.1;font-weight:500;margin:48px 0 16px;max-width:18ch}
+h2{font-size:24px;font-weight:500;margin:64px 0 16px}
+h3{font-size:16px;font-weight:500;margin:0}
+p{margin:0 0 16px;max-width:62ch}
+.leise{color:var(--leise)}
+.knoepfe{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:32px}
+.knopf{display:inline-block;background:var(--akzent);color:var(--grund);padding:16px 32px;border-radius:8px;font-weight:500;font-size:18px;text-decoration:none}
+.zweit{background:transparent;color:var(--text);border:1px solid var(--linie);font-size:16px}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--akzent);outline-offset:4px}
+dl{margin:0;border-top:1px solid var(--linie)}
+.zeile{display:grid;grid-template-columns:240px 1fr;gap:8px 32px;padding:20px 0;border-bottom:1px solid var(--linie)}
+dd{margin:0;color:var(--leise)}
+@media(max-width:640px){.zeile{grid-template-columns:1fr}}
+.karte{background:var(--flaeche);border:1px solid var(--linie);border-radius:12px;padding:24px;margin-bottom:16px}
+.karte p:last-child{margin-bottom:0}
+pre{white-space:pre-wrap;word-break:break-all;background:var(--grund);border:1px solid var(--linie);border-radius:8px;padding:12px;font-size:14px}
+button{font:inherit;background:transparent;color:var(--text);border:1px solid var(--linie);border-radius:8px;padding:8px 16px;cursor:pointer}
+ol{padding-left:20px;margin:0}
+footer{border-top:1px solid var(--linie);margin-top:64px;padding-top:24px;padding-bottom:48px;display:flex;gap:24px;flex-wrap:wrap;color:var(--leise)}

@@ -23,7 +23,7 @@ Kostenloses Open-Source-Dashboard (AGPL-3.0) für Foto- und Videografen. Flutter
 Content-Planer lädt Medien in den Speicher `content-medien` (öffentlich, Pfad `<user_id>/<zeit>.<ext>`). Ein pg_cron-Job ruft alle 5 Minuten `social` mit `publish_due` auf (Geheimnis in Tabelle `app_geheim`, nur Service-Schlüssel). Status wird nur vom Server gesetzt (`publish_status`); ein Trigger setzt ihn beim Ändern von Schalter, Termin oder Datei zurück. Nach dem Veröffentlichen wird die Datei gelöscht. Braucht die Instagram-Berechtigung `instagram_business_content_publish` (Konten müssen sich neu verbinden).
 
 ## Zwei Betriebsarten
-- **Online** (Web auf `/`): Supabase, Anmeldung. Build mit `--dart-define=SUPABASE_URL=…`.
+- **Online** (Web auf `/app/`; `/` ist die Startseite aus `site/`): Supabase, Anmeldung. Build mit `--dart-define=SUPABASE_URL=…`.
 - **Lokal** (Mac, Windows, Android, Web unter `/lokal/`): ohne `SUPABASE_URL` (`Betrieb.lokal`). Datenbank ist `lib/services/local_db.dart` hinter denselben Methoden in `supabase_service.dart`. Jede neue Datenbank-Funktion in `test/lokaler_dienst_test.dart` aufnehmen; Supabase-Serverstandards (Spaltenvorgaben, Trigger) gibt es lokal nicht.
 - Abgleich zwischen Geräten: `abgleich.dart` (Ordner, WebDAV, verschlüsselt).
 - Version an zwei Stellen anheben: `pubspec.yaml` und `Aktualisierung.version` (Test prüft das; daran hängt „Update verfügbar“).

@@ -68,6 +68,10 @@ Belege und Bilder liegen in derselben Datei wie Ihre Daten und wandern beim Abgl
 - **Zugänge** als aufklappbare Karten je Dienst, Instagram in drei Schritten.
 - **Startseite** direkt anpassbar; Verknüpfungen legt man selbst an.
 
+## Startseite
+
+Unter der Startadresse liegt eine Startseite mit Funktionen und Download-Seite (`site/`); die App liegt unter `/app/`. `tools/web_aufbau.sh` setzt beides zusammen.
+
 ## Version 1.0.0: erste öffentliche Version
 
 - Die Version steht im Menü, auf der Anmeldung und auf der Download-Seite.

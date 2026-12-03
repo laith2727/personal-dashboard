@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Herunterladen: Personal Dashboard</title>
+<meta name="description" content="Personal Dashboard für Mac, Windows, Android und iPhone herunterladen.">
+<meta name="theme-color" content="#141415">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="icons/Icon-192.png">
+<link rel="stylesheet" href="seite.css">
+<script>
+// das eigene System zuerst zeigen
+addEventListener('DOMContentLoaded', () => { const u = navigator.userAgent; const id = /iPhone|iPad/.test(u) || (/Mac/.test(u) && navigator.maxTouchPoints > 1) ? 'iphone' : /Android/.test(u) ? 'android' : /Windows/.test(u) ? 'windows' : 'mac'; const s = document.getElementById(id); s.parentNode.insertBefore(s, s.parentNode.querySelector('section')); });
+</script>
+</head>
+<body>
+<header class="breite">
+<a href="./" style="text-decoration:none;color:inherit"><strong>Personal Dashboard</strong></a>
+<nav><a href="./#funktionen">Funktionen</a><a href="download.html">Download</a><a class="app" href="app/">Im Browser öffnen</a><a href="https://github.com/laith2727/personal-dashboard">Quellcode</a></nav>
+</header>
+<main class="breite">
+<h1>Herunterladen</h1>
+<p class="leise">Version {{VERSION}}, kostenlos.</p>
+<section class="karte" id="mac"><h2 style="margin-top:0">Mac</h2>
+<p><a class="knopf" href="https://github.com/laith2727/personal-dashboard/releases/latest/download/Personal-Dashboard-macOS.zip">Für Mac laden</a></p>
+<p>ZIP öffnen und „Personal Dashboard“ in „Programme“ ziehen. Blockiert macOS den ersten Start, wählen Sie in den Systemeinstellungen unter „Datenschutz &amp; Sicherheit“ „Dennoch öffnen“.</p>
+<p>Oder in einem Schritt im Programm „Terminal“:</p><pre id="befehl">curl -fsSL https://raw.githubusercontent.com/laith2727/personal-dashboard/main/tools/install.sh | bash</pre>
+<button type="button" onclick="navigator.clipboard.writeText(document.getElementById('befehl').textContent).then(()=>this.textContent='Kopiert')">Befehl kopieren</button></section>
+<section class="karte" id="windows"><h2 style="margin-top:0">Windows</h2>
+<p><a class="knopf" href="https://github.com/laith2727/personal-dashboard/releases/latest/download/Personal-Dashboard-Windows.zip">Für Windows laden</a></p>
+<p>ZIP mit „Alle extrahieren“ entpacken und die EXE-Datei starten. Bei der Warnung „Weitere Informationen“, dann „Trotzdem ausführen“.</p></section>
+<section class="karte" id="android"><h2 style="margin-top:0">Android</h2>
+<p><a class="knopf" href="https://github.com/laith2727/personal-dashboard/releases/latest/download/Personal-Dashboard-Android.apk">Für Android laden</a></p>
+<p>Die Datei antippen und die Installation aus dieser Quelle erlauben.</p></section>
+<section class="karte" id="iphone"><h2 style="margin-top:0">iPhone und iPad</h2>
+<ol><li><a class="app" href="app/">Die App in Safari öffnen</a>.</li><li>Auf „Teilen“ tippen, eventuell im Menü neben der Adresse.</li><li>„Zum Home-Bildschirm“ wählen, eventuell unter „Mehr anzeigen“.</li></ol></section>
+</main>
+<footer class="breite"><span>Version {{VERSION}}</span><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a><a href="nutzungsbedingungen.html">Nutzungsbedingungen</a></footer>
+<script>
+// wer ausdrücklich in den Browser will, sieht dort nicht noch einmal die Download-Seite
+for (const a of document.querySelectorAll('a.app')) a.addEventListener('click', () => { try { localStorage.setItem('laden_gesehen', '1') } catch (e) {} });
+</script>
+</body>
+</html>

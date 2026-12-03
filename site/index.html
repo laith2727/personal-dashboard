@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Personal Dashboard: kostenloses Dashboard für Foto und Video</title>
+<meta name="description" content="Kostenloses Open-Source-Dashboard für Foto- und Videografen: Projekte, Shotlists, Kalender, Kunden, Rechnungen und Equipment.">
+<meta name="theme-color" content="#141415">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="icons/Icon-192.png">
+<link rel="stylesheet" href="seite.css">
+<script>
+// Installierte Web-App, alte Lesezeichen und Links aus E-Mails (Anmeldung, Passwort) gehen direkt in die App
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone || location.hash.startsWith('#/') || /[?&#](code|access_token|error_description|type)=/.test(location.search + location.hash)) location.replace('app/' + location.search + location.hash);
+</script>
+</head>
+<body>
+<header class="breite">
+<a href="./" style="text-decoration:none;color:inherit"><strong>Personal Dashboard</strong></a>
+<nav><a href="./#funktionen">Funktionen</a><a href="download.html">Download</a><a class="app" href="app/">Im Browser öffnen</a><a href="https://github.com/laith2727/personal-dashboard">Quellcode</a></nav>
+</header>
+<main class="breite">
+<h1>Kunden, Drehs und Rechnungen an einem Ort.</h1>
+<p class="leise">Ein kostenloses Dashboard für Fotografie und Videografie. Open Source, für Mac, Windows, Android, iPhone und im Browser.</p>
+<div class="knoepfe"><a class="knopf" href="download.html">Kostenlos herunterladen</a><a class="knopf zweit app" href="app/">Im Browser öffnen</a></div>
+<h2 id="funktionen">Funktionen</h2>
+<dl>
+<div class="zeile"><dt><h3>Projekte</h3></dt><dd>Vom Konzept bis zur Abgabe auf einer Tafel, mit Checklisten, Moodboard und Drehplan als PDF.</dd></div>
+<div class="zeile"><dt><h3>Shotlists</h3></dt><dd>Einstellungen mit Technik, Storyboard-Bildern und Zeitplan. Ansicht „Am Set“, Vorlagen, CSV und PDF.</dd></div>
+<div class="zeile"><dt><h3>Kalender</h3></dt><dd>Termine und Aufgaben, auf Wunsch abgeglichen mit Google Kalender oder Apple-Kalender.</dd></div>
+<div class="zeile"><dt><h3>Kunden</h3></dt><dd>Alle Kontakte mit Projekten und bezahltem Umsatz.</dd></div>
+<div class="zeile"><dt><h3>Angebote und Rechnungen</h3></dt><dd>Als PDF erstellen und direkt weitergeben, mit Zahlungsziel und Mahnungen.</dd></div>
+<div class="zeile"><dt><h3>Equipment</h3></dt><dd>Geräte mit Seriennummer, Wert und hinterlegter Kaufrechnung.</dd></div>
+<div class="zeile"><dt><h3>Zeiterfassung</h3></dt><dd>Arbeitszeit mit Timer oder nachträglich erfassen.</dd></div>
+<div class="zeile"><dt><h3>Rechner</h3></dt><dd>Kosten, Tagessatz und Preise durchrechnen.</dd></div>
+<div class="zeile"><dt><h3>Instagram</h3></dt><dd>Kennzahlen des eigenen Business-Kontos auf einen Blick.</dd></div>
+<div class="zeile"><dt><h3>Weitere Werkzeuge</h3></dt><dd>Finanzen, Content-Planer, Galerien, Ausrüstungsplaner, Locations, Verträge, E-Mail-Vorlagen und ein KI-Assistent. Sie blenden ein, was Sie brauchen.</dd></div>
+</dl>
+<h2>Ihre Daten bleiben bei Ihnen</h2>
+<p>Ihre Daten liegen auf Ihren Geräten. Für den Abgleich nutzen Sie Ihr eigenes Google Drive. Das Konto speichert nur die Anmeldung und Einstellungen.</p>
+<p class="leise">Für Google-Funktionen und KI hinterlegen Sie eigene Zugänge. Die App führt durch die Einrichtung.</p>
+<h2>Was es kostet</h2>
+<p>Nichts. Es gibt keine Bezahlversion und keine Werbung. Der Quellcode steht unter der Lizenz AGPL-3.0 offen auf <a href="https://github.com/laith2727/personal-dashboard">GitHub</a>.</p>
+<div class="knoepfe"><a class="knopf" href="download.html">Zu den Downloads</a></div>
+</main>
+<footer class="breite"><span>Version {{VERSION}}</span><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a><a href="nutzungsbedingungen.html">Nutzungsbedingungen</a></footer>
+<script>
+// wer ausdrücklich in den Browser will, sieht dort nicht noch einmal die Download-Seite
+for (const a of document.querySelectorAll('a.app')) a.addEventListener('click', () => { try { localStorage.setItem('laden_gesehen', '1') } catch (e) {} });
+</script>
+</body>
+</html>
