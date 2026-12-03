@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../config/betrieb.dart';
 import '../../services/supabase_service.dart';
 import '../einrichtung/einrichtung_view.dart';
+import '../widgets/version_zeile.dart';
 
 class Ziel {
   const Ziel(this.route, this.name, this.icon);
@@ -228,6 +229,7 @@ class _MenueState extends State<Menue> {
             zeile(z.name, z.icon, z.route == widget.aktiv, () => widget.onWahl(z.route)),
       ],
       if (!Betrieb.lokal || Betrieb.konto) zeile('Abmelden', Icons.logout, false, () => abmelden(context)),
+      const VersionsZeile(),
     ]));
   }
 }

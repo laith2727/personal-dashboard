@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/betrieb.dart';
+import 'version_zeile.dart';
 import '../../services/standalone_stub.dart' if (dart.library.js_interop) '../../services/standalone_web.dart';
 
 const _basis = 'https://github.com/laith2727/personal-dashboard/releases/latest/download';
@@ -161,6 +162,7 @@ class LadenView extends StatelessWidget {
                 titel('iPhone und iPad'),
                 const _IphoneAnleitung(),
               ],
+              const VersionsZeile(),
             ]),
           ),
         ),

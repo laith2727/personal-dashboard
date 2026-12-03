@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:personal_dashboard/services/supabase_service.dart';
+import 'widgets/version_zeile.dart';
 import '../services/konto_sitzung.dart';
 import 'widgets/app_laden.dart';
 
@@ -266,6 +267,7 @@ class _AuthViewState extends State<AuthView> {
                               ),
                           ],
                         ),
+                        const VersionsZeile(),
                       ],
                     ),
                   ),

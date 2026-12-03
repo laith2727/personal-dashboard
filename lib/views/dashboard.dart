@@ -193,7 +193,9 @@ class _DashboardViewState extends State<DashboardView> {
         (_kunden.isNotEmpty, 'Ersten Kunden anlegen', '/customers'),
         (_projekte.isNotEmpty, 'Erstes Projekt anlegen', '/pipeline'),
         (_kalender.isNotEmpty, 'Einen Termin eintragen', '/calendar'),
-        ((_profil?.iban ?? '').isNotEmpty && (_profil?.adresse ?? '').isNotEmpty, 'Anschrift und Bankverbindung für Rechnungen ergänzen', '/profil'),
+        // getrennt, damit sichtbar ist, was noch fehlt
+        ((_profil?.adresse ?? '').isNotEmpty && (_profil?.plzOrt ?? '').isNotEmpty, 'Anschrift für Rechnungen ergänzen', '/profil'),
+        ((_profil?.iban ?? '').isNotEmpty, 'Bankverbindung (IBAN) für Rechnungen ergänzen', '/profil'),
       ];
 
   bool get _schritteFertig => _pflicht.every((s) => s.$1);

@@ -68,6 +68,11 @@ Belege und Bilder liegen in derselben Datei wie Ihre Daten und wandern beim Abgl
 - **Zugänge** als aufklappbare Karten je Dienst, Instagram in drei Schritten.
 - **Startseite** direkt anpassbar; Verknüpfungen legt man selbst an.
 
+## Version 1.0.0: erste öffentliche Version
+
+- Die Version steht im Menü, auf der Anmeldung und auf der Download-Seite.
+- „Erste Schritte“ prüft Anschrift und Bankverbindung getrennt.
+
 ## Neu in 0.22
 
 - **Update-Hinweis:** Die installierten Apps zeigen auf der Startseite „Update verfügbar“, sobald ein neueres Release bereitliegt. Eigene Instanzen setzen `--dart-define=UPDATE_REPO=<name>/<repo>`. Bei jeder Version `Aktualisierung.version` in `lib/services/aktualisierung.dart` mit anheben.
