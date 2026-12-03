@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../models/project.dart';
 import '../../models/zeit.dart';
+import '../../services/erinnerungen.dart';
 import '../../services/supabase_service.dart';
 import '../widgets/confirm.dart';
 
@@ -100,6 +101,7 @@ class _ZeitenViewState extends State<ZeitenView> {
   }
 
   Future<void> _load() async {
+    unawaited(Erinnerungen.timer()); // nach Start, Stopp, Löschen und Nachtragen
     try {
       final zeiten = List<Zeit>.of(await SupabaseService.getZeiten())
         ..sort((a, b) => b.start.compareTo(a.start));

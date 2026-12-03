@@ -68,6 +68,10 @@ Belege und Bilder liegen in derselben Datei wie Ihre Daten und wandern beim Abgl
 - **Zugänge** als aufklappbare Karten je Dienst, Instagram in drei Schritten.
 - **Startseite** direkt anpassbar; Verknüpfungen legt man selbst an.
 
+## Neu in 1.1
+
+- **Stoppuhr als Mitteilung (Android):** Der laufende Timer steht mit mitlaufender Zeit in der Mitteilungsleiste.
+
 ## Startseite
 
 Unter der Startadresse liegt eine Startseite mit Funktionen und Download-Seite (`site/`); die App liegt unter `/app/`. `tools/web_aufbau.sh` setzt beides zusammen.

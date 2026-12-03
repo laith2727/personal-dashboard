@@ -158,6 +158,7 @@ const hilfeThemen = <HilfeThema>[
       'Arbeitszeit mit Timer oder nachträglich erfassen.',
       [
         'Wählen Sie auf Wunsch Projekt, Beschreibung und Stundensatz und tippen Sie auf „Start“. „Stop“ beendet den Timer.',
+        'In der Android-App steht die laufende Zeit als Mitteilung in der Leiste und auf dem Sperrbildschirm, bis Sie stoppen.',
         'Vergessene Zeiten tragen Sie über „Manuell hinzufügen“ nach.',
         '„Diesen Monat“ zeigt die Summe. Bei hinterlegtem Stundensatz steht der Betrag beim Eintrag.',
       ],

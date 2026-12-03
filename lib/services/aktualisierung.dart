@@ -7,7 +7,7 @@ class Aktualisierung {
   Aktualisierung._();
 
   /// Muss zur Version in pubspec.yaml passen (ein Test prüft das).
-  static const version = '1.0.0';
+  static const version = '1.1.0';
 
   static const repo = String.fromEnvironment('UPDATE_REPO', defaultValue: 'laith2727/personal-dashboard');
 

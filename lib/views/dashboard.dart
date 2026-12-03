@@ -94,6 +94,7 @@ class _DashboardViewState extends State<DashboardView> {
         _laedt = false;
       });
       Erinnerungen.planen();
+      Erinnerungen.timer(); // auch wenn die Uhr auf einem anderen Gerät gestartet wurde
       // einmal geschafft, bleibt der Abschnitt weg, auch wenn später etwas gelöscht wird
       if (_schritteFertig && !Vorgaben.aktuell.startseiteAus.contains('Erste Schritte')) {
         await Vorgaben.speichern(Vorgaben.aktuell.mit(startseiteAus: {...Vorgaben.aktuell.startseiteAus, 'Erste Schritte'}));

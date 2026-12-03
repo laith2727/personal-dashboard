@@ -62,8 +62,45 @@ class Erinnerungen {
       await planen();
     } else {
       await _plugin.cancelAll();
+      await timer();
     }
     return an;
+  }
+
+  static const _timerId = 9999;
+
+  /// Läuft die Zeiterfassung, zeigt Android eine feste Mitteilung mit mitlaufender Uhr; sonst verschwindet sie.
+  /// shortcut: nur Android; auf dem iPhone bräuchte es eine native App mit Live-Aktivität.
+  static Future<void> timer() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _start();
+      final laufend = (await SupabaseService.getZeiten()).where((z) => z.laeuft).firstOrNull;
+      if (laufend == null) {
+        await _plugin.cancel(id: _timerId);
+        return;
+      }
+      await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
+      final was = laufend.beschreibung?.trim() ?? '';
+      await _plugin.show(
+        id: _timerId,
+        title: 'Zeiterfassung läuft',
+        body: was.isEmpty ? null : was,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails('timer', 'Zeiterfassung',
+              importance: Importance.low,
+              priority: Priority.low,
+              ongoing: true,
+              autoCancel: false,
+              onlyAlertOnce: true,
+              usesChronometer: true,
+              when: laufend.start.millisecondsSinceEpoch,
+              visibility: NotificationVisibility.public),
+        ),
+      );
+    } catch (e) {
+      debugPrint('Timer-Mitteilung: $e');
+    }
   }
 
   /// Plant alles neu. Fehler bleiben still: ohne Mitteilungen funktioniert die App weiter.
@@ -77,6 +114,7 @@ class Erinnerungen {
           await SupabaseService.getProjects(),
           await SupabaseService.getContentPlan());
       await _plugin.cancelAll();
+      await timer(); // cancelAll nimmt auch die laufende Uhr weg
       for (var i = 0; i < liste.length; i++) {
         await _plugin.zonedSchedule(
           id: i,
