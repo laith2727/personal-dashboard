@@ -113,7 +113,8 @@ class _GalerieListeState extends State<GalerieListe> {
 
   String get _absender => [_profil.vorname, _profil.nachname].where((t) => (t ?? '').isNotEmpty).join(' ');
 
-  static String get _seite => kIsWeb ? Uri.base.origin : Betrieb.webAdresse;
+  // eine Adresse für alle Geräte: der API-Schlüssel ist auf genau diese beschränkt
+  static const _seite = Betrieb.webAdresse;
 
   String _linkFuer(Extra g) => galerieLink(g, apiSchluessel: _zugang.googleApiSchluessel, seite: _seite, absender: _absender);
 
