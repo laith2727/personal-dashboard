@@ -6,7 +6,7 @@ Kostenloses Open-Source-Dashboard (AGPL-3.0) für Foto- und Videografen. Flutter
 - `flutter analyze` (keine Fehler oder Warnungen; Hinweise zu `material.dart` und `withOpacity` sind bekannt)
 - `flutter test`
 - `./deploy.local.sh` baut und veröffentlicht auf Cloudflare (lokal, nicht im Repo). Ein Push auf `main` deployt zusätzlich über GitHub Pages (`personaldashboard.duckdns.org`).
-- Edge Function deployen: `supabase functions deploy <name> --no-verify-jwt --use-api --yes` (Projekt vorher mit `supabase link` verknüpfen; Funktionen: api, gmail, account, social)
+- Edge Function deployen: `supabase functions deploy <name> --no-verify-jwt --use-api --yes` (Projekt vorher mit `supabase link` verknüpfen; Funktionen: api, gmail, account, social, melden)
 - Der Browser cached die Web-Dateien 10 Minuten; zum Prüfen `main.dart.js` mit `cache: 'reload'` neu laden.
 
 ## Regeln

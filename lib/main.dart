@@ -35,6 +35,7 @@ import 'views/tools/locations_view.dart';
 import 'views/tools/profil_view.dart';
 import 'views/tools/project_detail_view.dart';
 import 'views/tools/zeiten_view.dart';
+import 'views/melden_view.dart';
 import 'views/neues_passwort_view.dart';
 import 'views/tools/pipeline_view.dart';
 import 'views/widgets/app_laden.dart';
@@ -118,6 +119,8 @@ class PersonalDashboardApp extends StatelessWidget {
         page = _guard(() => const GalerienView(), path);
       case '/hilfe':
         page = _guard(() => const HilfeView(), path);
+      case '/melden':
+        page = _guard(() => const MeldenView(), path);
       case '/mehr':
         page = _guard(() => const MehrView(), path);
       case '/dashboard':

@@ -29,4 +29,4 @@ jobs:
         with:
           deno-version: v2.x
       - name: Edge Functions prüfen
-        run: for f in api gmail account social; do deno check supabase/functions/$f/index.ts; done
+        run: for f in api gmail account social melden; do deno check supabase/functions/$f/index.ts; done

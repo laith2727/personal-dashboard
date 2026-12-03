@@ -513,13 +513,18 @@ const hilfeThemen = <HilfeThema>[
       ],
       route: '/datenschutz',
       nurLokal: true),
+  HilfeThema('Konto und Daten', 'Fehler und Wünsche melden', 'Direkt aus der App an den Betreiber.', [
+    'Öffnen Sie „Fehler melden“ im Menü, auf dem Handy unter „Mehr“.',
+    'Wählen Sie „Fehler“ oder „Wunsch“, beschreiben Sie, was passiert ist oder fehlt, und tippen Sie auf „Senden“.',
+    'Ihre E-Mail-Adresse, die Version und die Art des Geräts gehen mit, damit eine Rückfrage möglich ist. Höchstens zehn Meldungen am Tag.',
+  ], route: '/melden'),
   HilfeThema('Konto und Daten', 'Wenn etwas nicht klappt', 'Häufige Meldungen und ihre Lösung.', [
     '„Hat den Schlüssel abgelehnt“: Schlüssel neu kopieren, auf Leerzeichen achten und prüfen, ob er zum gewählten Anbieter gehört.',
     '„Grenze erreicht“: kurz warten. Bei kostenpflichtigen Anbietern Guthaben und Limit prüfen.',
     'Instagram meldet ein abgelaufenes Token: in der Meta-App ein neues erzeugen und eintragen.',
     'Google „redirect_uri_mismatch“ oder „invalid_client“: Der Client ist kein Desktop-Client oder der Schlüssel falsch kopiert.',
     'Abgleich „Passphrase stimmt nicht“: auf allen Geräten dieselbe Passphrase eintragen.',
-    'Bleibt der Fehler, beschreiben Sie ihn auf der Projektseite unter „Issues“. Fügen Sie dort niemals Schlüssel oder Passwörter ein.',
+    'Bleibt der Fehler, schicken Sie ihn über „Fehler melden“ (im Menü, auf dem Handy unter „Mehr“). Dort können Sie auch Wünsche senden. Ohne Konto führt der Weg über die Projektseite unter „Issues“. Fügen Sie niemals Schlüssel oder Passwörter ein.',
   ], link: (
     'Fehler melden',
     'https://github.com/laith2727/personal-dashboard/issues'

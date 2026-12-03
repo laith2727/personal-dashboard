@@ -39,7 +39,7 @@ const navigation = <String, List<Ziel>>{
     Ziel('/links', 'Verknüpfungen', Icons.link),
     Ziel('/ki', 'KI-Assistent', Icons.forum_outlined),
   ],
-  'Konto': [Ziel('/hilfe', 'Hilfe und Anleitung', Icons.help_outline), Ziel('/profil', 'Einstellungen', Icons.settings_outlined)],
+  'Konto': [Ziel('/hilfe', 'Hilfe und Anleitung', Icons.help_outline), Ziel('/melden', 'Fehler melden', Icons.bug_report_outlined), Ziel('/profil', 'Einstellungen', Icons.settings_outlined)],
 };
 
 /// Ohne eigene Auswahl ist nur das Wesentliche sichtbar.
@@ -49,7 +49,7 @@ final standardAus = {for (final z in navigation[weitere]!) z.route};
 final ausgeblendet = ValueNotifier<Set<String>>({...standardAus});
 
 /// Diese Punkte bleiben immer sichtbar.
-const festeZiele = {'/dashboard', '/hilfe', '/profil'};
+const festeZiele = {'/dashboard', '/hilfe', '/melden', '/profil'};
 
 Future<void> ladeNavigation() async {
   try {
