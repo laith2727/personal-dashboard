@@ -51,7 +51,7 @@ const hilfeThemen = <HilfeThema>[
     'Windows: ZIP-Datei mit „Alle extrahieren“ entpacken und die EXE-Datei starten. Bei der Warnung „Weitere Informationen“, dann „Trotzdem ausführen“.',
     'Android: Die APK-Datei öffnen und die Installation aus dieser Quelle erlauben.',
     'iPhone und iPad: personaldashboard.duckdns.org/lokal/ in Safari öffnen, „Teilen“ (eventuell im Menü neben der Adresse), „Zum Home-Bildschirm“ (eventuell unter „Mehr anzeigen“).',
-    'Für eine neue Version laden Sie die neue Datei und ersetzen die alte App. Ihre Daten liegen getrennt davon und bleiben erhalten. Erstellen Sie vorher trotzdem eine Sicherung.',
+    'Gibt es eine neue Version, zeigt die installierte App auf der Startseite „Update verfügbar“. Laden Sie die neue Datei und ersetzen Sie die alte App; am Mac geht es auch mit dem angezeigten Befehl. Ihre Daten bleiben erhalten. Die Web-Version aktualisiert sich selbst.',
   ], link: (
     'Downloads öffnen',
     'https://github.com/laith2727/personal-dashboard/releases/latest'

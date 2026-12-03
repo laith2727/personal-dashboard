@@ -26,6 +26,7 @@ Content-Planer lädt Medien in den Speicher `content-medien` (öffentlich, Pfad 
 - **Online** (Web auf `/`): Supabase, Anmeldung. Build mit `--dart-define=SUPABASE_URL=…`.
 - **Lokal** (Mac, Windows, Android, Web unter `/lokal/`): ohne `SUPABASE_URL` (`Betrieb.lokal`). Datenbank ist `lib/services/local_db.dart` hinter denselben Methoden in `supabase_service.dart`. Jede neue Datenbank-Funktion in `test/lokaler_dienst_test.dart` aufnehmen; Supabase-Serverstandards (Spaltenvorgaben, Trigger) gibt es lokal nicht.
 - Abgleich zwischen Geräten: `abgleich.dart` (Ordner, WebDAV, verschlüsselt).
+- Version an zwei Stellen anheben: `pubspec.yaml` und `Aktualisierung.version` (Test prüft das; daran hängt „Update verfügbar“).
 - Release: Tag `v*` pushen baut alle Apps (`.github/workflows/release.yml`). Android braucht die Signier-Secrets (`tools/android_schluessel.sh`).
 - App-Symbol: `python3 tools/app_symbol.py`.
 

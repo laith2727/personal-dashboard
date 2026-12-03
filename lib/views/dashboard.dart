@@ -12,6 +12,7 @@ import '../models/dokument.dart';
 import '../models/extra.dart';
 import '../services/abgleich.dart';
 import '../services/ziele.dart';
+import 'widgets/update_hinweis.dart';
 import 'widgets/ziel_dialog.dart';
 import '../services/serien.dart';
 import '../models/finanz.dart';
@@ -324,6 +325,7 @@ class _DashboardViewState extends State<DashboardView> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 1080),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const UpdateHinweis(),
                     Text(DateFormat('EEEE, d. MMMM', 'de_DE').format(jetzt),
                         style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
                     const SizedBox(height: 4),

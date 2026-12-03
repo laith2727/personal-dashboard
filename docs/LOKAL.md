@@ -68,6 +68,10 @@ Belege und Bilder liegen in derselben Datei wie Ihre Daten und wandern beim Abgl
 - **Zugänge** als aufklappbare Karten je Dienst, Instagram in drei Schritten.
 - **Startseite** direkt anpassbar; Verknüpfungen legt man selbst an.
 
+## Neu in 0.22
+
+- **Update-Hinweis:** Die installierten Apps zeigen auf der Startseite „Update verfügbar“, sobald ein neueres Release bereitliegt. Eigene Instanzen setzen `--dart-define=UPDATE_REPO=<name>/<repo>`. Bei jeder Version `Aktualisierung.version` in `lib/services/aktualisierung.dart` mit anheben.
+
 ## Neu in 0.21
 
 - **Ein Google-Zugang für alle Geräte** (Typ „Webanwendung“, Weiterleitungen `http://127.0.0.1:53682` und `<Web-Adresse>/oauth/token.html`): Anleitung mit Kopierknöpfen in der App, die heruntergeladene JSON-Datei wird eingelesen. Bestehende Desktop-Zugänge funktionieren in den Apps weiter. Eigene Instanzen setzen `--dart-define=WEB_ADRESSE=https://…`.
