@@ -11,6 +11,7 @@ import '../widgets/erinnerung_schalter.dart';
 import '../widgets/kalkulation_formular.dart';
 import '../widgets/zugaenge.dart';
 import '../../services/erinnerungen.dart';
+import '../../services/konto_sitzung.dart';
 import '../widgets/sicherung_dialoge.dart';
 
 /// Zeigt vor dem ersten Gebrauch die Einrichtung, danach [child].
@@ -42,6 +43,7 @@ class _EinrichtungsGateState extends State<EinrichtungsGate> {
   Future<void> _pruefen() async {
     setState(() => _fehler = null);
     try {
+      await KontoSitzung.bereit;
       final p = await SupabaseService.getProfil();
       if (!mounted) return;
       setState(() {

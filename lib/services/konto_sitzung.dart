@@ -25,8 +25,13 @@ class KontoSitzung {
 
   static User? get nutzer => Betrieb.konto ? Supabase.instance.client.auth.currentUser : null;
 
-  /// Nach der Anmeldung: Dateien dieses Kontos öffnen, Einstellungen holen, beim ersten Mal frühere Kontodaten übernehmen.
-  static Future<void> oeffnen() async {
+  /// Fertig, sobald das laufende [oeffnen] durch ist; erst dann ist klar, ob dieses Gerät schon Daten hat.
+  static Future<void> bereit = Future.value();
+
+  /// Nach der Anmeldung: Dateien dieses Kontos öffnen, Einstellungen holen, auf einem neuen Gerät frühere Kontodaten übernehmen.
+  static Future<void> oeffnen() => bereit = _oeffnen();
+
+  static Future<void> _oeffnen() async {
     final u = nutzer;
     if (u == null) return;
     _kennung = u.id;
@@ -48,23 +53,23 @@ class KontoSitzung {
             AbgleichEinstellung(art: '${a['art']}', url: '${a['url'] ?? ''}', benutzer: '${a['benutzer'] ?? ''}'),
             insKonto: false);
       }
-      // frühere Version mit Daten auf dem Server: einmalig auf das Gerät übernehmen
-      if (d['uebernommen'] != true && (await LocalDb.instance.zeilen('profiles')).isEmpty) {
+      // frühere Version mit Daten auf dem Server: jedes neue Gerät übernimmt sie, als alter Stand,
+      // damit beim Abgleich alles Neuere von anderen Geräten gewinnt
+      if ((await LocalDb.instance.zeilen('profiles')).isEmpty) {
         final alt = await EdgeApi.accountExport();
-        if (alt.values.any((v) => v is List && v.isNotEmpty))
-          await LocalDb.instance.importJson(jsonEncode({...alt}..removeWhere((_, v) => v is! List)));
-        await sichern(uebernommen: true);
+        if (alt.values.any((v) => v is List && v.isNotEmpty)) {
+          await LocalDb.instance.importJson(jsonEncode({...alt}..removeWhere((_, v) => v is! List)), alsAlt: true);
+        }
       }
     } catch (_) {} // ohne Netz geht es mit dem Stand auf dem Gerät weiter
     await Abgleich.instance.jetzt();
   }
 
   /// Merkt Speicherort und öffentliche Kennungen im Konto, damit weitere Geräte sie übernehmen.
-  static Future<void> sichern({bool uebernommen = false}) async {
+  static Future<void> sichern() async {
     if (nutzer == null) return;
     final z = await Zugang.laden();
     final a = Abgleich.instance.einstellung;
-    final alt = await Supabase.instance.client.from('konto_daten').select('daten').maybeSingle();
     await Supabase.instance.client.from('konto_daten').upsert({
       'daten': {
         'abgleich': {'art': a.art, if (a.art == 'webdav') 'url': a.url, if (a.art == 'webdav') 'benutzer': a.benutzer},
@@ -72,7 +77,6 @@ class KontoSitzung {
           for (final k in _mitnehmen)
             if ((z.werte[k] ?? '').isNotEmpty) k: z.werte[k]
         },
-        'uebernommen': uebernommen || (alt?['daten'] as Map?)?['uebernommen'] == true,
       },
       'updated_at': DateTime.now().toUtc().toIso8601String(),
     });

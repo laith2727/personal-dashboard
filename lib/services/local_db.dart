@@ -76,7 +76,8 @@ class LocalDb {
 
   /// Liest eine Sicherung ein: den Export dieser App oder den Datenexport der Online-Version.
   /// Eingelesene Einträge ersetzen gleichnamige (gleiche id) und gelten als neu geändert, damit sie auch beim Abgleich gewinnen.
-  Future<int> importJson(String text) async {
+  /// Mit [alsAlt] gelten sie als uralt: beim Abgleich gewinnt dann jede andere Fassung.
+  Future<int> importJson(String text, {bool alsAlt = false}) async {
     final Object? roh;
     try {
       roh = jsonDecode(text);
@@ -85,7 +86,7 @@ class LocalDb {
     }
     if (roh is! Map) throw const FormatException('Die Datei ist keine gültige Sicherung.');
     await ensureLoaded();
-    final now = DateTime.now().toUtc().toIso8601String();
+    final now = (alsAlt ? DateTime.utc(1970) : DateTime.now().toUtc()).toIso8601String();
     var anzahl = 0;
     for (final e in roh.entries) {
       final liste = e.value;

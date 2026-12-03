@@ -70,7 +70,7 @@ Belege und Bilder liegen in derselben Datei wie Ihre Daten und wandern beim Abgl
 
 ## Neu in 0.18
 
-- **Konto mit E-Mail und Passwort** (Startadresse und Apps): Im Konto (Supabase) liegen nur Einstellungen, die Daten auf dem Gerät und im eigenen Google Drive. Ältere Kontodaten werden bei der ersten Anmeldung aufs Gerät übernommen. Selbst gebaute Apps: `--dart-define=KONTO_URL=… --dart-define=KONTO_KEY=…`.
+- **Konto mit E-Mail und Passwort** (Startadresse und Apps): Im Konto (Supabase) liegen nur Einstellungen, die Daten auf dem Gerät und im eigenen Google Drive. Ältere Kontodaten holt jedes Gerät, das noch keine eigenen Daten hat (seit 0.19.1); neuere Stände aus dem Abgleich haben Vorrang. Selbst gebaute Apps: `--dart-define=KONTO_URL=… --dart-define=KONTO_KEY=…`.
 
 ## Neu in 0.12
 

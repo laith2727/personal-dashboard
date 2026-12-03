@@ -99,6 +99,14 @@ void main() {
     await db.from('extras').insert({'art': 'klein'});
     expect((await db.from('extras').select() as List).map((r) => r['art']), ['klein']);
   });
+
+  test('als alt eingelesene Kontodaten verlieren beim Abgleich gegen jede andere Fassung', () async {
+    final neu = LocalDb(_Mem()), anderes = LocalDb(_Mem());
+    await neu.importJson('{"kunden":[{"id":"k","name":"alt"}]}', alsAlt: true);
+    await anderes.importJson('{"kunden":[{"id":"k","name":"neuer"}]}');
+    await neu.mergeJson(await anderes.snapshotJson());
+    expect((await neu.zeilen('kunden')).single['name'], 'neuer');
+  });
 }
 
 class _Voll implements LocalPersistence {
