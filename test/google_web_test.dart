@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:personal_dashboard/services/google_direkt.dart';
 import 'package:personal_dashboard/services/local_db.dart';
 import 'package:personal_dashboard/services/zugang.dart';
@@ -46,5 +47,15 @@ void main() {
     await GoogleDirekt.setzeZugang('neu', 'g');
     final z = await Zugang.laden();
     expect((z.googleId, z.googleGeheimnis, z.googleWebId), ('neu', 'g', ''));
+  });
+
+  test('Netzfehler nach der Anmeldung: erneut versuchen, am Ende verständlich melden', () async {
+    var n = 0;
+    Future<String> wackelig() async => ++n < 3 ? throw http.ClientException('Failed host lookup') : 'ok';
+    expect(await GoogleDirekt.mitGeduld(wackelig, pause: Duration.zero), 'ok');
+    await expectLater(
+        GoogleDirekt.mitGeduld<void>(() async => throw http.ClientException('x'), frist: Duration.zero, pause: Duration.zero),
+        throwsA(predicate((e) => '$e'.contains('Keine Verbindung zu Google'))));
+    expect(GoogleDirekt.fehlertext(Exception('anderes')), 'anderes');
   });
 }

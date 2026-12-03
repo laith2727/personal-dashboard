@@ -68,7 +68,7 @@ class _AbgleichKarteState extends State<AbgleichKarte> {
       await Abgleich.instance.speichern(e);
       await Abgleich.instance.jetzt();
     } catch (e) {
-      bote.showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+      bote.showSnackBar(SnackBar(content: Text(GoogleDirekt.fehlertext(e))));
     } finally {
       if (mounted) setState(() => _arbeitet = false);
     }
@@ -98,7 +98,7 @@ class _AbgleichKarteState extends State<AbgleichKarte> {
         isExpanded: true,
         decoration: const InputDecoration(labelText: 'Abgleich über'),
         items: [
-          const DropdownMenuItem(value: 'google', child: Text('Google Drive (empfohlen, alle Geräte)')),
+          const DropdownMenuItem(value: 'google', child: Text('Google Drive (empfohlen)')),
           const DropdownMenuItem(value: 'aus', child: Text('Aus')),
           if (_andere && (_ordnerMoeglich || _art == 'ordner'))
             const DropdownMenuItem(value: 'ordner', child: Text('Cloud-Ordner')),
@@ -130,9 +130,9 @@ class _AbgleichKarteState extends State<AbgleichKarte> {
       ],
       if (_art == 'google') const GoogleEinrichtung(mitAnmeldung: false),
       if (_art != 'aus')
-        _feld(_passphrase, 'Passphrase zum Verschlüsseln (empfohlen)',
+        _feld(_passphrase, 'Passphrase (empfohlen)',
             geheim: true,
-            hinweis: 'Auf allen Geräten dieselbe, mindestens 8 Zeichen. Wenn Sie sie vergessen, ist die abgelegte Datei nicht lesbar.'),
+            hinweis: 'Verschlüsselt die abgelegte Datei. Auf allen Geräten dieselbe, mindestens 8 Zeichen. Wenn Sie sie vergessen, ist die abgelegte Datei nicht lesbar.'),
       FilledButton.icon(
         icon: const Icon(Icons.sync),
         label: Text(switch (_art) { 'aus' => 'Speichern', 'google' => 'Mit Google anmelden und abgleichen', _ => 'Speichern und abgleichen' }),

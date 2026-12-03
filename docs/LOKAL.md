@@ -68,6 +68,11 @@ Belege und Bilder liegen in derselben Datei wie Ihre Daten und wandern beim Abgl
 - **Zugänge** als aufklappbare Karten je Dienst, Instagram in drei Schritten.
 - **Startseite** direkt anpassbar; Verknüpfungen legt man selbst an.
 
+## Neu in 1.2.1
+
+- Die Google-Anmeldung wartet bei fehlender Verbindung, bis die App wieder im Vordergrund ist, und erklärt Netzfehler verständlich.
+- Abgeschnittene Beschriftungen im Abgleich und die Schrift der Seitentitel berichtigt.
+
 ## Neu in 1.2
 
 - **Rechnung gestalten:** Bausteine verschieben, Größe, Schrift und Farben anpassen, eigene Texte und Linien, eigenes Logo (Einrichtung, Einstellungen, Editor).

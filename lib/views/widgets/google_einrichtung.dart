@@ -58,7 +58,7 @@ class _GoogleEinrichtungState extends State<GoogleEinrichtung> {
   void _melde(Object e) {
     if (mounted) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '').replaceFirst('FormatException: ', ''))));
+          .showSnackBar(SnackBar(content: Text(GoogleDirekt.fehlertext(e))));
     }
   }
 

@@ -258,7 +258,7 @@ class PersonalDashboardApp extends StatelessWidget {
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: text),
+        titleTextStyle: GoogleFonts.instrumentSans(fontSize: 18, fontWeight: FontWeight.w500, color: text),
       ),
       cardTheme: CardThemeData(
         color: scheme.surfaceContainerLow,

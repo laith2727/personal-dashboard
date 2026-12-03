@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import 'google_abgleich.dart';
+import 'google_direkt.dart';
 import 'konto_sitzung.dart';
 import 'local_db.dart';
 import 'local_persistence_stub.dart' if (dart.library.io) 'local_persistence_io.dart' as persist;
@@ -208,7 +209,7 @@ class Abgleich {
     } catch (e) {
       status.value = AbgleichStatus(
         zuletzt: status.value.zuletzt,
-        fehler: e.toString().replaceFirst(RegExp(r'^(Exception|FormatException): '), ''),
+        fehler: GoogleDirekt.fehlertext(e),
       );
     } finally {
       _laeuft = false;

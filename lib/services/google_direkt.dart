@@ -25,6 +25,28 @@ class GoogleDirekt {
     return base64Url.encode(List.generate(n, (_) => r.nextInt(256))).replaceAll('=', '');
   }
 
+  static const ohneNetz = 'Keine Verbindung zu Google. Prüfen Sie Internet, VPN und Datensparmodus. '
+      'Auf Android erlauben Sie der App unter „Apps“ die Hintergrunddaten und versuchen Sie es erneut.';
+
+  /// Verbindungsfehler verständlich, alles andere unverändert.
+  static String fehlertext(Object e) =>
+      e is http.ClientException ? ohneNetz : e.toString().replaceFirst(RegExp(r'^(Exception|FormatException): '), '');
+
+  /// Direkt nach der Anmeldung liegt die App noch hinter dem Browser; manche Android-Geräte sperren ihr dann das Netz.
+  /// Die Anfrage hat Google dabei nicht erreicht, also erneut versuchen, bis die App wieder vorn ist.
+  static Future<T> mitGeduld<T>(Future<T> Function() f,
+      {Duration frist = const Duration(minutes: 2), Duration pause = const Duration(seconds: 2)}) async {
+    final ende = DateTime.now().add(frist);
+    while (true) {
+      try {
+        return await f();
+      } on http.ClientException {
+        if (DateTime.now().isAfter(ende)) throw Exception(ohneNetz);
+        await Future<void>.delayed(pause);
+      }
+    }
+  }
+
   static Future<Map<String, dynamic>> _tokenAnfrage(http.Client c, Map<String, String> felder) async {
     final r = await c.post(Uri.parse(_token), body: felder);
     final d = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
@@ -145,14 +167,14 @@ class GoogleDirekt {
     });
     final q = antwort.queryParameters;
     if (q['state'] != zustand || q['code'] == null) throw Exception('Die Google-Anmeldung wurde abgebrochen.');
-    final t = await _tokenAnfrage(http.Client(), {
+    final t = await mitGeduld(() => _tokenAnfrage(http.Client(), {
       'code': q['code']!,
       'client_id': z.googleId,
       'client_secret': z.googleGeheimnis,
       'redirect_uri': redirect,
       'grant_type': 'authorization_code',
       'code_verifier': pruefwert,
-    });
+    }));
     if (t['refresh_token'] == null) throw Exception('Google hat keinen Dauerzugriff erteilt.');
     await Zugang.speichern(z.mit({'google_token': t['refresh_token'] as String, 'google_mail': _mail(t['id_token']), 'google_abgleich': '',
       // Google lässt einzelne Rechte abwählen
