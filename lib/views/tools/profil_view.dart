@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../widgets/logo_feld.dart';
 import '../../config/betrieb.dart';
 import '../../models/profil.dart';
 import '../../services/abgleich.dart';
@@ -289,6 +290,16 @@ class _ProfilViewState extends State<ProfilView> {
                 _field('nachname', 'Nachname'),
               ]),
               _abschnitt('Angaben für Angebote und Rechnungen', [
+                const LogoFeld(),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                      icon: const Icon(Icons.design_services_outlined),
+                      label: const Text('Rechnung gestalten'),
+                      onPressed: () => Navigator.pushNamed(context, '/rechnungsdesign')),
+                ),
+                const SizedBox(height: 12),
                 _field('firmenname', 'Firmenname'),
                 _field('inhaber', 'Inhaber/in'),
                 _field('adresse', 'Straße und Hausnummer'),

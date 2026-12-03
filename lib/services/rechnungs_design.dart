@@ -1,0 +1,208 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:image/image.dart' as img;
+import 'package:intl/intl.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+
+import '../models/customer.dart';
+import '../models/dokument.dart';
+import '../models/profil.dart';
+import '../models/rechnungs_layout.dart';
+import 'shotlist_pdf.dart' show pdfSchrift;
+import 'supabase_service.dart';
+
+final _geld = NumberFormat.currency(locale: 'de_DE', symbol: '€');
+final _tag = DateFormat('dd.MM.yyyy');
+
+/// Logo und eigene Vorlage; liegen als Extras bei den Daten und wandern mit dem Abgleich mit.
+class RechnungsDesign {
+  RechnungsDesign._();
+
+  static Future<Uint8List?> logo() async {
+    final e = (await SupabaseService.getExtras('logo')).lastOrNull;
+    return e == null ? null : base64Decode(e.text('daten'));
+  }
+
+  /// Verkleinert auf höchstens 800 × 400 Punkte; PNG, damit freigestellte Logos durchsichtig bleiben.
+  static Uint8List logoAufbereiten(Uint8List roh) {
+    img.Image? bild;
+    try {
+      bild = img.decodeImage(roh);
+    } catch (_) {}
+    if (bild == null) throw const FormatException('Bitte ein Bild als PNG oder JPEG wählen.');
+    bild = img.bakeOrientation(bild);
+    if (bild.width > 800 || bild.height > 400) {
+      final breit = bild.width / 800 >= bild.height / 400;
+      bild = img.copyResize(bild, width: breit ? 800 : null, height: breit ? null : 400, interpolation: img.Interpolation.average);
+    }
+    bild.exif = img.ExifData();
+    final png = img.encodePng(bild, level: 9);
+    if (png.length > 600000) throw const FormatException('Das Logo bleibt zu groß. Bitte ein einfacheres Bild wählen.');
+    return png;
+  }
+
+  static Future<void> speichereLogo(Uint8List? png) async {
+    for (final e in await SupabaseService.getExtras('logo')) {
+      await SupabaseService.deleteExtra(e.id);
+    }
+    if (png != null) await SupabaseService.saveExtra('logo', {'daten': base64Encode(png)});
+  }
+
+  static Future<RechnungsLayout?> layout() async {
+    final e = (await SupabaseService.getExtras('rechnungslayout')).lastOrNull;
+    return e == null ? null : RechnungsLayout.fromJson(e.daten);
+  }
+
+  static Future<void> speichereLayout(RechnungsLayout? l) async {
+    final alt = await SupabaseService.getExtras('rechnungslayout');
+    if (l == null) {
+      for (final e in alt) {
+        await SupabaseService.deleteExtra(e.id);
+      }
+    } else {
+      await SupabaseService.saveExtra('rechnungslayout', l.toJson(), id: alt.lastOrNull?.id ?? '');
+    }
+  }
+}
+
+List<String> _voll(List<String?> z) => [
+      for (final x in z)
+        if ((x ?? '').isNotEmpty) x!
+    ];
+
+/// Was in einem Baustein steht; Editor und PDF zeigen dasselbe.
+List<String> bausteinZeilen(Baustein b, Dokument d, Profil p, Customer? k) {
+  final rechnung = d.typ == 'rechnung';
+  final gesamt = _geld.format(p.kleinunternehmer ? d.netto : d.brutto);
+  return switch (b.art) {
+    'absender' => _voll([p.firmenname, p.inhaber, p.adresse, p.plzOrt, p.email, p.telefon]),
+    'empfaenger' => k == null ? const [] : _voll([k.unternehmen, k.name, k.adresse, k.plzOrt]),
+    'titel' => ['${rechnung ? 'Rechnung' : 'Angebot'} ${d.nummer}'],
+    'datum' => [
+        'Datum: ${_tag.format(d.datum)}${d.faelligAm == null ? '' : '   ·   ${rechnung ? 'Zahlbar bis' : 'Gültig bis'}: ${_tag.format(d.faelligAm!)}'}'
+      ],
+    'summen' => [
+        'Netto: ${_geld.format(d.netto)}',
+        if (!p.kleinunternehmer && d.ustSatz > 0) 'USt ${d.ustSatz.toStringAsFixed(0)} %: ${_geld.format(d.ust)}',
+        'Gesamt: $gesamt',
+      ],
+    'hinweis' => _voll([if (p.kleinunternehmer) 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.', d.notizen]),
+    'fusszeile' => [
+        _voll([
+          if ((p.steuernummer ?? '').isNotEmpty) 'Steuernr.: ${p.steuernummer}',
+          if ((p.ustId ?? '').isNotEmpty) 'USt-IdNr.: ${p.ustId}',
+          if ((p.iban ?? '').isNotEmpty) 'IBAN: ${p.iban}',
+          if ((p.bic ?? '').isNotEmpty) 'BIC: ${p.bic}',
+        ]).join('  ·  ')
+      ],
+    'text' => [
+        b.text
+            .replaceAll('{nummer}', d.nummer)
+            .replaceAll('{datum}', _tag.format(d.datum))
+            .replaceAll('{kunde}', k?.name ?? '')
+            .replaceAll('{gesamt}', gesamt)
+      ],
+    _ => const [],
+  };
+}
+
+/// PDF nach eigener Vorlage. Die Positionen wachsen nach unten; was darunter liegt, rückt mit.
+Future<Uint8List> gestaltetesPdf(Dokument d, Profil p, Customer? k, RechnungsLayout l, Uint8List? logo) async {
+  final tabelle = l.von('positionen');
+  final sichtbar = l.bausteine.where((b) => b.sichtbar && b.art != 'positionen').toList();
+  final fuss = sichtbar.where((b) => b.art == 'fusszeile').toList();
+  final oben = sichtbar.where((b) => b.art != 'fusszeile' && b.y < tabelle.y).toList();
+  final unten = sichtbar.where((b) => b.art != 'fusszeile' && b.y >= tabelle.y).toList();
+
+  pw.Widget inhalt(Baustein b) {
+    final farbe = PdfColor.fromInt(b.farbe);
+    if (b.art == 'linie') return pw.Container(color: farbe);
+    if (b.art == 'logo') {
+      return logo == null ? pw.SizedBox() : pw.Image(pw.MemoryImage(logo), fit: pw.BoxFit.contain, alignment: _bild(b.ausrichtung));
+    }
+    final zeilen = bausteinZeilen(b, d, p, k);
+    return pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, mainAxisSize: pw.MainAxisSize.min, children: [
+      for (var i = 0; i < zeilen.length; i++)
+        pw.Text(zeilen[i],
+            textAlign: _text(b.ausrichtung),
+            style: pw.TextStyle(
+                fontSize: b.groesse,
+                color: farbe,
+                fontWeight: b.fett || (b.art == 'summen' && i == zeilen.length - 1) ? pw.FontWeight.bold : pw.FontWeight.normal)),
+    ]);
+  }
+
+  pw.Widget flaeche(List<Baustein> teile, double ab, double hoehe) => pw.SizedBox(
+      width: seitenBreite,
+      height: hoehe,
+      child: pw.Stack(children: [
+        for (final b in teile)
+          pw.Positioned(
+              left: b.x,
+              top: b.y - ab,
+              child: pw.SizedBox(width: b.w, height: b.art == 'logo' || b.art == 'linie' ? b.h : null, child: inhalt(b))),
+      ]));
+  double ende(List<Baustein> teile, double ab) => teile.fold(0.0, (m, b) => b.y + b.h - ab > m ? b.y + b.h - ab : m);
+
+  final start = tabelle.y + tabelle.h;
+  final untenAb = unten.fold<double>(start, (m, b) => b.y < m ? b.y : m);
+  final abstand = (untenAb - start).clamp(12.0, 80.0);
+
+  pw.Widget zelle(String t, {bool fett = false, bool rechts = false}) => pw.Padding(
+      padding: const pw.EdgeInsets.symmetric(vertical: 5, horizontal: 4),
+      child: pw.Text(t,
+          textAlign: rechts ? pw.TextAlign.right : pw.TextAlign.left,
+          style: pw.TextStyle(
+              fontSize: tabelle.groesse,
+              color: PdfColor.fromInt(tabelle.farbe),
+              fontWeight: fett ? pw.FontWeight.bold : pw.FontWeight.normal)));
+
+  final doc = pw.Document(theme: await pdfSchrift());
+  doc.addPage(pw.MultiPage(
+    maxPages: 40,
+    pageTheme: pw.PageTheme(
+      pageFormat: PdfPageFormat.a4,
+      margin: pw.EdgeInsets.only(bottom: fuss.isEmpty ? 40 : (seitenHoehe - fuss.first.y + 8).clamp(40.0, 240.0)),
+      buildForeground: (_) => pw.FullPage(ignoreMargins: true, child: flaeche(fuss, 0, seitenHoehe)),
+    ),
+    header: (c) => c.pageNumber == 1 ? pw.SizedBox() : pw.SizedBox(height: 40),
+    build: (_) => [
+      flaeche(oben, 0, tabelle.y),
+      pw.Padding(
+        padding: pw.EdgeInsets.only(left: tabelle.x, right: (seitenBreite - tabelle.x - tabelle.w).clamp(0.0, seitenBreite)),
+        child: pw.Table(
+          columnWidths: const {
+            0: pw.FlexColumnWidth(5),
+            1: pw.FlexColumnWidth(1.2),
+            2: pw.FlexColumnWidth(1.8),
+            3: pw.FlexColumnWidth(1.8)
+          },
+          border: const pw.TableBorder(
+              horizontalInside: pw.BorderSide(color: PdfColors.grey300), bottom: pw.BorderSide(color: PdfColors.grey500)),
+          children: [
+            pw.TableRow(repeat: true, decoration: pw.BoxDecoration(color: PdfColor.fromInt(l.akzent)), children: [
+              zelle('Beschreibung', fett: true),
+              zelle('Menge', fett: true, rechts: true),
+              zelle('Einzelpreis', fett: true, rechts: true),
+              zelle('Summe', fett: true, rechts: true),
+            ]),
+            for (final pos in d.positionen)
+              pw.TableRow(children: [
+                zelle(pos.beschreibung),
+                zelle(NumberFormat('#,##0.##', 'de_DE').format(pos.menge), rechts: true),
+                zelle(_geld.format(pos.einzelpreis), rechts: true),
+                zelle(_geld.format(pos.summe), rechts: true),
+              ]),
+          ],
+        ),
+      ),
+      if (unten.isNotEmpty) ...[pw.SizedBox(height: abstand), flaeche(unten, untenAb, ende(unten, untenAb))],
+    ],
+  ));
+  return doc.save();
+}
+
+pw.TextAlign _text(String a) => a == 'rechts' ? pw.TextAlign.right : (a == 'mitte' ? pw.TextAlign.center : pw.TextAlign.left);
+pw.Alignment _bild(String a) => a == 'rechts' ? pw.Alignment.topRight : (a == 'mitte' ? pw.Alignment.topCenter : pw.Alignment.topLeft);

@@ -449,6 +449,10 @@ class _DokumenteViewState extends State<DokumenteView>
           tabs: const [Tab(text: 'Angebote'), Tab(text: 'Rechnungen')],
         ),
         actions: [
+          IconButton(
+              tooltip: 'Rechnung gestalten',
+              icon: const Icon(Icons.design_services_outlined),
+              onPressed: () => Navigator.pushNamed(context, '/rechnungsdesign')),
           IconButton(tooltip: 'Preisrechner', icon: const Icon(Icons.calculate_outlined), onPressed: _loading ? null : _rechner),
           IconButton(
             tooltip: 'Firmendaten',

@@ -10,6 +10,8 @@ import '../views/widgets/teilen_dialog.dart';
 import '../models/customer.dart';
 import '../models/dokument.dart';
 import '../models/profil.dart';
+import '../models/rechnungs_layout.dart';
+import 'rechnungs_design.dart';
 import '../models/vertrag.dart';
 
 class PdfHelper {
@@ -23,6 +25,14 @@ class PdfHelper {
 
   static Future<Uint8List> build(
       Dokument d, Profil p, Customer? kunde) async {
+    // mit eigenem Logo oder eigener Vorlage gilt die gestaltete Fassung
+    Uint8List? logo;
+    RechnungsLayout? vorlage;
+    try {
+      logo = await RechnungsDesign.logo();
+      vorlage = await RechnungsDesign.layout();
+    } catch (_) {} // ohne Datenzugriff bleibt die Standardrechnung
+    if (logo != null || vorlage != null) return gestaltetesPdf(d, p, kunde, vorlage ?? RechnungsLayout.standard(), logo);
     pw.ThemeData? theme;
     try {
       theme = pw.ThemeData.withFont(

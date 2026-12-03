@@ -226,6 +226,16 @@ const hilfeThemen = <HilfeThema>[
   ], route: '/planer'),
 
   // Geschäft
+  HilfeThema('Geschäft', 'Rechnung gestalten und Logo', 'Eigene Vorlage für Angebote und Rechnungen.', [
+    'Ihr Logo laden Sie bei der Einrichtung, unter „Einstellungen“, „Profil“, oder im Editor hoch. Die App verkleinert es passend.',
+    'Öffnen Sie „Angebote und Rechnungen“ und tippen Sie oben auf „Rechnung gestalten“.',
+    'Ziehen Sie Bausteine mit dem Finger oder der Maus. Am Eckgriff ändern Sie die Größe.',
+    'Beim ausgewählten Baustein stellen Sie Schriftgröße, Fett, Ausrichtung und Farbe ein. Mit „Text“ und „Linie“ fügen Sie eigene Elemente hinzu.',
+    'Eigene Texte kennen die Platzhalter {nummer}, {datum}, {kunde} und {gesamt}.',
+    'Das PDF-Symbol zeigt eine Vorschau mit Beispieldaten. Erst „Speichern“ übernimmt die Vorlage; das Symbol daneben stellt die Standardvorlage wieder her.',
+    'Viele Positionen laufen auf weitere Seiten, was darunter liegt, rückt mit.',
+  ], route: '/rechnungsdesign'),
+
   HilfeThema(
       'Geschäft',
       'Angebote und Rechnungen',

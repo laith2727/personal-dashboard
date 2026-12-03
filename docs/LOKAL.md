@@ -68,6 +68,10 @@ Belege und Bilder liegen in derselben Datei wie Ihre Daten und wandern beim Abgl
 - **Zugänge** als aufklappbare Karten je Dienst, Instagram in drei Schritten.
 - **Startseite** direkt anpassbar; Verknüpfungen legt man selbst an.
 
+## Neu in 1.2
+
+- **Rechnung gestalten:** Bausteine verschieben, Größe, Schrift und Farben anpassen, eigene Texte und Linien, eigenes Logo (Einrichtung, Einstellungen, Editor).
+
 ## Neu in 1.1
 
 - **Stoppuhr als Mitteilung (Android):** Der laufende Timer steht mit mitlaufender Zeit in der Mitteilungsleiste.

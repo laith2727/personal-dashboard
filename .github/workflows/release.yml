@@ -98,3 +98,9 @@ jobs:
         with:
           files: dateien/*
           generate_release_notes: true
+      # „Latest“ trägt immer die höchste Version, auch wenn ein älterer Bau später fertig wird
+      - name: Neueste Version als Latest markieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release edit "$(gh release list --limit 50 --json tagName -q '.[].tagName' | sort -V | tail -1)" --latest

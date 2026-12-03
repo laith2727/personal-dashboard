@@ -1,0 +1,73 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:personal_dashboard/models/customer.dart';
+import 'package:personal_dashboard/models/dokument.dart';
+import 'package:personal_dashboard/models/profil.dart';
+import 'package:personal_dashboard/models/rechnungs_layout.dart';
+import 'package:personal_dashboard/services/local_db.dart';
+import 'package:personal_dashboard/services/rechnungs_design.dart';
+import 'package:personal_dashboard/views/tools/rechnungs_editor_view.dart';
+
+class _Mem implements LocalPersistence {
+  String? d;
+  @override
+  Future<String?> load() async => d;
+  @override
+  Future<void> save(String j) async => d = j;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => LocalDb.instance = LocalDb(_Mem()));
+
+  test('Vorlage bleibt auf der Seite und bekommt fehlende Pflichtteile zurück', () {
+    final l = RechnungsLayout.fromJson({
+      'bausteine': [
+        {'id': 'x', 'art': 'text', 'x': 9999, 'y': -5, 'w': 100, 'h': 20, 'text': 'Hallo {kunde}'}
+      ]
+    });
+    final t = l.bausteine.first;
+    expect((t.x, t.y), (seitenBreite - 100, 0));
+    expect(l.von('positionen').w, greaterThan(0));
+    expect(bausteinZeilen(t, Dokument(typ: 'rechnung', nummer: '1', datum: DateTime(2026)), Profil(userId: ''), Customer(name: 'Eva')), ['Hallo Eva']);
+  });
+
+  test('Logo wird verkleinert, speichern und entfernen geht', () async {
+    final png = RechnungsDesign.logoAufbereiten(img.encodePng(img.Image(width: 3000, height: 600)));
+    final b = img.decodePng(png)!;
+    expect((b.width, b.height), (800, 160));
+    await RechnungsDesign.speichereLogo(png);
+    expect(await RechnungsDesign.logo(), png);
+    await RechnungsDesign.speichereLogo(null);
+    expect(await RechnungsDesign.logo(), isNull);
+    expect(() => RechnungsDesign.logoAufbereiten(utf8.encode('nein')), throwsFormatException);
+  });
+
+  test('PDF nach eigener Vorlage, auch mit vielen Positionen', () async {
+    await initializeDateFormatting('de_DE');
+    final d = Dokument(typ: 'rechnung', nummer: 'R-1', datum: DateTime(2026, 12, 3), positionen: [for (var i = 0; i < 120; i++) Position(beschreibung: 'P$i', einzelpreis: 1)]);
+    final pdf = await gestaltetesPdf(d, Profil(userId: '', iban: 'DE00'), null, RechnungsLayout.standard(), img.encodePng(img.Image(width: 80, height: 40)));
+    expect(ascii.decode(pdf.sublist(0, 4)), '%PDF');
+  });
+
+  for (final breite in [390.0, 1200.0]) {
+    testWidgets('Editor bei Breite $breite: Baustein ziehen verschiebt ihn', (t) async {
+      await initializeDateFormatting('de_DE');
+      t.view.physicalSize = Size(breite, 844);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(const MaterialApp(home: RechnungsEditorView()));
+      await t.pumpAndSettle();
+      final titel = find.byKey(const ValueKey('titel'));
+      final vorher = t.getTopLeft(titel);
+      await t.drag(titel, const Offset(0, 60));
+      await t.pumpAndSettle();
+      expect(t.getTopLeft(titel).dy, greaterThan(vorher.dy + 20));
+      expect(t.takeException(), isNull);
+    });
+  }
+}

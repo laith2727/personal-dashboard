@@ -42,6 +42,7 @@ import 'views/tools/posten_view.dart';
 import 'views/widgets/app_laden.dart';
 import 'views/tools/shotlist_view.dart';
 import 'views/tools/shotlists_view.dart';
+import 'views/tools/rechnungs_editor_view.dart';
 import 'views/widgets/kalkulation_formular.dart';
 import 'views/tools/galerien_view.dart';
 import 'views/tools/planer_view.dart';
@@ -150,6 +151,8 @@ class PersonalDashboardApp extends StatelessWidget {
         page = _guard(() => const PostenView(), path);
       case '/laden':
         page = const LadenView();
+      case '/rechnungsdesign':
+        page = _guard(() => const RechnungsEditorView(), path);
       case '/shotlists':
         page = _guard(() => const ShotlistsView(), path);
       case '/rechner':
