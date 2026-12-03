@@ -6,6 +6,9 @@ import 'package:http/testing.dart';
 import 'package:personal_dashboard/models/customer.dart';
 import 'package:personal_dashboard/models/extra.dart';
 import 'package:personal_dashboard/services/galerie.dart';
+import 'package:personal_dashboard/services/google_drive.dart';
+import 'package:personal_dashboard/services/local_db.dart';
+import 'package:personal_dashboard/services/supabase_service.dart';
 import 'package:personal_dashboard/services/nextcloud.dart';
 
 void main() {
@@ -42,8 +45,34 @@ void main() {
   test('Nachricht an den Kunden', () {
     final g = Extra(art: 'galerie', daten: {'titel': 'Feier', 'link': 'https://c.de/s/1', 'passwort': 'pw', 'ablauf': '2027-01-31'});
     final t = galerieNachricht(g, Customer(name: 'Kim'), 'Max');
+    final d = Extra(art: 'galerie', daten: {'titel': 'Kim & Jo', 'link': 'https://drive.google.com/x', 'freigabe': 'drive:abc'});
+    expect(galerieLink(d, apiSchluessel: '', seite: 'https://s.de'), 'https://drive.google.com/x');
+    final u = Uri.parse(galerieLink(d, apiSchluessel: 'AIza_1', seite: 'https://s.de', absender: 'Max'));
+    expect(u.path, '/galerie.html');
+    expect(Uri.splitQueryString(u.fragment), {'o': 'abc', 'k': 'AIza_1', 't': 'Kim & Jo', 'v': 'Max'});
     expect(t, allOf(contains('Guten Tag Kim,'), contains('Passwort: pw'), contains('31.01.2027'), endsWith('Max')));
     expect(galerieAbgelaufen(g, DateTime(2027, 1, 31, 23)), isFalse);
     expect(galerieAbgelaufen(g, DateTime(2027, 2, 1)), isTrue);
   });
+
+  test('Neuer Kunde bekommt eine Galerie mit Ordner und Link in Drive', () async {
+    LocalDb.instance = LocalDb(_Speicher());
+    final id = await SupabaseService.saveCustomer(Customer(name: 'Kim', createdAt: DateTime(2026)));
+    expect(id, (await SupabaseService.getCustomers()).single.id);
+    final drive = GoogleDrive(
+        anmeldung: (_) async => {},
+        client: MockClient((r) async => http.Response(
+            jsonEncode(r.method == 'GET' && r.url.query.contains('webViewLink') ? {'webViewLink': 'https://drive.google.com/o1'} : {'id': 'o1', 'files': [{'id': 'oben'}]}), 200)));
+    await kundenGalerie(Customer(id: id, name: 'Kim', createdAt: DateTime(2026)), drive: drive);
+    final g = (await SupabaseService.getExtras('galerie')).single;
+    expect((g.text('kunde_id'), g.text('freigabe'), g.text('link')), (id, 'drive:o1', 'https://drive.google.com/o1'));
+  });
+}
+
+class _Speicher implements LocalPersistence {
+  String? inhalt;
+  @override
+  Future<String?> load() async => inhalt;
+  @override
+  Future<void> save(String json) async => inhalt = json;
 }

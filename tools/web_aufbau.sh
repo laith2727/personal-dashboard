@@ -10,7 +10,7 @@ mv "$tmp/app" build/web/app
 rmdir "$tmp"
 for f in impressum.html datenschutz.html nutzungsbedingungen.html oauth icons favicon.png sw.js manifest.json; do cp -R "build/web/app/$f" build/web/; done
 cp build/web/app/google*.html build/web/
-cp site/seite.css site/index.html site/download.html build/web/
+cp site/seite.css site/index.html site/download.html site/galerie.html build/web/
 cp assets/google_fonts/InstrumentSans-Regular.ttf build/web/schrift/regular.ttf
 cp assets/google_fonts/InstrumentSans-Medium.ttf build/web/schrift/medium.ttf
 version="$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' pubspec.yaml)"

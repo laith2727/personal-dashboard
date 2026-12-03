@@ -208,8 +208,11 @@ const hilfeThemen = <HilfeThema>[
   HilfeThema('Arbeit', 'Galerien für Kunden', 'Bilder über Ihre eigene Cloud teilen.', [
     'Mit eigener Nextcloud oder ownCloud (installierte App): Öffnen Sie „Galerien“, „Cloud verbinden“, und tragen Sie Adresse, Benutzername und ein App-Passwort ein. Das App-Passwort erzeugen Sie in der Cloud unter „Einstellungen“, „Sicherheit“.',
     '„Neue Galerie“: Titel, Kunde und Projekt wählen, Dateien auswählen, auf Wunsch Passwort und Ablaufdatum setzen. Die App lädt in den Ordner „Galerien“ und erzeugt einen Link zum Ansehen und Herunterladen.',
-    'Mit Google Drive (Mac und Windows): Richten Sie den Google-Zugang wie unter „Google-Kalender und Gmail verbinden“ ein und aktivieren Sie zusätzlich die „Google Drive API“. Tippen Sie in „Galerien“ auf „Google Drive verbinden“ und setzen Sie bei der Anmeldung den Haken für Drive. War Google schon verbunden, verbinden Sie dort neu.',
+    'Mit Google Drive (installierte App): Richten Sie den Google-Zugang wie unter „Google-Kalender und Gmail verbinden“ ein und aktivieren Sie zusätzlich die „Google Drive API“. Tippen Sie in „Galerien“ auf „Google Drive verbinden“ und setzen Sie bei der Anmeldung den Haken für Drive. War Google schon verbunden, verbinden Sie dort neu.',
     'Die App sieht in Drive nur Dateien, die sie selbst angelegt hat. Sie legt den Ordner „Galerien (Personal Dashboard)“ an. Passwort und Ablaufdatum gibt es bei Drive-Links nicht.',
+    'Ist Google Drive verbunden, legt die App beim Anlegen eines Kunden gleich seine Galerie an. Dateien laden Sie über „Bearbeiten“, „Weitere Dateien hinzufügen“ nach.',
+    'Eine eigene Galerieseite statt des Drive-Ordners bekommen Sie über „Eigene Galerieseite“: Dort legen Sie in wenigen Schritten einen auf die Web-Adresse beschränkten API-Schlüssel an. Danach führen „Link kopieren“ und „Per E-Mail senden“ auf diese Seite. Kunden brauchen kein Google-Konto.',
+    'Der kostenlose Speicher von Google (15 GB) gilt zusammen für Drive, Gmail und Google Fotos.',
     'Mit anderen Clouds (Dropbox, pCloud, WeTransfer und weitere): Laden Sie dort hoch, kopieren Sie den Freigabelink und fügen Sie ihn in „Neue Galerie“ ein.',
     'Im Menü der Galerie: „Link kopieren“, „Nachricht kopieren“ oder „Per E-Mail senden“. Die Nachricht enthält Link, Passwort und Ablaufdatum. Sicherer ist es, das Passwort auf einem zweiten Weg zu schicken.',
     'Die Galerien erscheinen auch beim Kunden und auf der Projektseite.',

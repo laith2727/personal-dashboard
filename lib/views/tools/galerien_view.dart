@@ -7,10 +7,12 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../config/betrieb.dart';
 import '../../models/customer.dart';
 import '../../models/extra.dart';
 import '../../models/profil.dart';
 import '../../models/project.dart';
+import '../../services/abgleich.dart';
 import '../../services/galerie.dart';
 import '../../services/google_direkt.dart';
 import '../../services/google_drive.dart';
@@ -64,7 +66,7 @@ class _GalerieListeState extends State<GalerieListe> {
         SupabaseService.getProjects(),
         SupabaseService.getProfil(),
       ]);
-      final z = _kannLaden ? await Zugang.laden() : Zugang();
+      final z = await Zugang.laden();
       if (!mounted) return;
       setState(() {
         _galerien = (r[0] as List<Extra>)
@@ -90,7 +92,7 @@ class _GalerieListeState extends State<GalerieListe> {
   Customer? _kunde(String id) => _kunden.where((k) => k.id == id).firstOrNull;
 
   /// Die verbundenen Clouds, in die hochgeladen werden kann.
-  Map<String, Speicherziel Function()> get _ziele => {
+  Map<String, Speicherziel Function()> get _ziele => !_kannLaden ? {} : {
         if (_zugang.cloudPasswort.isNotEmpty) 'Nextcloud': () => Nextcloud(_zugang.cloudAdresse, _zugang.cloudNutzer, _zugang.cloudPasswort),
         if (_zugang.googleDrive) 'Google Drive': GoogleDrive.new,
       };
@@ -107,6 +109,56 @@ class _GalerieListeState extends State<GalerieListe> {
     } catch (e) {
       _melde(e);
     }
+  }
+
+  String get _absender => [_profil.vorname, _profil.nachname].where((t) => (t ?? '').isNotEmpty).join(' ');
+
+  static String get _seite => kIsWeb ? Uri.base.origin : Betrieb.webAdresse;
+
+  String _linkFuer(Extra g) => galerieLink(g, apiSchluessel: _zugang.googleApiSchluessel, seite: _seite, absender: _absender);
+
+  /// API-Schlüssel hinterlegen, mit dem Drive-Galerien eine eigene Seite bekommen.
+  Future<void> _galerieseite() async {
+    final feld = TextEditingController(text: _zugang.googleApiSchluessel);
+    final erlaubt = '$_seite/*';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Eigene Galerieseite'),
+        content: SizedBox(
+          width: 440,
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Ohne Schlüssel sieht der Kunde den Ordner in Google Drive. Mit Schlüssel bekommt jede Drive-Galerie eine eigene Seite.\n\n'
+                  '1. Öffnen Sie in Ihrem Google-Cloud-Projekt „Anmeldedaten“ und wählen Sie „Anmeldedaten erstellen“, „API-Schlüssel“.\n'
+                  '2. Beschränken Sie ihn auf „Websites“ und tragen Sie die Adresse unten ein.\n'
+                  '3. Beschränken Sie ihn auf die „Google Drive API“.\n'
+                  '4. Fügen Sie den Schlüssel hier ein. Er steht in den Links an Ihre Kunden, deshalb sind beide Beschränkungen wichtig.'),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, children: [
+                TextButton.icon(
+                    icon: const Icon(Icons.open_in_new),
+                    label: const Text('Anmeldedaten öffnen'),
+                    onPressed: () => launchUrl(Uri.parse('https://console.cloud.google.com/apis/credentials'), mode: LaunchMode.externalApplication)),
+                TextButton.icon(icon: const Icon(Icons.copy), label: Text(erlaubt), onPressed: () => Clipboard.setData(ClipboardData(text: erlaubt))),
+              ]),
+              const SizedBox(height: 8),
+              TextField(controller: feld, autocorrect: false, decoration: const InputDecoration(labelText: 'API-Schlüssel')),
+            ]),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Abbrechen')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Speichern')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final wert = feld.text.trim();
+    if (wert.isNotEmpty && !RegExp(r'^[\w-]+$').hasMatch(wert)) return _melde('Das ist kein API-Schlüssel. Kopieren Sie ihn ohne weitere Zeichen.');
+    await Zugang.speichern((await Zugang.laden()).mit({'google_api_key': wert}));
+    Abgleich.instance.jetzt();
+    await _laden();
   }
 
   Future<void> _verbinden() async {
@@ -209,14 +261,11 @@ class _GalerieListeState extends State<GalerieListe> {
 
   Future<void> _aktion(String a, Extra g) async {
     final k = _kunde(g.text('kunde_id'));
-    final absender = [_profil.vorname, _profil.nachname]
-        .where((t) => (t ?? '').isNotEmpty)
-        .join(' ');
-    final text = galerieNachricht(g, k, absender);
+    final text = galerieNachricht(g, k, _absender, _linkFuer(g));
     try {
       switch (a) {
         case 'link':
-          await _kopieren(g.text('link'), 'Link kopiert');
+          await _kopieren(_linkFuer(g), 'Link kopiert');
         case 'text':
           await _kopieren(text, 'Nachricht kopiert');
         case 'mail':
@@ -266,6 +315,11 @@ class _GalerieListeState extends State<GalerieListe> {
         if (_kannLaden && !_zugang.googleDrive)
           OutlinedButton.icon(onPressed: _verbindeDrive, icon: const Icon(Icons.add_to_drive), label: const Text('Google Drive verbinden')),
         if (_zugang.googleDrive) Chip(avatar: const Icon(Icons.add_to_drive, size: 16), label: Text('Drive: ${_zugang.googleMail}')),
+        if (_zugang.googleToken.isNotEmpty || _zugang.googleApiSchluessel.isNotEmpty)
+          OutlinedButton.icon(
+              onPressed: _galerieseite,
+              icon: Icon(_zugang.googleApiSchluessel.isEmpty ? Icons.web_outlined : Icons.check),
+              label: const Text('Eigene Galerieseite')),
         if (_kannLaden)
           OutlinedButton.icon(
               onPressed: _verbinden,
@@ -295,7 +349,7 @@ class _GalerieListeState extends State<GalerieListe> {
               if (g.text('passwort').isNotEmpty) 'mit Passwort',
             ].join(' · ')),
             onTap: () async {
-              final a = Link.adresse(g.text('link'));
+              final a = Link.adresse(_linkFuer(g));
               if (a == null ||
                   !await launchUrl(Uri.parse(a),
                       mode: LaunchMode.externalApplication))
@@ -374,9 +428,13 @@ class _GalerieDialogState extends State<_GalerieDialog> {
   List<PlatformFile> _dateien = [];
   String? _stand, _fehler;
 
-  late String _ziel = widget.ziele.keys.firstOrNull ?? '';
+  late String _ziel = _nachladen ? 'Google Drive' : widget.ziele.keys.firstOrNull ?? '';
 
   bool get _neuMitCloud => widget.galerie == null && widget.ziele.isNotEmpty;
+
+  /// Eine vorhandene Drive-Galerie, in die weitere Dateien können.
+  bool get _nachladen =>
+      (widget.galerie?.text('freigabe') ?? '').startsWith(GoogleDrive.kennung) && widget.ziele.containsKey('Google Drive');
   bool get _driveUpload => _dateien.isNotEmpty && _ziel == 'Google Drive';
 
   static String? _wert(String? id, Iterable<String> vorhanden) =>
@@ -411,7 +469,7 @@ class _GalerieDialogState extends State<_GalerieDialog> {
     var link = _link.text.trim();
     var freigabe = widget.galerie?.text('freigabe') ?? '';
     var anzahl = widget.galerie?.zahl('anzahl') ?? 0;
-    final laden = _neuMitCloud && _dateien.isNotEmpty;
+    final laden = (_neuMitCloud || _nachladen) && _dateien.isNotEmpty;
     if (!laden) {
       final a = Link.adresse(link);
       if (a == null)
@@ -428,7 +486,9 @@ class _GalerieDialogState extends State<_GalerieDialog> {
     try {
       if (laden) {
         final c = widget.ziele[_ziel]!();
-        final ordner = await c.galerieOrdner(titel, DateTime.now());
+        final ordner = _nachladen
+            ? freigabe.substring(GoogleDrive.kennung.length)
+            : await c.galerieOrdner(titel, DateTime.now());
         for (var i = 0; i < _dateien.length; i++) {
           final d = _dateien[i];
           if (mounted)
@@ -436,8 +496,12 @@ class _GalerieDialogState extends State<_GalerieDialog> {
                 _stand = 'Lade ${i + 1} von ${_dateien.length}: ${d.name}');
           await c.lade(ordner, d.name, d.readStream!, d.size);
         }
-        (link, freigabe) = await c.teile(ordner, passwort: _driveUpload ? '' : _passwort.text.trim(), ablauf: _driveUpload ? null : _ablauf);
-        anzahl = _dateien.length;
+        if (_nachladen) {
+          anzahl += _dateien.length;
+        } else {
+          (link, freigabe) = await c.teile(ordner, passwort: _driveUpload ? '' : _passwort.text.trim(), ablauf: _driveUpload ? null : _ablauf);
+          anzahl = _dateien.length;
+        }
       }
       await SupabaseService.saveExtra(
           'galerie',
@@ -512,8 +576,8 @@ class _GalerieDialogState extends State<_GalerieDialog> {
                   onChanged: laeuft ? null : (v) => _projekt = v,
                 ),
                 const SizedBox(height: 12),
-                if (_neuMitCloud) ...[
-                  if (widget.ziele.length > 1) ...[
+                if (_neuMitCloud || _nachladen) ...[
+                  if (_neuMitCloud && widget.ziele.length > 1) ...[
                     SegmentedButton<String>(
                       segments: [for (final n in widget.ziele.keys) ButtonSegment(value: n, label: Text(n))],
                       selected: {_ziel},
@@ -525,7 +589,7 @@ class _GalerieDialogState extends State<_GalerieDialog> {
                       onPressed: laeuft ? null : _waehlen,
                       icon: const Icon(Icons.upload_file),
                       label: Text(_dateien.isEmpty
-                          ? 'Dateien zu $_ziel laden'
+                          ? (_nachladen ? 'Weitere Dateien hinzufügen' : 'Dateien zu $_ziel laden')
                           : '${_dateien.length} Dateien gewählt')),
                   const SizedBox(height: 12),
                 ],

@@ -27,6 +27,9 @@ class Zugang {
   /// Darf die Google-Anmeldung auch in Drive schreiben?
   bool get googleDrive => googleToken.isNotEmpty && _w['google_drive'] == '1';
 
+  /// Eigener, auf die Web-Adresse beschränkter API-Schlüssel; damit bekommen Drive-Galerien eine eigene Seite.
+  String get googleApiSchluessel => _w['google_api_key'] ?? '';
+
   /// Eigene Nextcloud für Galerien (App-Passwort).
   String get cloudAdresse => _w['cloud_adresse'] ?? '';
   String get cloudNutzer => _w['cloud_nutzer'] ?? '';

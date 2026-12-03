@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../services/kunden_import.dart';
@@ -13,6 +14,9 @@ import '../../models/calendar.dart';
 import '../../models/customer.dart';
 import '../../models/dokument.dart';
 import '../../models/project.dart';
+import '../../services/galerie.dart';
+import '../../services/google_direkt.dart';
+import '../../services/zugang.dart';
 import '../../services/supabase_service.dart';
 import '../widgets/confirm.dart';
 import '../widgets/leer.dart';
@@ -393,8 +397,17 @@ class _CustomerFormState extends State<_CustomerForm> {
       createdAt: base?.createdAt ?? DateTime.now(),
     );
     try {
-      await SupabaseService.saveCustomer(customer);
+      final id = await SupabaseService.saveCustomer(customer);
+      String? ohneGalerie;
+      if (base == null && !kIsWeb && (await Zugang.laden()).googleDrive) {
+        try {
+          await kundenGalerie(Customer(id: id, name: customer.name, createdAt: customer.createdAt));
+        } catch (e) {
+          ohneGalerie = 'Der Kunde ist gespeichert, die Galerie in Drive ließ sich nicht anlegen: ${GoogleDirekt.fehlertext(e)}';
+        }
+      }
       if (!mounted) return;
+      if (ohneGalerie != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ohneGalerie)));
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;

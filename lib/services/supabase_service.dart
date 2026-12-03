@@ -84,15 +84,18 @@ class SupabaseService {
         .toList();
   }
 
-  static Future<void> saveCustomer(Customer c) async {
+  /// Gibt die Kennung des Kunden zurück.
+  static Future<String> saveCustomer(Customer c) async {
     final data = {...c.toJson(), 'user_id': _uid};
+    var id = c.id;
     await _limited(() async {
       if (c.id.isEmpty) {
-        await _db.from('kunden').insert(data);
+        id = '${(await _db.from('kunden').insert(data).select().single())['id']}';
       } else {
         await _db.from('kunden').update(data).eq('id', c.id);
       }
     });
+    return id;
   }
 
   static Future<void> deleteCustomer(String id) => _delete('kunden', id);
