@@ -222,6 +222,9 @@ const hilfeThemen = <HilfeThema>[
   // Geschäft
   HilfeThema('Geschäft', 'Rechnung gestalten und Logo', 'Eigene Vorlage für Angebote und Rechnungen.', [
     'Ihr Logo laden Sie bei der Einrichtung, unter „Einstellungen“, „Profil“, oder im Editor hoch. Die App verkleinert es passend.',
+    'An denselben Stellen legen Sie mit „Meine Unterschrift hinzufügen“ Ihre Unterschrift fest. Sie steht dann auf jedem Angebot und jeder Rechnung.',
+    'Der Kunde unterschreibt in „Angebote und Rechnungen“ im Menü des Eintrags unter „Kunde unterschreibt“. Auf dem Handy füllt das Feld den Bildschirm im Querformat; drehen Sie das Handy zur Seite. Danach können Sie das PDF gleich weitergeben.',
+    'Ändern Sie danach Positionen, Beträge, Datum oder Text, gilt die Unterschrift des Kunden nicht mehr und fehlt im PDF, bis neu unterschrieben wird.',
     'Öffnen Sie „Angebote und Rechnungen“ und tippen Sie oben auf „Rechnung gestalten“.',
     'Ziehen Sie Bausteine mit dem Finger oder der Maus. Am Eckgriff ändern Sie die Größe.',
     'Beim ausgewählten Baustein stellen Sie Schriftgröße, Fett, Ausrichtung und Farbe ein. Mit „Text“ und „Linie“ fügen Sie eigene Elemente hinzu.',

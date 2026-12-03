@@ -11,6 +11,8 @@ import '../../models/extra.dart';
 import '../../services/erechnung.dart';
 import '../../services/file_export.dart';
 import '../../services/pdf_helper.dart';
+import '../../services/unterschriften.dart';
+import '../widgets/signature_dialog.dart';
 import '../../services/serien.dart';
 import '../widgets/confirm.dart';
 import '../widgets/preisrechner.dart';
@@ -64,6 +66,7 @@ class _DokumenteViewState extends State<DokumenteView>
         SupabaseService.getProjects(),
         SupabaseService.getProfil(),
         SupabaseService.getExtras('serie'),
+        SupabaseService.getExtras('doksignatur'),
       ]);
       if (!mounted) return;
       setState(() {
@@ -72,6 +75,7 @@ class _DokumenteViewState extends State<DokumenteView>
         _projects = r[2] as List<Project>;
         _profil = r[3] as Profil;
         _serien = r[4] as List<Extra>;
+        _signaturen = {for (final e in r[5] as List<Extra>) e.bezug ?? '': e};
         _loading = false;
       });
     } catch (e) {
@@ -179,6 +183,39 @@ class _DokumenteViewState extends State<DokumenteView>
     } catch (e) {
       _msg('Fehler: $e');
     }
+  }
+
+  /// Unterschriften der Kunden je Dokument.
+  Map<String, Extra> _signaturen = {};
+
+  Future<void> _unterschreiben(Dokument d) async {
+    final betrag = _money.format(_profil.kleinunternehmer ? d.netto : d.brutto);
+    final b64 = await showSignatureDialog(context,
+        '${d.typ == 'rechnung' ? 'Rechnung' : 'Angebot'} ${d.nummer} über $betrag · ${_kunde(d.kundeId)?.name ?? 'Kunde'}');
+    if (b64 == null) return;
+    try {
+      await Unterschriften.speichereKunde(d, b64);
+      await _load();
+      await _pdf(d); // gleich zum Weitergeben
+    } catch (e) {
+      _msg('Fehler: $e');
+    }
+  }
+
+  Future<void> _unterschriftEntfernen(Dokument d) async {
+    if (!await confirmDelete(context, 'Unterschrift des Kunden entfernen?')) return;
+    try {
+      await Unterschriften.speichereKunde(d, null);
+      await _load();
+    } catch (e) {
+      _msg('Fehler: $e');
+    }
+  }
+
+  String _signaturText(Dokument d) {
+    final e = _signaturen[d.id];
+    if (e == null) return '';
+    return Unterschriften.gueltig(e, d) ? ' · unterschrieben' : ' · Unterschrift veraltet';
   }
 
   Future<void> _pdf(Dokument d) async {
@@ -399,6 +436,7 @@ class _DokumenteViewState extends State<DokumenteView>
                               ? const Color(0xFF4CC38A)
                               : null),
                 ),
+                TextSpan(text: _signaturText(d)),
               ])),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 Text(_money.format(d.brutto), style: Theme.of(context).textTheme.bodyLarge),
@@ -406,6 +444,8 @@ class _DokumenteViewState extends State<DokumenteView>
                   tooltip: 'Aktionen',
                   onSelected: (v) {
                     if (v == 'pdf') _pdf(d);
+                    if (v == 'sign') _unterschreiben(d);
+                    if (v == 'unsign') _unterschriftEntfernen(d);
                     if (v == 'xml') _eRechnung(d);
                     if (v == 'mahnen') _mahnen(d);
                     if (v == 'serie') _wiederholen(d);
@@ -418,6 +458,8 @@ class _DokumenteViewState extends State<DokumenteView>
                   },
                   itemBuilder: (_) => [
                     const PopupMenuItem(value: 'pdf', child: Text('PDF exportieren')),
+                    if (d.status != 'storniert') const PopupMenuItem(value: 'sign', child: Text('Kunde unterschreibt')),
+                    if (_signaturen.containsKey(d.id)) const PopupMenuItem(value: 'unsign', child: Text('Unterschrift des Kunden entfernen')),
                     if (d.typ == 'rechnung') const PopupMenuItem(value: 'xml', child: Text('E-Rechnung (XRechnung)')),
                     if (_ueberfaellig(d)) PopupMenuItem(value: 'mahnen', child: Text('${PdfHelper.mahnTitel[d.mahnstufe.clamp(0, 2)]} als PDF')),
                     if (d.typ == 'rechnung') const PopupMenuItem(value: 'serie', child: Text('Wiederholen …')),

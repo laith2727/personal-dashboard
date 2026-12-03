@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../widgets/logo_feld.dart';
+import '../widgets/unterschrift_feld.dart';
 import '../../config/betrieb.dart';
 import '../../models/profil.dart';
 import '../../services/supabase_service.dart';
@@ -391,6 +392,7 @@ class _EinrichtungViewState extends State<EinrichtungView> {
             _feld('iban', 'IBAN'),
             _feld('bic', 'BIC'),
             const Padding(padding: EdgeInsets.only(bottom: 12), child: LogoFeld()),
+            const Padding(padding: EdgeInsets.only(bottom: 12), child: UnterschriftFeld()),
             _feld('prefix', 'Rechnungs-Präfix (zum Beispiel R)'),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,

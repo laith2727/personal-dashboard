@@ -12,6 +12,7 @@ import '../models/dokument.dart';
 import '../models/profil.dart';
 import '../models/rechnungs_layout.dart';
 import 'rechnungs_design.dart';
+import 'unterschriften.dart';
 import '../models/vertrag.dart';
 
 class PdfHelper {
@@ -28,11 +29,15 @@ class PdfHelper {
     // mit eigenem Logo oder eigener Vorlage gilt die gestaltete Fassung
     Uint8List? logo;
     RechnungsLayout? vorlage;
+    var unterschriften = const Unterschriften();
     try {
       logo = await RechnungsDesign.logo();
       vorlage = await RechnungsDesign.layout();
+      unterschriften = await Unterschriften.fuer(d);
     } catch (_) {} // ohne Datenzugriff bleibt die Standardrechnung
-    if (logo != null || vorlage != null) return gestaltetesPdf(d, p, kunde, vorlage ?? RechnungsLayout.standard(), logo);
+    if (logo != null || vorlage != null) {
+      return gestaltetesPdf(d, p, kunde, vorlage ?? RechnungsLayout.standard(), logo, unterschriften);
+    }
     pw.ThemeData? theme;
     try {
       theme = pw.ThemeData.withFont(
@@ -187,6 +192,7 @@ class PdfHelper {
             pw.SizedBox(height: 10),
             pw.Text(d.notizen!, style: const pw.TextStyle(fontSize: 10)),
           ],
+          ...unterschriftenBlock(unterschriften, p, kunde),
         ],
       ),
     );

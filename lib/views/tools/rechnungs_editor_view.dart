@@ -10,6 +10,7 @@ import '../../services/rechnungs_design.dart';
 import '../../services/supabase_service.dart';
 import '../widgets/confirm.dart';
 import '../widgets/logo_feld.dart';
+import '../widgets/unterschrift_feld.dart';
 import '../widgets/teilen_dialog.dart';
 
 const _farben = [0xFF1B1B1D, 0xFF5D5B58, 0xFF9A6620, 0xFF1F4E79, 0xFF2E6B4F, 0xFF8C2F2F];
@@ -279,6 +280,8 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
         _farbwahl(_akzente, l.akzent, (f) => l.akzent = f),
         const SizedBox(height: 16),
         LogoFeld(onGeaendert: _laden),
+        const SizedBox(height: 12),
+        const UnterschriftFeld(),
       ] else ...[
         Text(Baustein.namen[b.art]!, style: Theme.of(context).textTheme.titleMedium),
         if (b.art == 'text') ...[

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../widgets/logo_feld.dart';
+import '../widgets/unterschrift_feld.dart';
 import '../../config/betrieb.dart';
 import '../../models/profil.dart';
 import '../../services/abgleich.dart';
@@ -291,6 +292,8 @@ class _ProfilViewState extends State<ProfilView> {
               ]),
               _abschnitt('Angaben für Angebote und Rechnungen', [
                 const LogoFeld(),
+                const SizedBox(height: 12),
+                const UnterschriftFeld(),
                 const SizedBox(height: 8),
                 Align(
                   alignment: Alignment.centerLeft,

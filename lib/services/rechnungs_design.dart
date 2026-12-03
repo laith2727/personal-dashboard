@@ -12,6 +12,7 @@ import '../models/profil.dart';
 import '../models/rechnungs_layout.dart';
 import 'shotlist_pdf.dart' show pdfSchrift;
 import 'supabase_service.dart';
+import 'unterschriften.dart';
 
 final _geld = NumberFormat.currency(locale: 'de_DE', symbol: '€');
 final _tag = DateFormat('dd.MM.yyyy');
@@ -108,8 +109,32 @@ List<String> bausteinZeilen(Baustein b, Dokument d, Profil p, Customer? k) {
   };
 }
 
+/// Unterschriften unter Angebot oder Rechnung; leer, wenn keine vorliegt.
+List<pw.Widget> unterschriftenBlock(Unterschriften u, Profil p, Customer? k) {
+  if (u.ich == null && u.kunde == null) return const [];
+  pw.Widget feld(Uint8List? bild, String name) => pw.Expanded(
+        child: bild == null
+            ? pw.SizedBox()
+            : pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                pw.SizedBox(height: 48, child: pw.Image(pw.MemoryImage(bild), fit: pw.BoxFit.contain, alignment: pw.Alignment.centerLeft)),
+                pw.Divider(color: PdfColors.grey600),
+                pw.Text(name, style: const pw.TextStyle(fontSize: 9)),
+              ]),
+      );
+  final am = u.am == null ? '' : ', unterschrieben am ${_tag.format(u.am!)}';
+  return [
+    pw.SizedBox(height: 24),
+    pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+      feld(u.ich, (p.inhaber ?? '').isNotEmpty ? p.inhaber! : p.firmenname ?? ''),
+      pw.SizedBox(width: 32),
+      feld(u.kunde, '${k?.name ?? 'Kunde'}$am'),
+    ]),
+  ];
+}
+
 /// PDF nach eigener Vorlage. Die Positionen wachsen nach unten; was darunter liegt, rückt mit.
-Future<Uint8List> gestaltetesPdf(Dokument d, Profil p, Customer? k, RechnungsLayout l, Uint8List? logo) async {
+Future<Uint8List> gestaltetesPdf(Dokument d, Profil p, Customer? k, RechnungsLayout l, Uint8List? logo,
+    [Unterschriften unterschriften = const Unterschriften()]) async {
   final tabelle = l.von('positionen');
   final sichtbar = l.bausteine.where((b) => b.sichtbar && b.art != 'positionen').toList();
   final fuss = sichtbar.where((b) => b.art == 'fusszeile').toList();
@@ -199,6 +224,7 @@ Future<Uint8List> gestaltetesPdf(Dokument d, Profil p, Customer? k, RechnungsLay
         ),
       ),
       if (unten.isNotEmpty) ...[pw.SizedBox(height: abstand), flaeche(unten, untenAb, ende(unten, untenAb))],
+      for (final w in unterschriftenBlock(unterschriften, p, k)) pw.Padding(padding: const pw.EdgeInsets.symmetric(horizontal: 40), child: w),
     ],
   ));
   return doc.save();

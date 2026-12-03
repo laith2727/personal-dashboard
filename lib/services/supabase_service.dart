@@ -240,7 +240,7 @@ class SupabaseService {
 
   /// Entfernt den Eintrag samt seinen Anhängen.
   static Future<void> endgueltigLoeschen(Extra e) async {
-    final art = switch (e.text('tabelle')) { 'finanzen' => 'beleg', 'projekte' => 'bild', 'equipment' => 'rechnung', _ => null };
+    final art = switch (e.text('tabelle')) { 'finanzen' => 'beleg', 'projekte' => 'bild', 'equipment' => 'rechnung', 'dokumente' => 'doksignatur', _ => null };
     if (art != null && e.bezug != null) await _db.from('extras').delete().eq('art', art).eq('bezug', e.bezug!);
     if (e.text('tabelle') == 'projekte' && e.bezug != null) {
       await _db.from('extras').delete().eq('art', 'shotplan').eq('bezug', e.bezug!);
