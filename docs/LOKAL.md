@@ -68,6 +68,11 @@ Belege und Bilder liegen in derselben Datei wie Ihre Daten und wandern beim Abgl
 - **Zugänge** als aufklappbare Karten je Dienst, Instagram in drei Schritten.
 - **Startseite** direkt anpassbar; Verknüpfungen legt man selbst an.
 
+## Neu in 0.21
+
+- **Ein Google-Zugang für alle Geräte** (Typ „Webanwendung“, Weiterleitungen `http://127.0.0.1:53682` und `<Web-Adresse>/oauth/token.html`): Anleitung mit Kopierknöpfen in der App, die heruntergeladene JSON-Datei wird eingelesen. Bestehende Desktop-Zugänge funktionieren in den Apps weiter. Eigene Instanzen setzen `--dart-define=WEB_ADRESSE=https://…`.
+- **Abgleich:** Google Drive steht vorn; Cloud-Ordner und WebDAV unter „Andere Wege anzeigen“.
+
 ## Neu in 0.20
 
 - **Shotlist neu:** Szenen, Technik, Storyboard-Bilder, Zeitplan, Vorlagen, Ansicht „Am Set“, CSV und PDF (Tabelle oder Storyboard).
@@ -132,7 +137,7 @@ Google verlangt für die Cloud-Konsole die **Zwei-Faktor-Anmeldung** und in der 
 1. [console.cloud.google.com](https://console.cloud.google.com/) öffnen, oben ein Projekt wählen oder neu anlegen.
 2. Unter „APIs und Dienste“ die **Google Calendar API** und die **Gmail API** aktivieren.
 3. Unter „Google Auth Platform“ den Zustimmungsbildschirm einrichten (App-Name, Ihre E-Mail). Bei „Zielgruppe“: Firmenkonten mit eigener Domain wählen „Intern“ (keine Warnung, nur Adressen der Domain). Sonst „Extern“ und die App veröffentlichen; im Testmodus läuft die Anmeldung nach sieben Tagen ab.
-4. Unter „Clients“, „Client erstellen“, Anwendungstyp **Desktop-App**. Ein Web-Client funktioniert nicht.
+4. Unter „Clients“, „Client erstellen“, Anwendungstyp **Webanwendung** mit den Adressen, die die App unter „Zugänge“, „Google“ anzeigt.
 5. **Client-ID und Clientschlüssel sofort sichern** (Passwort-Manager). Google zeigt den Schlüssel meist nur einmal; geht er verloren, legen Sie einen neuen Client an.
 6. In der App unter „Zugänge“ beide Werte eintragen und **„Mit Google verbinden“** wählen. Im Browser Ihr Konto wählen. Bei „Google hat diese App nicht überprüft“ auf „Erweitert“ und „Zu … gehen“: es ist Ihre eigene App.
 7. Im Kalender über das Wolken-Symbol „Jetzt synchronisieren“.

@@ -459,7 +459,7 @@ const hilfeThemen = <HilfeThema>[
   HilfeThema('Konto und Daten', 'Speicherort wählen', 'Ihre Daten bleiben bei Ihnen.', [
     'Sie melden sich mit E-Mail und Passwort an. Im Konto liegen nur Einstellungen; Ihre Daten speichert die App auf dem Gerät und in Ihrem eigenen Speicher, am besten Google Drive.',
     'Auf einem weiteren Gerät melden Sie sich mit demselben Konto an und dann bei Google: Speicherort und Kennungen kommen aus dem Konto, die Daten aus Ihrem Google Drive.',
-    'Für weitere Geräte wählen Sie unter „Einstellungen“, „Abgleich“: einen Cloud-Ordner (iCloud, Google Drive, Dropbox; Mac und Windows), Ihre Nextcloud oder Ihr Google Drive mit eigenem Google-Zugang.',
+    'Für weitere Geräte wählen Sie unter „Einstellungen“, „Abgleich“ Ihr Google Drive mit eigenem Google-Zugang.',
     'Schlüssel übertragen Sie unter „Zugänge“, „Auf andere Geräte übertragen“, mit „Verschlüsselt ablegen“ und auf dem anderen Gerät „Schlüssel holen“.',
     'Hatten Sie früher ein Konto: unter personaldashboard.duckdns.org/konto/ anmelden, Daten exportieren und hier unter „Einstellungen“, „Daten“, „Wiederherstellen“ einlesen.',
   ], route: '/profil'),
@@ -471,13 +471,6 @@ const hilfeThemen = <HilfeThema>[
     'Andere Kalender wie Nextcloud oder Fastmail verbinden Sie genauso, mit deren CalDAV-Adresse im Feld „Server“. Im Browser lässt Apple diese Verbindung nicht zu.',
   ], route: '/calendar'),
 
-  HilfeThema('Konto und Daten', 'Eigener Google-Zugang', 'Für Drive-Abgleich, Google-Kalender und Gmail, ohne Konto bei uns.', [
-    'Legen Sie in der Google Cloud ein Projekt an und aktivieren Sie Drive-, Kalender- und Gmail-API.',
-    'Apps (Mac, Windows, Android): OAuth-Client vom Typ „Desktop-App“; Client-ID und Clientschlüssel unter „Zugänge“ eintragen.',
-    'Browser: OAuth-Client vom Typ „Webanwendung“ mit der Adresse der App als JavaScript-Ursprung und der unter „Zugänge“ angezeigten Weiterleitung. Dort Client-ID eintragen. Die Anmeldung gilt im Browser etwa eine Stunde.',
-    'Solange Ihr Google-Projekt im Testmodus ist, tragen Sie Ihre eigene Google-Adresse als Testnutzer ein.',
-  ], route: '/profil'),
-
   HilfeThema('Konto und Daten', 'Einstellungen', 'Was Sie wo ändern.', [
     'Profil: Darstellung (Hell, Dunkel, wie das Gerät), Erinnerungen, Name, Rechnungsangaben, Vorgaben für Zahlungsziel, Angebotsdauer und Umsatzsteuer, Abschnitte der Startseite, Kosten und Preise, Menü.',
     'Zugänge: Instagram, Google, Apple-Kalender, KI und Cloud. Abgleich: Speicherort für weitere Geräte.',
@@ -488,28 +481,26 @@ const hilfeThemen = <HilfeThema>[
   HilfeThema(
       'Konto und Daten',
       'Google-Kalender und Gmail verbinden',
-      'Mit Ihrem eigenen Google-Zugang (Mac und Windows).',
+      'Ein eigener Google-Zugang für Drive-Abgleich, Kalender und Gmail auf allen Geräten.',
       [
         'Google verlangt für die Cloud-Konsole die Zwei-Faktor-Anmeldung und in der Regel ein volljähriges Konto.',
-        'Öffnen Sie die Google Cloud, wählen Sie oben ein Projekt oder legen Sie eines an.',
-        'Aktivieren Sie unter „APIs und Dienste“ die „Google Calendar API“, die „Gmail API“ und für Galerien die „Google Drive API“.',
-        'Richten Sie unter „Google Auth Platform“ den Zustimmungsbildschirm ein. Firmenkonten mit eigener Domain wählen „Intern“, alle anderen „Extern“ und veröffentlichen die App, sonst läuft die Anmeldung nach sieben Tagen ab.',
-        'Legen Sie unter „Clients“ einen Client vom Typ „Desktop-App“ an und sichern Sie Client-ID und Clientschlüssel sofort.',
-        'Tragen Sie beide in der App unter „Einstellungen“, „Zugänge“ ein und tippen Sie auf „Mit Google verbinden“. Bei „Google hat diese App nicht überprüft“ wählen Sie „Erweitert“ und dann den Weg zu Ihrer App.',
-        'Im „Kalender“ wählen Sie im Google-Menü „Jetzt synchronisieren“.',
-        'Verbinden Sie Google nur auf einem Gerät und gleichen Sie die anderen mit der App ab, sonst können Termine doppelt entstehen.',
+        'Öffnen Sie „Einstellungen“, „Zugänge“, „Google“. Dort führt eine Anleitung in sechs Schritten durch die Google-Seiten; alle Adressen zum Eintragen können Sie kopieren.',
+        'Der Client hat den Typ „Webanwendung“ und gilt für Mac, Windows, Android, iPhone und Browser.',
+        'Laden Sie nach dem Anlegen die JSON-Datei herunter und wählen Sie sie mit „Google-Datei auswählen“. Client-ID und Schlüssel müssen Sie nicht abtippen.',
+        'Tippen Sie auf „Mit Google anmelden“. Bei „Google hat diese App nicht überprüft“ wählen Sie „Erweitert“ und dann den Weg zu Ihrer App.',
+        'Auf weiteren Geräten ist der Zugang schon da, wenn Sie sich mit demselben Konto anmelden. Dort genügt die Google-Anmeldung. Im Browser und auf dem iPhone gilt sie etwa eine Stunde.',
+        'Im „Kalender“ wählen Sie im Google-Menü „Jetzt synchronisieren“. Verbinden Sie den Kalender nur auf einem Gerät und gleichen Sie die anderen mit der App ab, sonst können Termine doppelt entstehen.',
       ],
       route: '/profil',
-      link: ('Google Cloud öffnen', 'https://console.cloud.google.com/apis/credentials'),
+      link: ('Google Cloud öffnen', 'https://console.cloud.google.com/'),
       nurLokal: true),
   HilfeThema(
       'Konto und Daten',
       'Geräte abgleichen',
       'Dieselben Daten auf Rechner und Handy.',
       [
-        'Öffnen Sie „Einstellungen“, Reiter „Abgleich“ und tragen Sie auf jedem Gerät dasselbe ein.',
-        '„Ordner“ (Mac, Windows): ein Ordner, den iCloud Drive, Dropbox, OneDrive, Google Drive oder Syncthing abgleicht.',
-        '„WebDAV“ (alle Geräte): Nextcloud, ownCloud oder ein eigenes NAS mit https-Adresse.',
+        'Öffnen Sie „Einstellungen“, Reiter „Abgleich“, wählen Sie „Google Drive“ und tippen Sie auf „Mit Google anmelden und abgleichen“, auf jedem Gerät gleich. Einen Ordner wählen Sie nicht.',
+        'Unter „Andere Wege anzeigen“ finden Sie „Cloud-Ordner“ (Mac, Windows) und „WebDAV“ (Nextcloud, ownCloud oder ein eigenes NAS mit https-Adresse).',
         'Eine Passphrase verschlüsselt die abgelegte Datei. Ohne sie ist die Datei nicht lesbar.',
         'Abgeglichen wird beim Start, kurz nach Änderungen und jede Minute. Je Eintrag gewinnt die neuere Änderung. Zugänge und Schlüssel werden nicht abgeglichen.',
       ],

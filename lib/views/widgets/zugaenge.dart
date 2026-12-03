@@ -5,10 +5,10 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/betrieb.dart';
 import '../../services/apple_kalender.dart';
 import '../../services/edge_api.dart';
-import '../../services/google_direkt.dart';
 import '../../services/konto_sitzung.dart';
 import '../../services/ki.dart';
 import '../../services/zugang.dart';
+import 'google_einrichtung.dart';
 import '../../services/zugang_uebertragung.dart';
 
 /// Eigene Schlüssel für KI, Instagram, YouTube und Google.
@@ -36,14 +36,11 @@ class ZugaengeState extends State<Zugaenge> {
       'cloud_passwort',
       'apple_id',
       'apple_passwort',
-      'apple_server',
-      'google_web_id'
+      'apple_server'
     ])
       k: TextEditingController()
   };
   final _ig = TextEditingController();
-  final _gId = TextEditingController();
-  final _gGeheim = TextEditingController();
   Zugang? _alt;
 
   @override
@@ -67,8 +64,6 @@ class ZugaengeState extends State<Zugaenge> {
           e.value.text = z.werte[e.key] ?? '';
         }
         _ig.text = z.instagram;
-        _gId.text = z.googleId;
-        _gGeheim.text = z.googleGeheimnis;
       });
     });
   }
@@ -79,8 +74,6 @@ class ZugaengeState extends State<Zugaenge> {
       c.dispose();
     }
     _ig.dispose();
-    _gId.dispose();
-    _gGeheim.dispose();
     super.dispose();
   }
 
@@ -104,8 +97,6 @@ class ZugaengeState extends State<Zugaenge> {
       for (final e in _weitere.entries) e.key: e.value.text.trim(),
       'instagram': ig,
       if (ig != _alt?.instagram) 'instagram_am': '',
-      'google_id': _gId.text.trim(),
-      'google_geheimnis': _gGeheim.text.trim(),
     });
     await Zugang.speichern(z);
     try {
@@ -190,24 +181,6 @@ class ZugaengeState extends State<Zugaenge> {
                   : IconButton(
                       tooltip: 'Modelle vom Anbieter laden', icon: const Icon(Icons.list), onPressed: _modellWaehlen))),
     ];
-  }
-
-  Future<void> _google(bool verbinden) async {
-    await _speichern();
-    try {
-      if (verbinden) {
-        await GoogleDirekt.anmelden();
-      } else {
-        await GoogleDirekt.trennen();
-      }
-      final z = await Zugang.laden();
-      if (mounted) setState(() => _alt = z);
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
-      }
-    }
   }
 
   Future<void> _verbinde(Future<void> Function() start) async {
@@ -405,56 +378,12 @@ class ZugaengeState extends State<Zugaenge> {
         ]),
       ]),
       _dienst('Google', Icons.cloud_outlined, Betrieb.lokal ? _stand(z.googleToken.isNotEmpty) : 'Kalender und Gmail', [
+        // nur den Stand neu lesen: Eingaben in den anderen Feldern bleiben stehen
         if (Betrieb.lokal)
-          const Padding(
-              padding: EdgeInsets.only(bottom: 12), child: Text('Für Sicherung in Drive, Google-Kalender und Gmail.')),
-        if (Betrieb.lokal && !kIsWeb) ...[
-          TextField(
-              controller: _gId, decoration: const InputDecoration(labelText: 'Google Client-ID (Kalender und Gmail)')),
-          const SizedBox(height: 12),
-          TextField(
-              controller: _gGeheim,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Google Clientschlüssel')),
-          const Text(
-              'In der Google Cloud: Kalender- und Gmail-API (für Galerien auch die Drive-API) aktivieren, OAuth-Client vom Typ „Desktop-App“ anlegen.'),
-          _link('Google Cloud öffnen', 'https://console.cloud.google.com/apis/credentials'),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: (_alt?.googleToken ?? '').isEmpty
-                ? OutlinedButton.icon(
-                    icon: const Icon(Icons.login),
-                    label: const Text('Mit Google verbinden'),
-                    onPressed: () => _google(true))
-                : OutlinedButton.icon(
-                    icon: const Icon(Icons.link_off),
-                    label: Text('Google trennen (${_alt!.googleMail})'),
-                    onPressed: () => _google(false)),
-          ),
-        ],
-        if (Betrieb.lokal && kIsWeb) ...[
-          TextField(
-              controller: _weitere['google_web_id'],
-              decoration: const InputDecoration(labelText: 'Google Client-ID (Webanwendung)')),
-          const SizedBox(height: 8),
-          SelectableText(
-              'In der Google Cloud einen OAuth-Client vom Typ „Webanwendung“ anlegen. Autorisierter JavaScript-Ursprung: '
-              '${Uri.base.origin}. Autorisierte Weiterleitungs-URI: ${GoogleDirekt.weiterleitungWeb}. '
-              'Die Anmeldung gilt im Browser etwa eine Stunde; danach melden Sie sich mit einem Klick neu an.'),
-          _link('Google Cloud öffnen', 'https://console.cloud.google.com/apis/credentials'),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            OutlinedButton.icon(
-                icon: const Icon(Icons.login),
-                label: Text((_alt?.googleToken ?? '').isEmpty
-                    ? 'Mit Google verbinden'
-                    : _alt!.googleMail.isEmpty
-                        ? 'Neu anmelden'
-                        : 'Neu anmelden (${_alt!.googleMail})'),
-                onPressed: () => _google(true)),
-            if ((_alt?.googleToken ?? '').isNotEmpty)
-              TextButton(onPressed: () => _google(false), child: const Text('Trennen')),
-          ]),
-        ],
+          GoogleEinrichtung(onGeaendert: () async {
+            final z = await Zugang.laden();
+            if (mounted) setState(() => _alt = z);
+          }),
         if (!Betrieb.lokal && !widget.ohneKnopf)
           Align(
               alignment: Alignment.centerLeft,

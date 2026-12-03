@@ -1,8 +1,17 @@
 import 'dart:io';
 
+/// Fester Anschluss: ein Google-Zugang vom Typ „Webanwendung“ verlangt die Weiterleitung auf die Stelle genau.
+const rueckwegPort = 53682;
+
 /// Nimmt die Antwort der Google-Anmeldung auf diesem Gerät entgegen (nur 127.0.0.1, ein Aufruf, 5 Minuten).
 Future<Uri> warteAufRueckweg(Future<void> Function(String redirect) oeffnen) async {
-  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  HttpServer server;
+  try {
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, rueckwegPort);
+  } on SocketException {
+    // belegt: Zugänge vom Typ „Desktop-App“ nehmen jeden Anschluss
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  }
   try {
     await oeffnen('http://127.0.0.1:${server.port}');
     final anfrage = await server

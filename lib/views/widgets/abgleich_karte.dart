@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../services/abgleich.dart';
 import '../../services/google_direkt.dart';
 import '../../services/zugang.dart';
+import 'google_einrichtung.dart';
 
 /// Einstellungen „Geräte abgleichen“ der lokalen Version.
 class AbgleichKarte extends StatefulWidget {
@@ -23,6 +24,9 @@ class _AbgleichKarteState extends State<AbgleichKarte> {
   late final _benutzer = TextEditingController(text: _alt.benutzer);
   late final _passwort = TextEditingController(text: _alt.passwort);
   bool _arbeitet = false;
+
+  /// Ordner und WebDAV bleiben im Hintergrund, solange sie nicht schon eingestellt sind.
+  late bool _andere = _alt.art == 'ordner' || _alt.art == 'webdav';
   late final _passphrase = TextEditingController(text: _alt.passphrase);
 
   /// Ordner wählen geht nur am Rechner; Handys erlauben keinen direkten Ordnerzugriff.
@@ -31,9 +35,6 @@ class _AbgleichKarteState extends State<AbgleichKarte> {
       (defaultTargetPlatform == TargetPlatform.macOS ||
           defaultTargetPlatform == TargetPlatform.windows ||
           defaultTargetPlatform == TargetPlatform.linux);
-
-  /// Überall mit eigenem Google-Zugang; im Browser über einen Zugang vom Typ „Webanwendung“.
-  bool get _googleMoeglich => true;
 
   @override
   void dispose() {
@@ -88,28 +89,28 @@ class _AbgleichKarteState extends State<AbgleichKarte> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text('Geräte abgleichen', style: theme.textTheme.titleMedium),
       const SizedBox(height: 8),
-      const Text('Ihre Daten bleiben auf Ihren Geräten und in Ihrem eigenen Speicher. Wählen Sie, wie sie auf weitere '
-          'Geräte kommen: ein Cloud-Ordner, Ihre Nextcloud oder Ihr Google Drive. Richten Sie alle Geräte gleich ein.'),
-      if (kIsWeb)
-        const Padding(
-          padding: EdgeInsets.only(top: 8),
-          child: Text('Im Browser gehen Google Drive und WebDAV. Ohne beides sichern Sie Ihre Daten unter „Einstellungen“, „Daten“, als Datei.'),
-        ),
+      const Text('Ihre Daten bleiben auf Ihren Geräten und in Ihrem eigenen Google Drive. Die App legt sie dort in einem '
+          'versteckten Bereich ab; einen Ordner wählen Sie nicht.'),
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(
+        key: ValueKey(_andere),
         initialValue: _art,
         isExpanded: true,
         decoration: const InputDecoration(labelText: 'Abgleich über'),
         items: [
+          const DropdownMenuItem(value: 'google', child: Text('Google Drive (empfohlen, alle Geräte)')),
           const DropdownMenuItem(value: 'aus', child: Text('Aus')),
-          if (_googleMoeglich || _art == 'google')
-            const DropdownMenuItem(value: 'google', child: Text('Google Drive (mit Google anmelden)')),
-          if (_ordnerMoeglich || _art == 'ordner')
-            const DropdownMenuItem(value: 'ordner', child: Text('Cloud-Ordner (iCloud, Google Drive, Dropbox …)')),
-          const DropdownMenuItem(value: 'webdav', child: Text('WebDAV (Nextcloud, NAS)')),
+          if (_andere && (_ordnerMoeglich || _art == 'ordner'))
+            const DropdownMenuItem(value: 'ordner', child: Text('Cloud-Ordner')),
+          if (_andere) const DropdownMenuItem(value: 'webdav', child: Text('WebDAV (Nextcloud, NAS)')),
         ],
         onChanged: (v) => setState(() => _art = v ?? 'aus'),
       ),
+      if (!_andere)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(onPressed: () => setState(() => _andere = true), child: const Text('Andere Wege anzeigen')),
+        ),
       const SizedBox(height: 12),
       if (_art == 'ordner') ...[
         OutlinedButton.icon(
@@ -127,11 +128,7 @@ class _AbgleichKarteState extends State<AbgleichKarte> {
         _feld(_benutzer, 'Benutzer'),
         _feld(_passwort, 'Passwort oder App-Passwort', geheim: true),
       ],
-      if (_art == 'google')
-        const Padding(
-          padding: EdgeInsets.only(bottom: 12),
-          child: Text('Dafür tragen Sie unter „Zugänge“ Ihren eigenen Google-Zugang ein (Drive-API aktiviert). Im Browser gilt die Anmeldung etwa eine Stunde, dann einmal neu anmelden.'),
-        ),
+      if (_art == 'google') const GoogleEinrichtung(mitAnmeldung: false),
       if (_art != 'aus')
         _feld(_passphrase, 'Passphrase zum Verschlüsseln (empfohlen)',
             geheim: true,

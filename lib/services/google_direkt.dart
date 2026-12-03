@@ -38,12 +38,12 @@ class GoogleDirekt {
   /// Im Browser gibt es keinen Clientschlüssel: Google gibt einen Zugang für etwa eine Stunde, danach neu anmelden.
   static Future<void> _anmeldenWeb() async {
     final z = await Zugang.laden();
-    if (z.googleWebId.isEmpty) {
-      throw Exception('Tragen Sie zuerst unter Einstellungen, „Zugänge“ Ihre Client-ID vom Typ „Webanwendung“ ein.');
-    }
+    // google_web_id stammt aus früheren Fassungen mit getrenntem Zugang für den Browser
+    final kennung = z.googleWebId.isNotEmpty ? z.googleWebId : z.googleId;
+    if (kennung.isEmpty) throw Exception('Richten Sie zuerst Ihren Google-Zugang unter Einstellungen, „Zugänge“ ein.');
     final zustand = _zufall(16);
     final antwort = await fenster.googleFenster(Uri.https('accounts.google.com', '/o/oauth2/v2/auth', {
-      'client_id': z.googleWebId,
+      'client_id': kennung,
       'redirect_uri': weiterleitungWeb,
       'response_type': 'token',
       'scope': _bereiche.replaceAll(' openid email', ' email'),
@@ -73,6 +73,46 @@ class GoogleDirekt {
     }));
   }
 
+  /// Weiterleitung für die installierten Apps (Mac, Windows, Android).
+  static const weiterleitungApp = 'http://127.0.0.1:53682';
+
+  /// Liest die Datei, die Google beim Anlegen eines Zugangs zum Herunterladen anbietet.
+  /// [hinweise] nennt, was für einzelne Geräte noch fehlt; eingelesen wird der Zugang trotzdem.
+  static ({String id, String geheimnis, List<String> hinweise}) liesDatei(String inhalt, String webAdresse) {
+    const falsch = FormatException('Das ist nicht die Datei von Google. Wählen Sie die beim Anlegen des Clients heruntergeladene JSON-Datei.');
+    Object? d;
+    try {
+      d = jsonDecode(inhalt);
+    } catch (_) {
+      throw falsch;
+    }
+    if (d is! Map) throw falsch;
+    final web = d['web'] is Map;
+    final c = d[web ? 'web' : 'installed'];
+    if (c is! Map) throw falsch;
+    final id = '${c['client_id'] ?? ''}', geheimnis = '${c['client_secret'] ?? ''}';
+    if (!id.endsWith('.apps.googleusercontent.com') || geheimnis.isEmpty) throw falsch;
+    List<String> liste(String k) => [for (final x in c[k] as List? ?? const []) '$x'.replaceFirst(RegExp(r'/$'), '')];
+    return (
+      id: id,
+      geheimnis: geheimnis,
+      hinweise: [
+        if (!web) 'Dieser Zugang ist vom Typ „Desktop-App“. Er geht auf Mac, Windows und Android, aber nicht auf iPhone und im Browser.',
+        if (web && !liste('redirect_uris').contains(weiterleitungApp)) 'Für Mac, Windows und Android fehlt die Weiterleitung $weiterleitungApp.',
+        if (web && !liste('redirect_uris').contains('$webAdresse/oauth/token.html'))
+          'Für iPhone und Browser fehlt die Weiterleitung $webAdresse/oauth/token.html.',
+        if (web && !liste('javascript_origins').contains(webAdresse)) 'Für iPhone und Browser fehlt der JavaScript-Ursprung $webAdresse.',
+      ],
+    );
+  }
+
+  /// Übernimmt einen Zugang; eine Anmeldung mit dem bisherigen gilt dann nicht mehr.
+  static Future<void> setzeZugang(String id, String geheimnis) async {
+    final z = await Zugang.laden();
+    if (z.googleToken.isNotEmpty && z.googleId != id) await trennen();
+    await Zugang.speichern((await Zugang.laden()).mit({'google_id': id, 'google_geheimnis': geheimnis, 'google_web_id': ''}));
+  }
+
   /// Diese Adresse tragen Nutzer in ihrem Google-Zugang als Weiterleitung ein (und ihren Ursprung als JavaScript-Quelle).
   static String get weiterleitungWeb => '${Uri.base.origin}/oauth/token.html';
 
@@ -80,7 +120,7 @@ class GoogleDirekt {
     if (kIsWeb) return _anmeldenWeb();
     final z = await Zugang.laden();
     if (z.googleId.isEmpty || z.googleGeheimnis.isEmpty) {
-      throw Exception('Tragen Sie zuerst unter Einstellungen, „Zugänge“ Client-ID und Clientschlüssel von Google ein.');
+      throw Exception('Richten Sie zuerst Ihren Google-Zugang unter Einstellungen, „Zugänge“ ein.');
     }
     final pruefwert = _zufall(48);
     final hash = await Sha256().hash(ascii.encode(pruefwert));
