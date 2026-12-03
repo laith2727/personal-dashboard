@@ -32,6 +32,9 @@ class _CalendarViewState extends State<CalendarView> {
 
   bool get _verbunden => _google != null || _apple;
   bool _syncing = false;
+
+  /// Zuletzt gemeldeter Fehler: der Abgleich beim Öffnen wiederholt ihn nicht bei jedem Besuch.
+  static String _gemeldet = '';
   String _filter = 'alle'; // alle | termine | aufgaben | offen
   DateTime _monat = DateTime(DateTime.now().year, DateTime.now().month);
   DateTime? _tag;
@@ -74,11 +77,14 @@ class _CalendarViewState extends State<CalendarView> {
       await _load();
       _google = await SupabaseService.getGoogleStatus();
       if (fehler.isNotEmpty) throw Exception(fehler.join(' '));
+      _gemeldet = '';
       if (!silent) {
         _msg('Sync fertig: ${summe['pushed']} gesendet, ${summe['pulled']} geholt, ${summe['deleted']} gelöscht');
       }
     } catch (e) {
-      _msg('Kalender-Abgleich fehlgeschlagen: ${e.toString().replaceFirst('Exception: ', '')}');
+      final text = 'Kalender-Abgleich fehlgeschlagen: ${e.toString().replaceFirst('Exception: ', '')}';
+      if (!silent || text != _gemeldet) _msg(text);
+      _gemeldet = text;
       await _load();
       try {
         _google = await SupabaseService.getGoogleStatus();
