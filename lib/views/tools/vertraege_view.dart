@@ -12,6 +12,7 @@ import '../../services/pdf_helper.dart';
 import '../../services/supabase_service.dart';
 import '../../services/vertrag_vorlagen.dart';
 import '../widgets/signature_dialog.dart';
+import '../widgets/wischbar.dart';
 
 final _date = DateFormat('dd.MM.yyyy');
 
@@ -161,7 +162,7 @@ class _VertraegeViewState extends State<VertraegeView> {
                           padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
                           children: [
                             for (final v in _items)
-                              Card(
+                              Wischbar(key: ValueKey(v.id), rand: const EdgeInsets.all(4), aktionen: [WischAktion('Öffnen', Icons.edit_outlined, () => _open(v)), WischAktion.loeschen(() => _delete(v))], child: Card(
                                 child: ListTile(
                                   onTap: () => _open(v),
                                   leading: Icon(
@@ -180,7 +181,7 @@ class _VertraegeViewState extends State<VertraegeView> {
                                     onPressed: () => _delete(v),
                                   ),
                                 ),
-                              ),
+                              )),
                           ],
                         ),
                 ),
@@ -316,7 +317,19 @@ class _VertragEditViewState extends State<VertragEditView> {
     if (v.unterschriftGegenpartei != null) {
       v = v.copyWith(status: 'unterschrieben', unterschriebenAm: DateTime.now());
     }
+    if (!mounted) return;
     setState(() => _v = v);
+    // eine Unterschrift darf beim Verlassen nicht verloren gehen
+    if (v.id.isEmpty) {
+      _msg('Tippen Sie auf „Speichern“, damit die Unterschrift bleibt.');
+      return;
+    }
+    try {
+      await SupabaseService.saveVertrag(v);
+      _msg('Unterschrift gespeichert');
+    } catch (e) {
+      _msg('Fehler: $e');
+    }
   }
 
   Future<void> _unlock() async {
@@ -337,7 +350,7 @@ class _VertragEditViewState extends State<VertragEditView> {
       ),
     );
     if (ok == true) {
-      setState(() => _v = _current().copyWith(status: 'entwurf', clearSignaturen: true));
+      if (mounted) setState(() => _v = _current().copyWith(status: 'entwurf', clearSignaturen: true));
     }
   }
 

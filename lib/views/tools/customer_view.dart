@@ -20,6 +20,7 @@ import '../../services/zugang.dart';
 import '../../services/supabase_service.dart';
 import '../widgets/confirm.dart';
 import '../widgets/leer.dart';
+import '../widgets/wischbar.dart';
 
 class CustomerView extends StatefulWidget {
   const CustomerView({super.key});
@@ -234,7 +235,7 @@ class _CustomerViewState extends State<CustomerView> {
                 itemCount: list.length,
                 itemBuilder: (_, i) {
                   final c = list[i];
-                  return ListTile(
+                  return Wischbar(key: ValueKey(c.id), aktionen: [WischAktion('Bearbeiten', Icons.edit_outlined, () => _openForm(c)), WischAktion.loeschen(() => _loeschen(c))], child: ListTile(
                     selected: c.id == aktiv,
                     selectedTileColor: scheme.surfaceContainerHigh,
                     leading: CircleAvatar(
@@ -245,7 +246,7 @@ class _CustomerViewState extends State<CustomerView> {
                     title: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                     subtitle: (c.unternehmen ?? '').isEmpty ? null : Text(c.unternehmen!, maxLines: 1, overflow: TextOverflow.ellipsis),
                     onTap: () => breit ? setState(() => _gewaehlt = c.id) : _oeffneSeite(c),
-                  );
+                  ));
                 },
               ),
       ),

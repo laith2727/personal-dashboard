@@ -5,6 +5,7 @@ import '../widgets/anhang_dialog.dart';
 import '../widgets/leer.dart';
 import '../../models/equipment.dart';
 import '../../services/supabase_service.dart';
+import '../widgets/wischbar.dart';
 
 final _eur = NumberFormat.currency(locale: 'de_DE', symbol: '€');
 final _datumFmt = DateFormat('dd.MM.yyyy');
@@ -238,7 +239,7 @@ class _EquipmentViewState extends State<EquipmentView> {
       if (_mitRechnung.contains(e.id)) 'Rechnung hinterlegt',
     ].join(' · ');
 
-    return Card(
+    return Wischbar(key: ValueKey(e.id), aktionen: [WischAktion('Bearbeiten', Icons.edit_outlined, () => _openForm(e)), WischAktion.loeschen(() => _confirmDelete(e))], child: Card(
       margin: EdgeInsets.zero,
       child: ListTile(
         onTap: () => _openForm(e),
@@ -254,7 +255,7 @@ class _EquipmentViewState extends State<EquipmentView> {
           onPressed: () => _confirmDelete(e),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -296,7 +297,7 @@ class _EquipmentFormState extends State<_EquipmentForm> {
       firstDate: DateTime(1990),
       lastDate: DateTime(2100),
     );
-    if (d != null) setState(() => _kaufdatum = d);
+    if (d != null && mounted) setState(() => _kaufdatum = d);
   }
 
   Future<void> _save({bool mitRechnung = false}) async {

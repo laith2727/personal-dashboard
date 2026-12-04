@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/extra.dart';
 import '../../services/supabase_service.dart';
 import 'confirm.dart';
+import 'wischbar.dart';
 
 /// Hängt [neu] an [alt] an; vorhandene Hashtags werden nicht doppelt eingefügt.
 String fuegeEin(String alt, String neu, {required bool hashtags}) {
@@ -110,7 +111,12 @@ class _BausteineState extends State<_Bausteine> {
                           'Noch nichts gespeichert. „Neu“ übernimmt den Text aus dem Feld.')
                       : ListView(shrinkWrap: true, children: [
                           for (final e in _alle!)
-                            ListTile(
+                            Wischbar(key: ValueKey(e.id), aktionen: [WischAktion('Bearbeiten', Icons.edit_outlined, () => _bearbeiten(e)), WischAktion.loeschen(() async {
+                              if (await confirmDelete(context, '„${e.text('name')}“ löschen?')) {
+                                await SupabaseService.deleteExtra(e.id);
+                                await _laden();
+                              }
+                            })], child: ListTile(
                               contentPadding: EdgeInsets.zero,
                               title: Text(e.text('name')),
                               subtitle: Text(e.text('text'),
@@ -138,7 +144,7 @@ class _BausteineState extends State<_Bausteine> {
                                       value: 'del', child: Text('Löschen')),
                                 ],
                               ),
-                            ),
+                            )),
                         ]),
         ),
         actions: [

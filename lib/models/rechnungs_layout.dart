@@ -15,15 +15,37 @@ class Baustein {
     this.farbe = 0xFF1B1B1D,
     this.sichtbar = true,
     this.text = '',
+    this.gesperrt = false,
   });
 
   final String id, art;
   double x, y, w, h, groesse;
   bool fett, sichtbar;
 
+  /// Gesperrte Bausteine lassen sich weder bewegen noch ändern.
+  bool gesperrt;
+
   /// links | mitte | rechts
-  String ausrichtung, text;
+  String ausrichtung;
+
+  /// Eigener Wortlaut mit Platzhaltern; leer gilt [standardTexte].
+  String text;
   int farbe;
+
+  /// Der Wortlaut der Bausteine, solange nichts Eigenes eingetragen ist. Abschnitte (durch · getrennt)
+  /// und Zeilen, deren Angaben fehlen, fallen weg.
+  static const standardTexte = {
+    'absender': '{firma}\n{inhaber}\n{strasse}\n{ort}\n{email}\n{telefon}',
+    'empfaenger': '{kunde_firma}\n{kunde}\n{kunde_strasse}\n{kunde_ort}',
+    'titel': '{art} {nummer}',
+    'datum': 'Datum: {datum}  ·  {fristwort}: {faellig}',
+    'positionen': 'Beschreibung · Menge · Einzelpreis · Summe',
+    'summen': 'Netto: {netto}\nUSt {ust_satz} %: {ust}\nGesamt: {gesamt}',
+    'hinweis': '{kleinunternehmer}\n{notizen}',
+    'fusszeile': 'Steuernr.: {steuernummer}  ·  USt-IdNr.: {ustid}  ·  IBAN: {iban}  ·  BIC: {bic}',
+  };
+
+  String get wortlaut => text.isNotEmpty ? text : standardTexte[art] ?? '';
 
   static const namen = {
     'logo': 'Logo',
@@ -55,12 +77,13 @@ class Baustein {
       farbe: (j['farbe'] as num?)?.toInt() ?? 0xFF1B1B1D,
       sichtbar: j['sichtbar'] != false,
       text: '${j['text'] ?? ''}',
+      gesperrt: j['gesperrt'] == true,
     );
   }
 
   Map<String, dynamic> toJson() => {
         'id': id, 'art': art, 'x': x, 'y': y, 'w': w, 'h': h, 'groesse': groesse, 'fett': fett, //
-        'ausrichtung': ausrichtung, 'farbe': farbe, 'sichtbar': sichtbar, 'text': text,
+        'ausrichtung': ausrichtung, 'farbe': farbe, 'sichtbar': sichtbar, 'text': text, 'gesperrt': gesperrt,
       };
 }
 

@@ -9,6 +9,7 @@ import '../../models/zeit.dart';
 import '../../services/erinnerungen.dart';
 import '../../services/supabase_service.dart';
 import '../widgets/confirm.dart';
+import '../widgets/wischbar.dart';
 
 final _eur = NumberFormat.currency(locale: 'de_DE', symbol: '€');
 final _zahl = NumberFormat('#,##0.0', 'de_DE');
@@ -85,6 +86,9 @@ class _ZeitenViewState extends State<ZeitenView> {
   final _beschreibungCtrl = TextEditingController();
   final _satzCtrl = TextEditingController();
   Timer? _ticker;
+  Set<String> _pausen = {};
+  bool _satzVorbelegt = false;
+  double? _standardSatz;
 
   @override
   void initState() {
@@ -106,8 +110,17 @@ class _ZeitenViewState extends State<ZeitenView> {
       final zeiten = List<Zeit>.of(await SupabaseService.getZeiten())
         ..sort((a, b) => b.start.compareTo(a.start));
       final projekte = await SupabaseService.getProjects();
+      final pausen = await SupabaseService.pausierteZeiten();
+      // den berechneten Stundensatz einmal vorschlagen; was Sie ändern, bleibt stehen
+      final satz = ((await SupabaseService.getExtras('preise')).firstOrNull?.daten['stundensatz'] as num?)?.toDouble();
       if (!mounted) return;
+      if (!_satzVorbelegt && satz != null && satz > 0 && _satzCtrl.text.isEmpty) {
+        _satzCtrl.text = _satzText(satz);
+        _satzVorbelegt = true;
+      }
+      _standardSatz = satz;
       setState(() {
+        _pausen = pausen;
         _zeiten = zeiten;
         _projekte = projekte;
         _loading = false;
@@ -145,6 +158,11 @@ class _ZeitenViewState extends State<ZeitenView> {
     return null;
   }
 
+  /// Die angehaltene Zeit, falls gerade keine läuft.
+  Zeit? get _pausiert => _laufend != null
+      ? null
+      : _zeiten.where((z) => !z.laeuft && _pausen.contains(z.id) && (z.abgerechnet ?? '').isEmpty).firstOrNull;
+
   Duration _dauerVon(Zeit z) => z.laeuft ? DateTime.now().difference(z.start) : z.dauer;
 
   Duration get _monatDauer {
@@ -160,7 +178,7 @@ class _ZeitenViewState extends State<ZeitenView> {
 
   Map<DateTime, List<Zeit>> get _gruppen {
     final map = <DateTime, List<Zeit>>{};
-    for (final z in _zeiten.where((z) => !z.laeuft)) {
+    for (final z in _zeiten.where((z) => !z.laeuft && z.id != _pausiert?.id)) {
       final tag = DateTime(z.start.year, z.start.month, z.start.day);
       map.putIfAbsent(tag, () => []).add(z);
     }
@@ -188,21 +206,31 @@ class _ZeitenViewState extends State<ZeitenView> {
     }
   }
 
-  Future<void> _stop() async {
-    final laufend = _laufend;
-    if (laufend == null) return;
+  Future<void> _tue(Future<void> Function() f) async {
     try {
-      await SupabaseService.stopZeit(laufend.id);
+      await f();
       await _load();
     } catch (e) {
       _showError(e);
     }
   }
 
+  Future<void> _stop() async {
+    final l = _laufend, p = _pausiert;
+    if (l != null) {
+      await _tue(() async {
+        await SupabaseService.stopZeit(l.id);
+        await SupabaseService.pauseAufheben(l.id);
+      });
+    } else if (p != null) {
+      await _tue(() => SupabaseService.pauseAufheben(p.id));
+    }
+  }
+
   Future<void> _manuell([Zeit? z]) async {
     final ergebnis = await showDialog<Zeit>(
       context: context,
-      builder: (_) => _ZeitDialog(item: z, projekte: _projekte),
+      builder: (_) => _ZeitDialog(item: z, projekte: _projekte, standardSatz: _standardSatz),
     );
     if (ergebnis == null) return;
     try {
@@ -266,8 +294,9 @@ class _ZeitenViewState extends State<ZeitenView> {
   }
 
   Widget _timerKarte(ThemeData theme, ColorScheme scheme) {
-    final laufend = _laufend;
+    final laufend = _laufend ?? _pausiert;
     if (laufend != null) {
+      final pause = !laufend.laeuft;
       final projekt = _projektName(laufend.projektId);
       final b = laufend.beschreibung?.trim();
       final info = [
@@ -284,24 +313,42 @@ class _ZeitenViewState extends State<ZeitenView> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Timer läuft seit ${_uhr.format(laufend.start)}',
+                pause ? 'Pausiert' : 'Timer läuft seit ${_uhr.format(laufend.start)}',
                 style: theme.textTheme.labelLarge,
               ),
               if (info.isNotEmpty) Text(info, style: theme.textTheme.bodyMedium),
               const SizedBox(height: 8),
               Text(
-                _hms(DateTime.now().difference(laufend.start)),
+                _hms(_dauerVon(laufend)),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.displaySmall?.copyWith(
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
               const SizedBox(height: 12),
-              FilledButton.icon(
-                onPressed: _stop,
-                icon: const Icon(Icons.stop),
-                label: const Text('Stop'),
-              ),
+              Row(children: [
+                Expanded(
+                  child: pause
+                      ? FilledButton.icon(
+                          onPressed: () => _tue(() => SupabaseService.fortsetzenZeit(laufend)),
+                          icon: const Icon(Icons.play_arrow),
+                          label: const Text('Fortsetzen'),
+                        )
+                      : FilledButton.icon(
+                          onPressed: () => _tue(() => SupabaseService.pauseZeit(laufend.id)),
+                          icon: const Icon(Icons.pause),
+                          label: const Text('Pause'),
+                        ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _stop,
+                    icon: const Icon(Icons.stop),
+                    label: const Text('Stopp'),
+                  ),
+                ),
+              ]),
             ],
           ),
         ),
@@ -345,9 +392,11 @@ class _ZeitenViewState extends State<ZeitenView> {
             TextField(
               controller: _satzCtrl,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Stundensatz (optional)',
                 suffixText: '€/h',
+                helperText: _satzVorbelegt ? 'Vorgeschlagen aus Ihrer Berechnung im „Rechner“. Sie können ihn ändern.' : null,
+                helperMaxLines: 2,
               ),
             ),
             const SizedBox(height: 12),
@@ -399,6 +448,11 @@ class _ZeitenViewState extends State<ZeitenView> {
     return widgets;
   }
 
+  Future<void> _fragUndLoesche(Zeit z) async {
+    if (!await confirmDelete(context, 'Zeiteintrag löschen?')) return;
+    if (await _loeschen(z) && mounted) setState(() => _zeiten.removeWhere((x) => x.id == z.id));
+  }
+
   Widget _eintrag(Zeit z, ColorScheme scheme) {
     final b = z.beschreibung?.trim();
     final projekt = _projektName(z.projektId);
@@ -411,20 +465,9 @@ class _ZeitenViewState extends State<ZeitenView> {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Dismissible(
+      child: Wischbar(
         key: ValueKey(z.id),
-        direction: DismissDirection.endToStart,
-        background: Container(
-          alignment: Alignment.centerRight,
-          padding: const EdgeInsets.only(right: 20),
-          decoration: BoxDecoration(
-            color: scheme.errorContainer,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
-        ),
-        confirmDismiss: (_) => _loeschen(z),
-        onDismissed: (_) => setState(() => _zeiten.removeWhere((x) => x.id == z.id)),
+        aktionen: [WischAktion('Bearbeiten', Icons.edit_outlined, () => _manuell(z)), WischAktion.loeschen(() => _fragUndLoesche(z))],
         child: Card(
           margin: EdgeInsets.zero,
           child: ListTile(
@@ -448,11 +491,7 @@ class _ZeitenViewState extends State<ZeitenView> {
                   tooltip: 'Mehr',
                   onSelected: (v) async {
                     if (v == 'edit') _manuell(z);
-                    if (v == 'del' && await confirmDelete(context, 'Zeiteintrag löschen?')) {
-                      if (await _loeschen(z) && mounted) {
-                        setState(() => _zeiten.removeWhere((x) => x.id == z.id));
-                      }
-                    }
+                    if (v == 'del') _fragUndLoesche(z);
                   },
                   itemBuilder: (_) => const [
                     PopupMenuItem(value: 'edit', child: Text('Bearbeiten')),
@@ -469,7 +508,9 @@ class _ZeitenViewState extends State<ZeitenView> {
 }
 
 class _ZeitDialog extends StatefulWidget {
-  const _ZeitDialog({this.item, required this.projekte});
+  const _ZeitDialog({this.item, required this.projekte, this.standardSatz});
+
+  final double? standardSatz;
 
   final Zeit? item;
   final List<Project> projekte;
@@ -480,7 +521,7 @@ class _ZeitDialog extends StatefulWidget {
 
 class _ZeitDialogState extends State<_ZeitDialog> {
   late final _beschreibung = TextEditingController(text: widget.item?.beschreibung ?? '');
-  late final _satz = TextEditingController(text: _satzText(widget.item?.stundensatz));
+  late final _satz = TextEditingController(text: _satzText(widget.item == null ? widget.standardSatz : widget.item!.stundensatz));
   late DateTime _start = widget.item?.start ?? DateTime.now().subtract(const Duration(hours: 1));
   late DateTime _ende = widget.item?.ende ?? DateTime.now();
   late String? _projektId = widget.projekte.any((p) => p.id == widget.item?.projektId)

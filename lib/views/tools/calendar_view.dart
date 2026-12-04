@@ -14,6 +14,7 @@ import '../../services/supabase_service.dart';
 import '../widgets/leer.dart';
 import '../widgets/monat.dart';
 import 'calendar_edit_view.dart';
+import '../widgets/wischbar.dart';
 
 class CalendarView extends StatefulWidget {
   const CalendarView({super.key});
@@ -410,7 +411,7 @@ class _CalendarViewState extends State<CalendarView> {
       if (_projektTitel(i.projektId) != null) _projektTitel(i.projektId)!,
       if ((i.ort ?? '').isNotEmpty) i.ort!,
     ];
-    return Card(
+    return Wischbar(key: ValueKey(i.id), rand: const EdgeInsets.only(bottom: 6), aktionen: [if (i.typ == 'task') WischAktion(i.erledigt ? 'Offen' : 'Erledigt', Icons.check, () => _toggle(i)), WischAktion('Bearbeiten', Icons.edit_outlined, () => _edit(i)), WischAktion.loeschen(() => _confirmDelete(i))], child: Card(
       margin: const EdgeInsets.only(bottom: 6),
       child: ListTile(
         onTap: () => _edit(i),
@@ -448,6 +449,6 @@ class _CalendarViewState extends State<CalendarView> {
           ],
         ),
       ),
-    );
+    ));
   }
 }

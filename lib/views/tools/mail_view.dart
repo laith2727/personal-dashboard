@@ -80,6 +80,64 @@ const _vorlagen = [
   ),
 ];
 
+/// Dieselben Vorlagen in der Du-Form, in der Reihenfolge von [_vorlagen].
+const _duVorlagen = [
+  _Vorlage(
+    'Anfrage beantworten',
+    'Deine Anfrage – {projekt}',
+    '{anrede}\n\nvielen Dank für deine Anfrage. Gerne setze ich {projekt} für dich um.\n\n'
+        'Damit ich dir ein passendes Angebot machen kann, brauche ich noch ein paar Angaben: '
+        'Termin, Ort, Umfang und wofür du die Aufnahmen nutzen möchtest.\n\n'
+        'Wir können die Details auch gern am Telefon besprechen. Sag mir einfach, wann es dir passt.\n\n'
+        'Viele Grüße\n{absender}',
+  ),
+  _Vorlage(
+    'Angebot senden',
+    'Angebot – {projekt}',
+    '{anrede}\n\nanbei findest du mein Angebot für {projekt}.\n\n'
+        'Es ist 30 Tage gültig. Wenn du Fragen hast, melde dich jederzeit.\n\nViele Grüße\n{absender}',
+  ),
+  _Vorlage(
+    'Terminbestätigung',
+    'Terminbestätigung – {projekt}',
+    '{anrede}\n\nhiermit bestätige ich unseren Termin für {projekt}.\n\n'
+        'Denk bitte an eine Ansprechperson vor Ort, den Zugang zur Location und nötige Genehmigungen.\n\n'
+        'Ich freue mich darauf.\n\nViele Grüße\n{absender}',
+  ),
+  _Vorlage(
+    'Auslieferung',
+    'Deine Aufnahmen – {projekt}',
+    '{anrede}\n\ndeine Aufnahmen zu {projekt} sind fertig. Hier geht es zur Galerie:\n\n{link}\n\n'
+        'Sag mir gern, ob alles passt oder ob du Änderungswünsche hast.\n\nViele Grüße\n{absender}',
+  ),
+  _Vorlage(
+    'Rechnung senden',
+    'Rechnung – {projekt}',
+    '{anrede}\n\nanbei bekommst du die Rechnung zu {projekt}. Bitte überweise den Betrag innerhalb '
+        'von 14 Tagen auf das angegebene Konto.\n\nDanke für die schöne Zusammenarbeit.\n\nViele Grüße\n{absender}',
+  ),
+  _Vorlage(
+    'Zahlungserinnerung',
+    'Zahlungserinnerung – {projekt}',
+    '{anrede}\n\nkurze Erinnerung an die offene Rechnung zu {projekt}. Falls du schon überwiesen hast, '
+        'ist diese Nachricht hinfällig.\n\nBei Fragen melde dich gern.\n\nViele Grüße\n{absender}',
+  ),
+  _Vorlage(
+    'Nachfassen / Feedback',
+    'Dein Feedback zu {projekt}',
+    '{anrede}\n\nich hoffe, du bist mit {projekt} zufrieden. Über eine kurze Bewertung oder eine '
+        'Empfehlung würde ich mich sehr freuen.\n\nWenn du wieder etwas planst, bin ich gern dabei.\n\n'
+        'Viele Grüße\n{absender}',
+  ),
+];
+
+/// Anrede für die gewählte Form; beim Du reicht der Vorname.
+String anrede(String? name, {required bool du}) {
+  final n = name?.trim() ?? '';
+  if (du) return n.isEmpty ? 'Hallo,' : 'Hallo ${n.split(RegExp(r'\s+')).first},';
+  return n.isEmpty ? 'Sehr geehrte Damen und Herren,' : 'Guten Tag $n,';
+}
+
 class MailView extends StatefulWidget {
   const MailView({super.key});
 
@@ -94,6 +152,7 @@ class _MailViewState extends State<MailView> {
   Customer? _kunde;
   Project? _projekt;
   int _v = 0;
+  bool _du = false;
   List<Dokument> _dokumente = [];
   List<Vertrag> _vertraege = [];
   Map<String, dynamic>? _gmail;
@@ -125,6 +184,7 @@ class _MailViewState extends State<MailView> {
         SupabaseService.getDokumente(),
         SupabaseService.getVertraege(),
       ]);
+      final form = (await SupabaseService.getExtras('mailform')).lastOrNull;
       Map<String, dynamic>? gm;
       try {
         gm = await EdgeApi.gmailStatus();
@@ -137,6 +197,7 @@ class _MailViewState extends State<MailView> {
         _dokumente = (r[3] as List<Dokument>).reversed.toList();
         _vertraege = (r[4] as List<Vertrag>).reversed.toList();
         _gmail = gm;
+        _du = form?.text('form') == 'du';
         _loading = false;
       });
       _fill();
@@ -153,17 +214,27 @@ class _MailViewState extends State<MailView> {
             ? _profil!.firmenname!
             : '[Ihr Name – bitte unter Einstellungen eintragen]');
     return s
-        .replaceAll('{anrede}', _kunde == null ? 'Sehr geehrte Damen und Herren,' : 'Guten Tag ${_kunde!.name},')
-        .replaceAll('{projekt}', _projekt?.titel ?? 'Ihr Projekt')
+        .replaceAll('{anrede}', anrede(_kunde?.name, du: _du))
+        .replaceAll('{projekt}', _projekt?.titel ?? (_du ? 'dein Projekt' : 'Ihr Projekt'))
         .replaceAll('{link}', _projekt?.lieferLink ?? '[Link]')
         .replaceAll('{absender}', absender);
   }
 
   void _fill() {
-    final v = _vorlagen[_v];
+    final v = (_du ? _duVorlagen : _vorlagen)[_v];
     _betreff.text = _sub(v.betreff);
     _text.text = _sub(v.text);
     setState(() {});
+  }
+
+  /// Die Wahl bleibt für das nächste Mal gespeichert.
+  Future<void> _form(bool du) async {
+    _du = du;
+    _fill();
+    try {
+      final alt = (await SupabaseService.getExtras('mailform')).lastOrNull;
+      await SupabaseService.saveExtra('mailform', {'form': du ? 'du' : 'sie'}, id: alt?.id ?? '');
+    } catch (_) {} // die Wahl zu merken ist nur Komfort
   }
 
   void _snack(String t) {
@@ -236,6 +307,15 @@ class _MailViewState extends State<MailView> {
                 child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
+                    SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment(value: false, label: Text('Förmlich (Sie)')),
+                        ButtonSegment(value: true, label: Text('Persönlich (Du)')),
+                      ],
+                      selected: {_du},
+                      onSelectionChanged: (v) => _form(v.first),
+                    ),
+                    const SizedBox(height: 16),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,

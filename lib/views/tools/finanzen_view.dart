@@ -10,6 +10,7 @@ import '../widgets/confirm.dart';
 import '../widgets/anhang_dialog.dart';
 import '../../services/file_export.dart';
 import '../../services/jahresmappe.dart';
+import '../widgets/wischbar.dart';
 
 final _eur = NumberFormat.currency(locale: 'de_DE', symbol: '€');
 final _datumFmt = DateFormat('dd.MM.yyyy');
@@ -497,26 +498,20 @@ class _FinanzenViewState extends State<FinanzenView>
     );
   }
 
+  Future<void> _fragUndLoesche(FinanzEintrag e) async {
+    if (!await confirmDelete(context, 'Buchung löschen?')) return;
+    if (await _loeschen(e) && mounted) setState(() => _eintraege.removeWhere((x) => x.id == e.id));
+  }
+
   Widget _buchung(FinanzEintrag e, ColorScheme scheme) {
     final farbe = e.istEinnahme ? Colors.green : scheme.error;
     final b = e.beschreibung?.trim();
     final hatBeschreibung = b != null && b.isNotEmpty;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Dismissible(
+      child: Wischbar(
         key: ValueKey(e.id),
-        direction: DismissDirection.endToStart,
-        background: Container(
-          alignment: Alignment.centerRight,
-          padding: const EdgeInsets.only(right: 20),
-          decoration: BoxDecoration(
-            color: scheme.errorContainer,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
-        ),
-        confirmDismiss: (_) => _loeschen(e),
-        onDismissed: (_) => setState(() => _eintraege.removeWhere((x) => x.id == e.id)),
+        aktionen: [WischAktion('Belege', Icons.receipt_long_outlined, () => _belege(e)), WischAktion('Bearbeiten', Icons.edit_outlined, () => _bearbeiten(e)), WischAktion.loeschen(() => _fragUndLoesche(e))],
         child: Card(
           margin: EdgeInsets.zero,
           child: ListTile(
@@ -546,11 +541,7 @@ class _FinanzenViewState extends State<FinanzenView>
                   onSelected: (v) async {
                     if (v == 'edit') _bearbeiten(e);
                     if (v == 'beleg') _belege(e);
-                    if (v == 'del' && await confirmDelete(context, 'Buchung löschen?')) {
-                      if (await _loeschen(e) && mounted) {
-                        setState(() => _eintraege.removeWhere((x) => x.id == e.id));
-                      }
-                    }
+                    if (v == 'del') _fragUndLoesche(e);
                   },
                   itemBuilder: (_) => const [
                     PopupMenuItem(value: 'edit', child: Text('Bearbeiten')),
@@ -612,7 +603,7 @@ class _FinanzDialogState extends State<_FinanzDialog> {
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
     );
-    if (d != null) setState(() => _datum = d);
+    if (d != null && mounted) setState(() => _datum = d);
   }
 
   void _speichern() {

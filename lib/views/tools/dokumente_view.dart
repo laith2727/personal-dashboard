@@ -19,6 +19,7 @@ import '../widgets/preisrechner.dart';
 import '../../services/plan.dart';
 import '../../services/supabase_service.dart';
 import '../../services/vorgaben.dart';
+import '../widgets/wischbar.dart';
 
 final _money = NumberFormat.currency(locale: 'de_DE', symbol: '€');
 final _date = DateFormat('dd.MM.yyyy');
@@ -421,7 +422,7 @@ class _DokumenteViewState extends State<DokumenteView>
           ]),
           const SizedBox(height: 8),
           for (final d in items) ...[
-            ListTile(
+            Wischbar(key: ValueKey(d.id), aktionen: [WischAktion('PDF', Icons.picture_as_pdf_outlined, () => _pdf(d)), WischAktion('Bearbeiten', Icons.edit_outlined, () => _open(d)), WischAktion.loeschen(() => _delete(d))], child: ListTile(
               onTap: () => _open(d),
               contentPadding: const EdgeInsets.symmetric(horizontal: 4),
               title: Text(_kunde(d.kundeId)?.name ?? 'Ohne Kunde'),
@@ -473,7 +474,7 @@ class _DokumenteViewState extends State<DokumenteView>
                   ],
                 ),
               ]),
-            ),
+            )),
             const Divider(height: 1),
           ],
         ],
@@ -724,7 +725,7 @@ class _DokumentEditViewState extends State<DokumentEditView> {
                     label: Text('Datum ${_date.format(_datum)}'),
                     onPressed: () async {
                       final d = await _pick(_datum);
-                      if (d != null) setState(() => _datum = d);
+                      if (d != null && mounted) setState(() => _datum = d);
                     },
                   ),
                   OutlinedButton.icon(
@@ -733,7 +734,7 @@ class _DokumentEditViewState extends State<DokumentEditView> {
                         '${istRechnung ? 'Zahlbar bis' : 'Gültig bis'} ${_faellig == null ? '–' : _date.format(_faellig!)}'),
                     onPressed: () async {
                       final d = await _pick(_faellig ?? _datum);
-                      if (d != null) setState(() => _faellig = d);
+                      if (d != null && mounted) setState(() => _faellig = d);
                     },
                   ),
                   SizedBox(

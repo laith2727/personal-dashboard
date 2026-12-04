@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/supabase_service.dart';
 import '../widgets/confirm.dart';
+import '../widgets/wischbar.dart';
 
 class Link {
   const Link(this.name, this.url);
@@ -185,7 +186,9 @@ class _LinksViewState extends State<LinksView> {
                             child: Text('Keine Links.',
                                 textAlign: TextAlign.center)),
                       for (var i = 0; i < links.length; i++)
-                        Card(
+                        Wischbar(key: ValueKey('l$i${links[i].url}'), rand: const EdgeInsets.only(bottom: 8), aktionen: [WischAktion('Bearbeiten', Icons.edit_outlined, () => _bearbeiten(i)), WischAktion.loeschen(() async {
+                          if (await confirmDelete(context, '„${links[i].name}“ löschen?')) await _speichern([...links]..removeAt(i));
+                        })], child: Card(
                           margin: const EdgeInsets.only(bottom: 8),
                           child: ListTile(
                             leading: const Icon(Icons.link),
@@ -210,7 +213,7 @@ class _LinksViewState extends State<LinksView> {
                               ],
                             ),
                           ),
-                        ),
+                        )),
                     ]),
               ),
             ),

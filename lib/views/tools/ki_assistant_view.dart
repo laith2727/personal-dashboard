@@ -8,6 +8,7 @@ import '../../services/ki_kontext.dart';
 import '../../services/supabase_service.dart';
 import '../../services/zugang.dart';
 import '../widgets/confirm.dart';
+import '../widgets/wischbar.dart';
 
 class KiAssistantView extends StatefulWidget {
   const KiAssistantView({super.key});
@@ -260,7 +261,9 @@ class _KiAssistantViewState extends State<KiAssistantView> {
                         itemBuilder: (ctx, i) {
                           final c = _chats[i];
                           final id = c['id'] as String;
-                          return ListTile(
+                          return Wischbar(key: ValueKey(id), aktionen: [WischAktion('Umbenennen', Icons.edit_outlined, () => _renameChat(id, c['titel'] as String)), WischAktion.loeschen(() async {
+                            if (await confirmDelete(context, 'Chat löschen?', hint: 'Alle Nachrichten dieses Chats werden gelöscht.')) await _deleteChat(id);
+                          })], child: ListTile(
                             selected: id == _chatId,
                             title: Text(c['titel'] as String,
                                 maxLines: 2, overflow: TextOverflow.ellipsis),
@@ -283,7 +286,7 @@ class _KiAssistantViewState extends State<KiAssistantView> {
                                 PopupMenuItem(value: 'del', child: Text('Löschen')),
                               ],
                             ),
-                          );
+                          ));
                         },
                       ),
               ),

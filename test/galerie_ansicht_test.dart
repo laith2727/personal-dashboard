@@ -24,12 +24,16 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(const MaterialApp(home: GalerienView()));
     await t.pumpAndSettle();
-    expect(find.text('Drive: a@b.de'), findsOneWidget);
+    // Drive verbunden, eigene Seite noch nicht: die Einrichtung zeigt nur den offenen Schritt
     expect(find.text('Google Drive verbinden'), findsNothing);
+    expect(find.text('Seite einrichten'), findsOneWidget);
+    await t.tap(find.text('Speicher und Einstellungen'));
+    await t.pumpAndSettle();
+    expect(find.text('Verbunden: a@b.de'), findsOneWidget);
     await t.tap(find.text('Neue Galerie'));
     await t.pumpAndSettle();
     expect(find.text('Dateien zu Nextcloud laden'), findsOneWidget);
-    await t.tap(find.text('Google Drive'));
+    await t.tap(find.descendant(of: find.byType(SegmentedButton<String>), matching: find.text('Google Drive')));
     await t.pumpAndSettle();
     expect(find.text('Dateien zu Google Drive laden'), findsOneWidget);
     expect(t.takeException(), isNull);

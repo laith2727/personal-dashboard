@@ -234,7 +234,7 @@ class _CalendarEditViewState extends State<CalendarEditView> {
                       label: Text('Ende: ${_describe(_ende!)}'),
                       onPressed: () async {
                         final d = await _pick(_ende!, withTime: !_ganztaegig);
-                        if (d != null) setState(() => _ende = d);
+                        if (d != null && mounted) setState(() => _ende = d);
                       },
                     ),
                     IconButton(

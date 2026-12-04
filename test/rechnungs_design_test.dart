@@ -47,6 +47,43 @@ void main() {
     expect(() => RechnungsDesign.logoAufbereiten(utf8.encode('nein')), throwsFormatException);
   });
 
+  test('Jeder Text lässt sich ändern; Fehlendes fällt weg; gesperrt bleibt liegen', () async {
+    await initializeDateFormatting('de_DE');
+    final d = Dokument(typ: 'rechnung', nummer: 'R-7', datum: DateTime(2026, 12, 4), positionen: [Position(einzelpreis: 100)]);
+    final p = Profil(userId: '', iban: 'DE00', kleinunternehmer: true);
+    final l = RechnungsLayout.standard();
+    expect(bausteinZeilen(l.von('datum'), d, p, null), ['Datum: 04.12.2026']);
+    expect(bausteinZeilen(l.von('fusszeile'), d, p, null), ['IBAN: DE00']);
+    expect(bausteinZeilen(l.von('summen'), d, p, null), hasLength(2));
+    final t = l.von('titel')..text = 'Quittung Nr. {nummer}';
+    t.gesperrt = true;
+    final zurueck = RechnungsLayout.fromJson(l.toJson()).von('titel');
+    expect((bausteinZeilen(zurueck, d, p, null).single, zurueck.gesperrt), ('Quittung Nr. R-7', true));
+    l.von('positionen').text = 'Leistung · Anzahl';
+    expect(spalten(l.von('positionen')), ['Leistung', 'Anzahl', 'Einzelpreis', 'Summe']);
+  });
+
+  testWidgets('Gesperrter Baustein lässt sich nicht ziehen', (t) async {
+    await initializeDateFormatting('de_DE');
+    final l = RechnungsLayout.standard();
+    l.von('titel').gesperrt = true;
+    // die Datenbank wurde außerhalb der Testuhr angelegt
+    await t.runAsync(() => RechnungsDesign.speichereLayout(l));
+    t.view.physicalSize = const Size(1200, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(const MaterialApp(home: RechnungsEditorView()));
+    await t.pumpAndSettle();
+    final titel = find.byKey(const ValueKey('titel'));
+    final vorher = t.getTopLeft(titel);
+    await t.drag(titel, const Offset(0, 60));
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(titel), vorher);
+    expect(find.text('Zum Ändern entsperren.'), findsOneWidget);
+    expect(find.text('Text'), findsOneWidget); // nur der Knopf zum Hinzufügen, kein Textfeld
+    expect(t.takeException(), isNull);
+  });
+
   test('PDF nach eigener Vorlage, auch mit vielen Positionen', () async {
     await initializeDateFormatting('de_DE');
     final d = Dokument(typ: 'rechnung', nummer: 'R-1', datum: DateTime(2026, 12, 3), positionen: [for (var i = 0; i < 120; i++) Position(beschreibung: 'P$i', einzelpreis: 1)]);

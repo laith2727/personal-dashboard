@@ -68,45 +68,67 @@ class RechnungsDesign {
   }
 }
 
-List<String> _voll(List<String?> z) => [
-      for (final x in z)
-        if ((x ?? '').isNotEmpty) x!
-    ];
+/// Alle Platzhalter, die in Bausteinen stehen dürfen.
+Map<String, String> platzhalter(Dokument d, Profil p, Customer? k) {
+  final rechnung = d.typ == 'rechnung';
+  final ust = !p.kleinunternehmer && d.ustSatz > 0;
+  return {
+    'art': rechnung ? 'Rechnung' : 'Angebot',
+    'nummer': d.nummer,
+    'datum': _tag.format(d.datum),
+    'fristwort': rechnung ? 'Zahlbar bis' : 'Gültig bis',
+    'faellig': d.faelligAm == null ? '' : _tag.format(d.faelligAm!),
+    'netto': _geld.format(d.netto),
+    'ust': ust ? _geld.format(d.ust) : '',
+    'ust_satz': ust ? d.ustSatz.toStringAsFixed(0) : '',
+    'gesamt': _geld.format(p.kleinunternehmer ? d.netto : d.brutto),
+    'kleinunternehmer': p.kleinunternehmer ? 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.' : '',
+    'notizen': d.notizen ?? '',
+    'firma': p.firmenname ?? '',
+    'inhaber': p.inhaber ?? '',
+    'strasse': p.adresse ?? '',
+    'ort': p.plzOrt ?? '',
+    'email': p.email ?? '',
+    'telefon': p.telefon ?? '',
+    'steuernummer': p.steuernummer ?? '',
+    'ustid': p.ustId ?? '',
+    'iban': p.iban ?? '',
+    'bic': p.bic ?? '',
+    'kunde': k?.name ?? '',
+    'kunde_firma': k?.unternehmen ?? '',
+    'kunde_strasse': k?.adresse ?? '',
+    'kunde_ort': k?.plzOrt ?? '',
+  };
+}
+
+final _platz = RegExp(r'\{([a-z_]+)\}');
+String _setze(String t, Map<String, String> w) => t.replaceAllMapped(_platz, (m) => w[m[1]] ?? m[0]!);
 
 /// Was in einem Baustein steht; Editor und PDF zeigen dasselbe.
 List<String> bausteinZeilen(Baustein b, Dokument d, Profil p, Customer? k) {
-  final rechnung = d.typ == 'rechnung';
-  final gesamt = _geld.format(p.kleinunternehmer ? d.netto : d.brutto);
-  return switch (b.art) {
-    'absender' => _voll([p.firmenname, p.inhaber, p.adresse, p.plzOrt, p.email, p.telefon]),
-    'empfaenger' => k == null ? const [] : _voll([k.unternehmen, k.name, k.adresse, k.plzOrt]),
-    'titel' => ['${rechnung ? 'Rechnung' : 'Angebot'} ${d.nummer}'],
-    'datum' => [
-        'Datum: ${_tag.format(d.datum)}${d.faelligAm == null ? '' : '   ·   ${rechnung ? 'Zahlbar bis' : 'Gültig bis'}: ${_tag.format(d.faelligAm!)}'}'
-      ],
-    'summen' => [
-        'Netto: ${_geld.format(d.netto)}',
-        if (!p.kleinunternehmer && d.ustSatz > 0) 'USt ${d.ustSatz.toStringAsFixed(0)} %: ${_geld.format(d.ust)}',
-        'Gesamt: $gesamt',
-      ],
-    'hinweis' => _voll([if (p.kleinunternehmer) 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.', d.notizen]),
-    'fusszeile' => [
-        _voll([
-          if ((p.steuernummer ?? '').isNotEmpty) 'Steuernr.: ${p.steuernummer}',
-          if ((p.ustId ?? '').isNotEmpty) 'USt-IdNr.: ${p.ustId}',
-          if ((p.iban ?? '').isNotEmpty) 'IBAN: ${p.iban}',
-          if ((p.bic ?? '').isNotEmpty) 'BIC: ${p.bic}',
-        ]).join('  ·  ')
-      ],
-    'text' => [
-        b.text
-            .replaceAll('{nummer}', d.nummer)
-            .replaceAll('{datum}', _tag.format(d.datum))
-            .replaceAll('{kunde}', k?.name ?? '')
-            .replaceAll('{gesamt}', gesamt)
-      ],
-    _ => const [],
-  };
+  final w = platzhalter(d, p, k);
+  if (b.art == 'text') return [_setze(b.text, w)];
+  if (b.art == 'positionen' || b.wortlaut.isEmpty) return const [];
+  final zeilen = <String>[];
+  for (final zeile in b.wortlaut.split('\n')) {
+    if (!_platz.hasMatch(zeile)) {
+      zeilen.add(zeile);
+      continue;
+    }
+    final teile = [
+      for (final t in zeile.split(RegExp(r'\s+·\s+')))
+        if (_platz.allMatches(t).every((m) => w[m[1]] != '')) _setze(t, w)
+    ];
+    if (teile.isNotEmpty) zeilen.add(teile.join('  ·  '));
+  }
+  return zeilen;
+}
+
+/// Die vier Spaltenüberschriften der Positionen.
+List<String> spalten(Baustein b) {
+  final eigene = b.wortlaut.split('·').map((t) => t.trim()).toList();
+  final standard = Baustein.standardTexte['positionen']!.split(' · ');
+  return [for (var i = 0; i < 4; i++) i < eigene.length && eigene[i].isNotEmpty ? eigene[i] : standard[i]];
 }
 
 /// Unterschriften unter Angebot oder Rechnung; leer, wenn keine vorliegt.
@@ -208,10 +230,7 @@ Future<Uint8List> gestaltetesPdf(Dokument d, Profil p, Customer? k, RechnungsLay
               horizontalInside: pw.BorderSide(color: PdfColors.grey300), bottom: pw.BorderSide(color: PdfColors.grey500)),
           children: [
             pw.TableRow(repeat: true, decoration: pw.BoxDecoration(color: PdfColor.fromInt(l.akzent)), children: [
-              zelle('Beschreibung', fett: true),
-              zelle('Menge', fett: true, rechts: true),
-              zelle('Einzelpreis', fett: true, rechts: true),
-              zelle('Summe', fett: true, rechts: true),
+              for (final (i, t) in spalten(tabelle).indexed) zelle(t, fett: true, rechts: i > 0),
             ]),
             for (final pos in d.positionen)
               pw.TableRow(children: [

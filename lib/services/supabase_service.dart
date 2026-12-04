@@ -287,10 +287,34 @@ class SupabaseService {
     });
   }
 
-  static Future<void> stopZeit(String id) async {
+  static Future<void> stopZeit(String id, {DateTime? jetzt}) async {
     await _db
         .from('zeiten')
-        .update({'ende': DateTime.now().toUtc().toIso8601String()}).eq('id', id);
+        .update({'ende': (jetzt ?? DateTime.now()).toUtc().toIso8601String()}).eq('id', id);
+  }
+
+  /// Kennungen der angehaltenen Zeiten.
+  static Future<Set<String>> pausierteZeiten() async => {for (final e in await getExtras('pause')) e.bezug ?? ''};
+
+  static Future<void> pauseZeit(String id, {DateTime? jetzt}) async {
+    await stopZeit(id, jetzt: jetzt);
+    await saveExtra('pause', const {}, bezug: id);
+  }
+
+  /// Beendet das Anhalten, ohne weiterzumessen.
+  static Future<void> pauseAufheben(String id) async {
+    for (final e in await getExtras('pause', bezug: id)) {
+      await deleteExtra(e.id);
+    }
+  }
+
+  /// Misst im selben Eintrag weiter.
+  /// shortcut: der Beginn rückt um die Pause nach hinten, damit die Dauer stimmt; echte Pausenzeiten bräuchten eigene Spalten.
+  static Future<void> fortsetzenZeit(Zeit z, {DateTime? jetzt}) async {
+    final nun = jetzt ?? DateTime.now();
+    final start = z.start.add(nun.difference(z.ende ?? nun));
+    await _db.from('zeiten').update({'start': start.toUtc().toIso8601String(), 'ende': null}).eq('id', z.id);
+    await pauseAufheben(z.id);
   }
 
   static Future<void> deleteZeit(String id) => _delete('zeiten', id);

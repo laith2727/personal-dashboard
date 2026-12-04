@@ -25,6 +25,23 @@ class _Mem implements LocalPersistence {
 
 /// Jede Datenbank-Funktion der App läuft einmal im lokalen Modus durch. Fängt Typfehler, die erst zur Laufzeit auftreten.
 void main() {
+  test('Zeit anhalten und fortsetzen: die Pause zählt nicht mit', () async {
+    LocalDb.instance = LocalDb(_Mem());
+    await s.SupabaseService.startZeit(stundensatz: 80);
+    var z = (await s.SupabaseService.getZeiten()).single;
+    final start = z.start;
+    await s.SupabaseService.pauseZeit(z.id, jetzt: start.add(const Duration(minutes: 30)));
+    z = (await s.SupabaseService.getZeiten()).single;
+    expect((z.laeuft, z.dauer.inMinutes), (false, 30));
+    expect(await s.SupabaseService.pausierteZeiten(), {z.id});
+    await s.SupabaseService.fortsetzenZeit(z, jetzt: start.add(const Duration(minutes: 90)));
+    z = (await s.SupabaseService.getZeiten()).single;
+    expect(z.laeuft, isTrue);
+    expect(await s.SupabaseService.pausierteZeiten(), isEmpty);
+    await s.SupabaseService.stopZeit(z.id, jetzt: start.add(const Duration(minutes: 105)));
+    expect((await s.SupabaseService.getZeiten()).single.dauer.inMinutes, 45);
+  });
+
   setUp(() {
     LocalDb.instance = LocalDb(_Mem());
     Zugang.speicher = _Mem();

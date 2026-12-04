@@ -411,7 +411,7 @@ class _ProfilViewState extends State<ProfilView> {
                         label: const Text('Neuen Link erzeugen'),
                         onPressed: () async {
                           final t = await SupabaseService.getFeedToken(renew: true);
-                          setState(() => _feedToken = t);
+                          if (mounted) setState(() => _feedToken = t);
                           _msg('Neuer Link erzeugt, alter ungültig');
                         },
                       ),

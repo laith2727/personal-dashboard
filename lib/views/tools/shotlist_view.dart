@@ -14,6 +14,7 @@ import '../widgets/leer.dart';
 import '../widgets/teilen_dialog.dart';
 import 'am_set_view.dart';
 import 'shot_formular.dart';
+import '../widgets/wischbar.dart';
 
 class ShotlistView extends StatefulWidget {
   final Project project;
@@ -384,7 +385,7 @@ class _ShotlistViewState extends State<ShotlistView> {
               child: Text('${s.szene}  ·  ${dauerText(gesamtdauer(_shots.where((x) => x.szene == s.szene)))}',
                   style: theme.textTheme.titleSmall),
             ),
-          Card(
+          Wischbar(rand: const EdgeInsets.only(bottom: 8), aktionen: [WischAktion('Duplizieren', Icons.copy, () => _verdopple(s)), WischAktion.loeschen(() => _loesche(s))], child: Card(
             margin: const EdgeInsets.only(bottom: 8),
             child: InkWell(
               borderRadius: BorderRadius.circular(12),
@@ -421,7 +422,7 @@ class _ShotlistViewState extends State<ShotlistView> {
                 ]),
               ),
             ),
-          ),
+          )),
         ]);
       },
     );

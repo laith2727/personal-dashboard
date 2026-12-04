@@ -157,7 +157,8 @@ const hilfeThemen = <HilfeThema>[
       'Zeiterfassung',
       'Arbeitszeit mit Timer oder nachträglich erfassen.',
       [
-        'Wählen Sie auf Wunsch Projekt, Beschreibung und Stundensatz und tippen Sie auf „Start“. „Stop“ beendet den Timer.',
+        'Wählen Sie auf Wunsch Projekt, Beschreibung und Stundensatz und tippen Sie auf „Start“. Mit „Pause“ halten Sie an, mit „Fortsetzen“ messen Sie im selben Eintrag weiter, „Stopp“ beendet ihn.',
+        'Der Stundensatz aus Ihrer Berechnung im „Rechner“ ist schon eingetragen; Sie können ihn ändern.',
         'In der Android-App steht die laufende Zeit als Mitteilung in der Leiste und auf dem Sperrbildschirm, bis Sie stoppen.',
         'Vergessene Zeiten tragen Sie über „Manuell hinzufügen“ nach.',
         '„Diesen Monat“ zeigt die Summe. Bei hinterlegtem Stundensatz steht der Betrag beim Eintrag.',
@@ -205,19 +206,19 @@ const hilfeThemen = <HilfeThema>[
       ],
       route: '/pipeline'),
 
-  HilfeThema('Arbeit', 'Galerien für Kunden', 'Bilder über Ihre eigene Cloud teilen.', [
-    'Mit eigener Nextcloud oder ownCloud (installierte App): Öffnen Sie „Galerien“, „Cloud verbinden“, und tragen Sie Adresse, Benutzername und ein App-Passwort ein. Das App-Passwort erzeugen Sie in der Cloud unter „Einstellungen“, „Sicherheit“.',
-    '„Neue Galerie“: Titel, Kunde und Projekt wählen, Dateien auswählen, auf Wunsch Passwort und Ablaufdatum setzen. Die App lädt in den Ordner „Galerien“ und erzeugt einen Link zum Ansehen und Herunterladen.',
-    'Mit Google Drive (installierte App): Richten Sie den Google-Zugang wie unter „Google-Kalender und Gmail verbinden“ ein und aktivieren Sie zusätzlich die „Google Drive API“. Tippen Sie in „Galerien“ auf „Google Drive verbinden“ und setzen Sie bei der Anmeldung den Haken für Drive. War Google schon verbunden, verbinden Sie dort neu.',
-    'Die App sieht in Drive nur Dateien, die sie selbst angelegt hat. Sie legt den Ordner „Galerien (Personal Dashboard)“ an. Passwort und Ablaufdatum gibt es bei Drive-Links nicht.',
-    'Ist Google Drive verbunden, legt die App beim Anlegen eines Kunden gleich seine Galerie an. Dateien laden Sie über „Bearbeiten“, „Weitere Dateien hinzufügen“ nach.',
-    'Eine eigene Galerieseite statt des Drive-Ordners bekommen Sie über „Eigene Galerieseite“: Dort legen Sie in wenigen Schritten einen auf die Web-Adresse beschränkten API-Schlüssel an. Danach führen „Link kopieren“ und „Per E-Mail senden“ auf diese Seite. Kunden brauchen kein Google-Konto.',
-    'Der kostenlose Speicher von Google (15 GB) gilt zusammen für Drive, Gmail und Google Fotos.',
-    'Mit anderen Clouds (Dropbox, pCloud, WeTransfer und weitere): Laden Sie dort hoch, kopieren Sie den Freigabelink und fügen Sie ihn in „Neue Galerie“ ein.',
-    'Im Menü der Galerie: „Link kopieren“, „Nachricht kopieren“ oder „Per E-Mail senden“. Die Nachricht enthält Link, Passwort und Ablaufdatum. Sicherer ist es, das Passwort auf einem zweiten Weg zu schicken.',
-    'Die Galerien erscheinen auch beim Kunden und auf der Projektseite.',
-    'Beim Löschen einer selbst erzeugten Galerie sperrt die App den Link; die Dateien bleiben in der Cloud.',
-    'Große Mengen laden Sie besser mit dem Programm Ihrer Cloud hoch und fügen nur den Link ein. Die App muss beim Hochladen geöffnet bleiben.',
+  HilfeThema('Arbeit', 'Wischen in Listen', 'Löschen und mehr mit einer Geste.', [
+    'Wischen Sie einen Eintrag nach links: Dahinter erscheinen Knöpfe wie „Bearbeiten“ und „Löschen“.',
+    'Wischen Sie ganz durch, fragt die App direkt, ob gelöscht werden soll. Ein Tipp auf den Eintrag schließt die Knöpfe wieder.',
+    'Das geht bei Kunden, Angeboten und Rechnungen, Terminen, Zeiten, Buchungen, Equipment, Locations, Verträgen, Galerien, Shotlist-Einstellungen, Verknüpfungen, Textbausteinen und KI-Chats. Projekte ziehen Sie weiterhin zwischen den Spalten; ihr Menü steht an der Karte.',
+  ], route: '/customers'),
+  HilfeThema('Arbeit', 'Galerien für Kunden', 'Fotos hochladen, Link senden.', [
+    'Einmalig: Öffnen Sie „Galerien“ und tippen Sie unter „Einmal einrichten“ auf „Google Drive verbinden“. Vorher brauchen Sie Ihren Google-Zugang (siehe „Google-Kalender und Gmail verbinden“) mit aktivierter „Google Drive API“; setzen Sie bei der Anmeldung den Haken für Drive.',
+    'Danach: „Neue Galerie“, Kunde wählen, Dateien auswählen, „Speichern“. Ohne eigenen Titel heißt die Galerie wie der Kunde. Beim Anlegen eines Kunden entsteht seine Galerie von selbst.',
+    'In der Karte der Galerie: „An Kunden senden“, „Link kopieren“, „Ansehen“ oder „Fotos hinzufügen“.',
+    'Freiwillig: „Seite einrichten“ gibt Ihren Kunden eine eigene Galerieseite statt des Drive-Ordners. Dafür legen Sie einen auf die Web-Adresse beschränkten API-Schlüssel an; die Schritte stehen im Fenster.',
+    'Wer den Link hat, sieht die Galerie. Passwort und Ablaufdatum gibt es bei Drive nicht. Der kostenlose Speicher von Google (15 GB) gilt zusammen für Drive, Gmail und Google Fotos.',
+    'Statt Drive geht auch Nextcloud oder ownCloud (unter „Speicher und Einstellungen“, mit App-Passwort) mit Passwort und Ablaufdatum. Aus anderen Clouds fügen Sie in „Neue Galerie“ den Freigabelink ein.',
+    'Hochladen geht in den installierten Apps; die App muss dabei geöffnet bleiben. Beim Löschen einer selbst erzeugten Galerie sperrt die App den Link, die Dateien bleiben in der Cloud.',
   ], route: '/galerien'),
   // Geschäft
   HilfeThema('Geschäft', 'Rechnung gestalten und Logo', 'Eigene Vorlage für Angebote und Rechnungen.', [
@@ -227,8 +228,9 @@ const hilfeThemen = <HilfeThema>[
     'Ändern Sie danach Positionen, Beträge, Datum oder Text, gilt die Unterschrift des Kunden nicht mehr und fehlt im PDF, bis neu unterschrieben wird.',
     'Öffnen Sie „Angebote und Rechnungen“ und tippen Sie oben auf „Rechnung gestalten“.',
     'Ziehen Sie Bausteine mit dem Finger oder der Maus. Am Eckgriff ändern Sie die Größe.',
-    'Beim ausgewählten Baustein stellen Sie Schriftgröße, Fett, Ausrichtung und Farbe ein. Mit „Text“ und „Linie“ fügen Sie eigene Elemente hinzu.',
-    'Eigene Texte kennen die Platzhalter {nummer}, {datum}, {kunde} und {gesamt}.',
+    'Beim ausgewählten Baustein ändern Sie den Wortlaut, auch bei Überschrift, Anschriften, Summen, Fußzeile und den Spaltenüberschriften, sowie Schriftgröße, Fett, Ausrichtung und Farbe. Mit „Text“ und „Linie“ fügen Sie eigene Elemente hinzu.',
+    'Platzhalter wie {nummer}, {kunde} oder {gesamt} ersetzt die App durch die Angaben; die Liste steht unter „Platzhalter“. „Standardtext wiederherstellen“ nimmt Ihre Änderung zurück.',
+    'Mit dem Schalter „Gesperrt“ lässt sich ein Baustein nicht mehr verschieben oder ändern. „Alle sperren“ und „Alle entsperren“ gelten für die ganze Seite.',
     'Das PDF-Symbol zeigt eine Vorschau mit Beispieldaten. Erst „Speichern“ übernimmt die Vorlage; das Symbol daneben stellt die Standardvorlage wieder her.',
     'Viele Positionen laufen auf weitere Seiten, was darunter liegt, rückt mit.',
   ], route: '/rechnungsdesign'),
@@ -274,6 +276,7 @@ const hilfeThemen = <HilfeThema>[
       'E-Mail-Vorlagen',
       'Häufige Nachrichten in Sekunden.',
       [
+        'Wählen Sie oben „Förmlich (Sie)“ oder „Persönlich (Du)“. Die Wahl bleibt gespeichert; beim Du genügt in der Anrede der Vorname.',
         'Wählen Sie eine Vorlage: Anfrage beantworten, Angebot senden, Terminbestätigung, Auslieferung, Rechnung senden, Zahlungserinnerung oder Nachfassen.',
         'Wählen Sie Kunde und Projekt. Anrede, Projektname und Ihr Name werden eingesetzt; Betreff und Text können Sie ändern.',
         '„In Mail-App öffnen“ übergibt die Nachricht an Ihr Mailprogramm, „Text kopieren“ legt sie in die Zwischenablage.',

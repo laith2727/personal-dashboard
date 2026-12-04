@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../widgets/leer.dart';
 import '../../models/location.dart';
 import '../../services/supabase_service.dart';
+import '../widgets/wischbar.dart';
 
 final _eur = NumberFormat.currency(locale: 'de_DE', symbol: '€');
 
@@ -201,7 +202,7 @@ class _LocationsViewState extends State<LocationsView> {
     final kosten = o.kosten;
     final link = _mapsLink(o);
 
-    return Card(
+    return Wischbar(key: ValueKey(o.id), aktionen: [WischAktion('Bearbeiten', Icons.edit_outlined, () => _edit(o)), WischAktion.loeschen(() => _confirmDelete(o))], child: Card(
       margin: EdgeInsets.zero,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -274,7 +275,7 @@ class _LocationsViewState extends State<LocationsView> {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 

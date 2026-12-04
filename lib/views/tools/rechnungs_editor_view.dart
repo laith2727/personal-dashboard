@@ -30,6 +30,7 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
   Uint8List? _logo;
   String? _wahl;
   bool _geaendert = false;
+  int _textStand = 0; // erneuert das Textfeld nach „Standardtext wiederherstellen“
   // genaue Lage während des Ziehens; angezeigt wird sie im 4er-Raster
   double _zx = 0, _zy = 0;
 
@@ -90,11 +91,17 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
 
   Future<void> _zuruecksetzen() async {
     if (!await confirmDelete(context, 'Eigene Vorlage verwerfen und die Standardvorlage verwenden?')) return;
-    await RechnungsDesign.speichereLayout(null);
+    try {
+      await RechnungsDesign.speichereLayout(null);
+    } catch (e) {
+      return _melde(e);
+    }
+    if (!mounted) return;
     setState(() {
       _l = RechnungsLayout.standard();
       _wahl = null;
       _geaendert = false;
+      _textStand++;
     });
   }
 
@@ -137,7 +144,7 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
           Container(
               color: Color(_l!.akzent),
               padding: EdgeInsets.all(4 * s),
-              child: Text('Beschreibung · Menge · Einzelpreis · Summe', style: stil(true))),
+              child: Text(spalten(b).join(' · '), style: stil(true))),
           for (final p in _muster.positionen)
             Padding(
               padding: EdgeInsets.all(4 * s),
@@ -179,7 +186,7 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
                   _zy = b.y;
                   setState(() => _wahl = b.id);
                 },
-                onPanUpdate: (d) => _aendere(() {
+                onPanUpdate: (d) => b.gesperrt ? null : _aendere(() {
                   _zx += d.delta.dx / s;
                   _zy += d.delta.dy / s;
                   b.x = ((_zx / 4).round() * 4.0).clamp(0, seitenBreite - b.w);
@@ -198,7 +205,9 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
                           child: DecoratedBox(
                               decoration: BoxDecoration(
                                   border: Border.all(color: _wahl == b.id ? akzent : Colors.black12, width: _wahl == b.id ? 2 : 1))))),
-                  if (_wahl == b.id)
+                  if (b.gesperrt && _wahl == b.id)
+                    Positioned(right: 0, bottom: 0, child: Container(color: akzent, padding: const EdgeInsets.all(4), child: const Icon(Icons.lock, size: 12, color: Colors.black))),
+                  if (_wahl == b.id && !b.gesperrt)
                     Positioned(
                       right: 0,
                       bottom: 0,
@@ -250,6 +259,86 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
           ),
       ]);
 
+  /// Wortlaut, Schrift und Farbe des gewählten Bausteins.
+  List<Widget> _einstellungen(Baustein b, bool eigen) {
+    final l = _l!;
+    final standard = Baustein.standardTexte[b.art];
+    return [
+      if (b.art == 'text' || standard != null) ...[
+        const SizedBox(height: 8),
+        TextFormField(
+          key: ValueKey('t${b.id}$_textStand'),
+          initialValue: b.art == 'text' ? b.text : b.wortlaut,
+          minLines: 1,
+          maxLines: 8,
+          decoration: InputDecoration(
+              labelText: b.art == 'positionen' ? 'Spaltenüberschriften, mit · getrennt' : 'Text'),
+          onChanged: (v) => _aendere(() => b.text = v == standard ? '' : v),
+        ),
+        if (standard != null && b.text.isNotEmpty)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+                onPressed: () => _aendere(() {
+                      b.text = '';
+                      _textStand++;
+                    }),
+                child: const Text('Standardtext wiederherstellen')),
+          ),
+        if (b.art != 'positionen')
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            title: const Text('Platzhalter'),
+            children: [
+              Text(
+                  'Die App setzt dafür die Angaben ein. Fehlt eine, fällt der Abschnitt weg.\n\n'
+                  '${platzhalter(_muster, _profil, _kunde).keys.map((k) => '{$k}').join('  ')}',
+                  style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: 8),
+            ],
+          ),
+      ],
+      if (b.art != 'logo' && b.art != 'linie') ...[
+        Row(children: [
+          Text('Schrift ${b.groesse.round()}'),
+          Expanded(child: Slider(value: b.groesse, min: 6, max: 36, divisions: 30, onChanged: (v) => _aendere(() => b.groesse = v))),
+        ]),
+        if (b.art != 'positionen')
+          SwitchListTile(
+              contentPadding: EdgeInsets.zero, title: const Text('Fett'), value: b.fett, onChanged: (v) => _aendere(() => b.fett = v)),
+      ],
+      const SizedBox(height: 8),
+      if (b.art != 'linie' && b.art != 'positionen')
+        SegmentedButton<String>(
+          segments: const [
+            ButtonSegment(value: 'links', icon: Icon(Icons.format_align_left)),
+            ButtonSegment(value: 'mitte', icon: Icon(Icons.format_align_center)),
+            ButtonSegment(value: 'rechts', icon: Icon(Icons.format_align_right)),
+          ],
+          selected: {b.ausrichtung},
+          onSelectionChanged: (v) => _aendere(() => b.ausrichtung = v.first),
+        ),
+      if (b.art != 'logo') ...[const SizedBox(height: 12), _farbwahl(_farben, b.farbe, (f) => b.farbe = f)],
+      if (b.art == 'logo') ...[const SizedBox(height: 12), LogoFeld(onGeaendert: _laden)],
+      if (eigen)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Löschen'),
+            onPressed: () async {
+              if (await confirmDelete(context, 'Baustein löschen?')) {
+                _aendere(() {
+                  l.bausteine.remove(b);
+                  _wahl = null;
+                });
+              }
+            },
+          ),
+        ),
+    ];
+  }
+
   Widget _eigenschaften() {
     final l = _l!;
     final b = l.bausteine.where((x) => x.id == _wahl).firstOrNull;
@@ -271,6 +360,17 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
             }),
           ),
       ]),
+      const SizedBox(height: 8),
+      Wrap(spacing: 8, children: [
+        TextButton.icon(
+            icon: const Icon(Icons.lock_outline),
+            label: const Text('Alle sperren'),
+            onPressed: () => _aendere(() => l.bausteine.forEach((x) => x.gesperrt = true))),
+        TextButton.icon(
+            icon: const Icon(Icons.lock_open),
+            label: const Text('Alle entsperren'),
+            onPressed: () => _aendere(() => l.bausteine.forEach((x) => x.gesperrt = false))),
+      ]),
       const Divider(height: 32),
       if (b == null) ...[
         const Text('Tippen Sie einen Baustein an, um ihn zu ziehen und anzupassen.'),
@@ -284,55 +384,14 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
         const UnterschriftFeld(),
       ] else ...[
         Text(Baustein.namen[b.art]!, style: Theme.of(context).textTheme.titleMedium),
-        if (b.art == 'text') ...[
-          const SizedBox(height: 8),
-          TextFormField(
-            key: ValueKey('t${b.id}'),
-            initialValue: b.text,
-            minLines: 1,
-            maxLines: 5,
-            decoration:
-                const InputDecoration(labelText: 'Text', helperText: 'Platzhalter: {nummer} {datum} {kunde} {gesamt}', helperMaxLines: 2),
-            onChanged: (v) => _aendere(() => b.text = v),
-          ),
-        ],
-        if (b.art != 'logo' && b.art != 'linie') ...[
-          Row(children: [
-            Text('Schrift ${b.groesse.round()}'),
-            Expanded(child: Slider(value: b.groesse, min: 6, max: 36, divisions: 30, onChanged: (v) => _aendere(() => b.groesse = v))),
-          ]),
-          SwitchListTile(
-              contentPadding: EdgeInsets.zero, title: const Text('Fett'), value: b.fett, onChanged: (v) => _aendere(() => b.fett = v)),
-        ],
-        const SizedBox(height: 8),
-        if (b.art != 'linie' && b.art != 'positionen')
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'links', icon: Icon(Icons.format_align_left)),
-              ButtonSegment(value: 'mitte', icon: Icon(Icons.format_align_center)),
-              ButtonSegment(value: 'rechts', icon: Icon(Icons.format_align_right)),
-            ],
-            selected: {b.ausrichtung},
-            onSelectionChanged: (v) => _aendere(() => b.ausrichtung = v.first),
-          ),
-        if (b.art != 'logo') ...[const SizedBox(height: 12), _farbwahl(_farben, b.farbe, (f) => b.farbe = f)],
-        if (b.art == 'logo') ...[const SizedBox(height: 12), LogoFeld(onGeaendert: _laden)],
-        if (eigen)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              icon: const Icon(Icons.delete_outline),
-              label: const Text('Löschen'),
-              onPressed: () async {
-                if (await confirmDelete(context, 'Baustein löschen?')) {
-                  _aendere(() {
-                    l.bausteine.remove(b);
-                    _wahl = null;
-                  });
-                }
-              },
-            ),
-          ),
+        SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            secondary: Icon(b.gesperrt ? Icons.lock : Icons.lock_open),
+            title: const Text('Gesperrt'),
+            subtitle: Text(b.gesperrt ? 'Zum Ändern entsperren.' : 'Gesperrt lässt sich nichts verrutschen.'),
+            value: b.gesperrt,
+            onChanged: (v) => _aendere(() => b.gesperrt = v)),
+        if (!b.gesperrt) ..._einstellungen(b, eigen),
       ],
       const SizedBox(height: 16),
       Text(
@@ -366,7 +425,7 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
           if (!gegangen) _verlassen();
         },
         child: Scaffold(
-          appBar: AppBar(title: const Text('Rechnung gestalten'), actions: [
+          appBar: AppBar(title: Text(MediaQuery.sizeOf(context).width < 500 ? 'Gestalten' : 'Rechnung gestalten'), actions: [
             IconButton(
                 tooltip: 'Vorschau als PDF', icon: const Icon(Icons.picture_as_pdf_outlined), onPressed: _l == null ? null : _vorschau),
             IconButton(tooltip: 'Standardvorlage', icon: const Icon(Icons.restart_alt), onPressed: _l == null ? null : _zuruecksetzen),

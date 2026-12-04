@@ -21,6 +21,7 @@ import '../../services/nextcloud.dart';
 import '../../services/supabase_service.dart';
 import '../../services/zugang.dart';
 import '../widgets/confirm.dart';
+import '../widgets/wischbar.dart';
 import 'links_view.dart' show Link;
 
 /// Galerielinks für Kunden: aus der eigenen Nextcloud erzeugt oder aus jeder anderen Cloud eingefügt.
@@ -302,73 +303,188 @@ class _GalerieListeState extends State<GalerieListe> {
     }
   }
 
+  bool get _ganzeSeite => widget.kundeId == null && widget.projektId == null;
+  bool get _driveDa => _zugang.googleDrive;
+  bool get _seiteDa => _zugang.googleApiSchluessel.isNotEmpty;
+  bool get _cloudDa => _zugang.cloudPasswort.isNotEmpty;
+
+  /// Auf iPhone und im Browser wird nicht hochgeladen; dort geht es nur um die Galerieseite.
+  bool get _einrichtenOffen => _kannLaden ? (!_driveDa && !_cloudDa) || (_driveDa && !_seiteDa) : !_seiteDa;
+
+  Widget _schritt(int nr, bool fertig, String titel, String text, String knopf, VoidCallback? tue) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        CircleAvatar(
+          radius: 14,
+          backgroundColor: fertig ? scheme.primary : scheme.surfaceContainerHighest,
+          foregroundColor: fertig ? scheme.onPrimary : scheme.onSurface,
+          child: fertig ? const Icon(Icons.check, size: 16) : Text('$nr'),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(titel, style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Text(text, style: TextStyle(color: scheme.onSurfaceVariant)),
+            if (!fertig && tue != null) ...[const SizedBox(height: 8), FilledButton.tonal(onPressed: tue, child: Text(knopf))],
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _einrichten() => Card(
+        margin: const EdgeInsets.only(bottom: 16),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Einmal einrichten', style: Theme.of(context).textTheme.titleMedium),
+            _schritt(
+                1,
+                _driveDa || _cloudDa,
+                'Speicher verbinden',
+                _kannLaden
+                    ? 'Mit Ihrem Google Drive laden Sie Fotos und Videos direkt aus der App hoch.'
+                    : 'Hochladen geht in der installierten App auf Mac, Windows und Android.',
+                'Google Drive verbinden',
+                _kannLaden ? _verbindeDrive : null),
+            _schritt(
+                2,
+                _seiteDa,
+                'Eigene Seite für Ihre Kunden (freiwillig)',
+                'Ihr Kunde sieht dann eine schöne Galerie statt eines Ordners in Google Drive.',
+                'Seite einrichten',
+                _driveDa || !_kannLaden ? _galerieseite : null),
+          ]),
+        ),
+      );
+
+  Widget _speicherEinstellungen() => ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        title: const Text('Speicher und Einstellungen'),
+        children: [
+          if (_kannLaden)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.add_to_drive),
+              title: const Text('Google Drive'),
+              subtitle: Text(_driveDa ? 'Verbunden: ${_zugang.googleMail}' : 'Nicht verbunden'),
+              trailing: _driveDa ? null : TextButton(onPressed: _verbindeDrive, child: const Text('Verbinden')),
+            ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.web_outlined),
+            title: const Text('Eigene Seite für Kunden'),
+            subtitle: Text(_seiteDa ? 'Eingerichtet' : 'Nicht eingerichtet'),
+            trailing: TextButton(onPressed: _galerieseite, child: Text(_seiteDa ? 'Ändern' : 'Einrichten')),
+          ),
+          if (_kannLaden)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.cloud_outlined),
+              title: const Text('Nextcloud (statt Google Drive)'),
+              subtitle: Text(_cloudDa ? 'Verbunden: ${Uri.tryParse(_zugang.cloudAdresse)?.host ?? ''}' : 'Nicht verbunden'),
+              trailing: TextButton(onPressed: _verbinden, child: Text(_cloudDa ? 'Ändern' : 'Verbinden')),
+            ),
+        ],
+      );
+
+  Widget _karte(Extra g) {
+    final leise = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    Future<void> oeffnen() async {
+      final a = Link.adresse(_linkFuer(g));
+      if (a == null || !await launchUrl(Uri.parse(a), mode: LaunchMode.externalApplication)) {
+        _melde('Der Link konnte nicht geöffnet werden.');
+      }
+    }
+
+    return Wischbar(
+      key: ValueKey(g.id),
+      rand: const EdgeInsets.only(bottom: 8),
+      aktionen: [
+        WischAktion('Bearbeiten', Icons.edit_outlined, () => _aktion('edit', g)),
+        WischAktion.loeschen(() => _aktion('del', g)),
+      ],
+      child: Card(
+        margin: const EdgeInsets.only(bottom: 8),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(g.text('titel'), style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                      [
+                        _kunde(g.text('kunde_id'))?.name ?? 'Ohne Kunde',
+                        if (g.zahl('anzahl') > 0) '${g.zahl('anzahl')} Dateien',
+                        if (galerieAbgelaufen(g, DateTime.now()))
+                          'abgelaufen'
+                        else if (DateTime.tryParse(g.text('ablauf')) != null)
+                          'bis ${_tag.format(DateTime.parse(g.text('ablauf')))}',
+                        if (g.text('passwort').isNotEmpty) 'mit Passwort',
+                      ].join(' · '),
+                      style: leise),
+                ]),
+              ),
+              PopupMenuButton<String>(
+                tooltip: 'Mehr',
+                onSelected: (a) => _aktion(a, g),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'text', child: Text('Nachricht kopieren')),
+                  PopupMenuItem(value: 'edit', child: Text('Bearbeiten')),
+                  PopupMenuItem(value: 'del', child: Text('Löschen')),
+                ],
+              ),
+            ]),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              FilledButton.tonalIcon(onPressed: () => _aktion('mail', g), icon: const Icon(Icons.send_outlined), label: const Text('An Kunden senden')),
+              TextButton.icon(onPressed: () => _aktion('link', g), icon: const Icon(Icons.link), label: const Text('Link kopieren')),
+              TextButton.icon(onPressed: oeffnen, icon: const Icon(Icons.open_in_new), label: const Text('Ansehen')),
+              if (_driveDa && _kannLaden && g.text('freigabe').startsWith(GoogleDrive.kennung))
+                TextButton.icon(onPressed: () => _aktion('edit', g), icon: const Icon(Icons.add_photo_alternate_outlined), label: const Text('Fotos hinzufügen')),
+            ]),
+          ]),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final leise =
-        TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    final leise = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     final l = _galerien;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        FilledButton.icon(
+      if (_ganzeSeite) ...[
+        Text('Fotos hochladen, Link an den Kunden senden. Fertig.', style: leise),
+        const SizedBox(height: 16),
+        if (l != null && _einrichtenOffen) _einrichten(),
+      ],
+      Align(
+        alignment: Alignment.centerLeft,
+        child: FilledButton.icon(
             onPressed: l == null ? null : _bearbeiten,
             icon: const Icon(Icons.add_photo_alternate_outlined),
             label: const Text('Neue Galerie')),
-        if (_kannLaden && !_zugang.googleDrive)
-          OutlinedButton.icon(onPressed: _verbindeDrive, icon: const Icon(Icons.add_to_drive), label: const Text('Google Drive verbinden')),
-        if (_zugang.googleDrive) Chip(avatar: const Icon(Icons.add_to_drive, size: 16), label: Text('Drive: ${_zugang.googleMail}')),
-        if (_zugang.googleToken.isNotEmpty || _zugang.googleApiSchluessel.isNotEmpty)
-          OutlinedButton.icon(
-              onPressed: _galerieseite,
-              icon: Icon(_zugang.googleApiSchluessel.isEmpty ? Icons.web_outlined : Icons.check),
-              label: const Text('Eigene Galerieseite')),
-        if (_kannLaden)
-          OutlinedButton.icon(
-              onPressed: _verbinden,
-              icon: Icon(_zugang.cloudPasswort.isEmpty
-                  ? Icons.cloud_off_outlined
-                  : Icons.cloud_done_outlined),
-              label: Text(_zugang.cloudPasswort.isEmpty
-                  ? 'Nextcloud verbinden'
-                  : 'Cloud: ${Uri.tryParse(_zugang.cloudAdresse)?.host ?? ''}')),
-      ]),
+      ),
+      if (!_ganzeSeite && _kannLaden && !_driveDa && !_cloudDa)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+              onPressed: () async {
+                await Navigator.pushNamed(context, '/galerien');
+                await _laden();
+              },
+              child: const Text('Zum direkten Hochladen einmal einrichten')),
+        ),
       const SizedBox(height: 12),
       if (l == null) const LinearProgressIndicator(),
       if (l != null && l.isEmpty) Text('Noch keine Galerie.', style: leise),
-      for (final g in l ?? const <Extra>[])
-        Card(
-          margin: const EdgeInsets.only(bottom: 8),
-          child: ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
-            title: Text(g.text('titel')),
-            subtitle: Text([
-              _kunde(g.text('kunde_id'))?.name ?? 'Ohne Kunde',
-              if (g.zahl('anzahl') > 0) '${g.zahl('anzahl')} Dateien',
-              if (galerieAbgelaufen(g, DateTime.now()))
-                'abgelaufen'
-              else if (DateTime.tryParse(g.text('ablauf')) != null)
-                'bis ${_tag.format(DateTime.parse(g.text('ablauf')))}',
-              if (g.text('passwort').isNotEmpty) 'mit Passwort',
-            ].join(' · ')),
-            onTap: () async {
-              final a = Link.adresse(_linkFuer(g));
-              if (a == null ||
-                  !await launchUrl(Uri.parse(a),
-                      mode: LaunchMode.externalApplication))
-                _melde('Der Link konnte nicht geöffnet werden.');
-            },
-            trailing: PopupMenuButton<String>(
-              tooltip: 'Senden und mehr',
-              onSelected: (a) => _aktion(a, g),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'link', child: Text('Link kopieren')),
-                PopupMenuItem(value: 'text', child: Text('Nachricht kopieren')),
-                PopupMenuItem(value: 'mail', child: Text('Per E-Mail senden')),
-                PopupMenuItem(value: 'edit', child: Text('Bearbeiten')),
-                PopupMenuItem(value: 'del', child: Text('Löschen')),
-              ],
-            ),
-          ),
-        ),
+      for (final g in l ?? const <Extra>[]) _karte(g),
+      if (_ganzeSeite) ...[const SizedBox(height: 8), _speicherEinstellungen()],
     ]);
   }
 }
@@ -464,9 +580,11 @@ class _GalerieDialogState extends State<_GalerieDialog> {
   }
 
   Future<void> _speichern() async {
-    final titel = _titel.text.trim();
+    var titel = _titel.text.trim();
+    // ohne eigenen Titel heißt die Galerie wie der Kunde
+    if (titel.isEmpty) titel = widget.kunden.where((k) => k.id == _kunde).firstOrNull?.name ?? '';
     if (titel.isEmpty)
-      return setState(() => _fehler = 'Bitte einen Titel eingeben.');
+      return setState(() => _fehler = 'Bitte geben Sie einen Titel ein oder wählen Sie einen Kunden.');
     var link = _link.text.trim();
     var freigabe = widget.galerie?.text('freigabe') ?? '';
     var anzahl = widget.galerie?.zahl('anzahl') ?? 0;
@@ -577,6 +695,10 @@ class _GalerieDialogState extends State<_GalerieDialog> {
                   onChanged: laeuft ? null : (v) => _projekt = v,
                 ),
                 const SizedBox(height: 12),
+                if (widget.galerie == null && widget.ziele.isEmpty)
+                  const Padding(
+                      padding: EdgeInsets.only(bottom: 12),
+                      child: Text('Fügen Sie den Freigabelink aus Ihrer Cloud ein. Zum Hochladen aus der App verbinden Sie unter „Galerien“ zuerst Google Drive.')),
                 if (_neuMitCloud || _nachladen) ...[
                   if (_neuMitCloud && widget.ziele.length > 1) ...[
                     SegmentedButton<String>(
@@ -603,10 +725,11 @@ class _GalerieDialogState extends State<_GalerieDialog> {
                           labelText: _neuMitCloud
                               ? 'Oder vorhandenen Link einfügen'
                               : 'Galerielink aus Ihrer Cloud')),
+                if (!_driveUpload) ...[
                 const SizedBox(height: 12),
                 TextField(
                     controller: _passwort,
-                    enabled: !laeuft && !fest && !_driveUpload,
+                    enabled: !laeuft && !fest,
                     decoration: InputDecoration(
                         labelText: 'Passwort der Galerie (optional)',
                         suffixIcon: _dateien.isEmpty
@@ -621,7 +744,7 @@ class _GalerieDialogState extends State<_GalerieDialog> {
                   label: Text(_ablauf == null
                       ? 'Ablaufdatum (optional)'
                       : 'Gültig bis ${DateFormat('dd.MM.yyyy').format(_ablauf!)}'),
-                  onPressed: laeuft || fest || _driveUpload
+                  onPressed: laeuft || fest
                       ? null
                       : () async {
                           final morgen =
@@ -632,13 +755,14 @@ class _GalerieDialogState extends State<_GalerieDialog> {
                                   DateTime.now().add(const Duration(days: 30)),
                               firstDate: morgen,
                               lastDate: DateTime(2100));
-                          if (d != null) setState(() => _ablauf = d);
+                          if (d != null && mounted) setState(() => _ablauf = d);
                         },
                 ),
+                ],
                 if (_driveUpload)
                   const Padding(
                       padding: EdgeInsets.only(top: 8),
-                      child: Text('Google Drive bietet für Links kein Passwort und kein Ablaufdatum. Wer den Link hat, kann die Galerie ansehen und herunterladen.')),
+                      child: Text('Wer den Link hat, kann die Galerie ansehen und herunterladen.')),
                 if (fest)
                   const Padding(
                       padding: EdgeInsets.only(top: 8),
