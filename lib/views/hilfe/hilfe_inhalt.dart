@@ -159,7 +159,7 @@ const hilfeThemen = <HilfeThema>[
       [
         'Wählen Sie auf Wunsch Projekt, Beschreibung und Stundensatz und tippen Sie auf „Start“. Mit „Pause“ halten Sie an, mit „Fortsetzen“ messen Sie im selben Eintrag weiter, „Stopp“ beendet ihn.',
         'Der Stundensatz aus Ihrer Berechnung im „Rechner“ ist schon eingetragen; Sie können ihn ändern.',
-        'In der Android-App steht die laufende Zeit als Mitteilung in der Leiste und auf dem Sperrbildschirm, bis Sie stoppen.',
+        'In der Android-App steht die laufende Zeit groß als Mitteilung in der Leiste und auf dem Sperrbildschirm, mit den Knöpfen „Pause“ oder „Fortsetzen“ und „Stopp“. Ziehen Sie die Mitteilung auf, wenn die Knöpfe nicht zu sehen sind. Die App trägt jeden Druck mit seinem Zeitpunkt ein, spätestens beim nächsten Öffnen.',
         'Vergessene Zeiten tragen Sie über „Manuell hinzufügen“ nach.',
         '„Diesen Monat“ zeigt die Summe. Bei hinterlegtem Stundensatz steht der Betrag beim Eintrag.',
       ],

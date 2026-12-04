@@ -93,11 +93,13 @@ class _ZeitenViewState extends State<ZeitenView> {
   @override
   void initState() {
     super.initState();
+    Erinnerungen.zeitenGeaendert.addListener(_load);
     _load();
   }
 
   @override
   void dispose() {
+    Erinnerungen.zeitenGeaendert.removeListener(_load);
     _ticker?.cancel();
     _beschreibungCtrl.dispose();
     _satzCtrl.dispose();
@@ -318,11 +320,14 @@ class _ZeitenViewState extends State<ZeitenView> {
               ),
               if (info.isNotEmpty) Text(info, style: theme.textTheme.bodyMedium),
               const SizedBox(height: 8),
-              Text(
-                _hms(_dauerVon(laufend)),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.displaySmall?.copyWith(
-                  fontFeatures: const [FontFeature.tabularFigures()],
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  _hms(_dauerVon(laufend)),
+                  style: theme.textTheme.displayLarge?.copyWith(
+                    fontSize: 64,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
               const SizedBox(height: 12),

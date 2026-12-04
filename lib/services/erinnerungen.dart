@@ -1,8 +1,12 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../config/betrieb.dart';
 import 'erinnerung_plan.dart';
+import 'konto_sitzung.dart';
+import 'timer_aktionen.dart';
 import 'supabase_service.dart';
 import 'zugang.dart';
 
@@ -67,37 +71,43 @@ class Erinnerungen {
     return an;
   }
 
-  static const _timerId = 9999;
+  static const _uhr = MethodChannel('pd/timer');
+  static bool _hoert = false;
 
-  /// Läuft die Zeiterfassung, zeigt Android eine feste Mitteilung mit mitlaufender Uhr; sonst verschwindet sie.
+  /// Zählt hoch, wenn ein Knopf in der Mitteilung die Zeiten geändert hat.
+  static final zeitenGeaendert = ValueNotifier<int>(0);
+
+  /// Läuft oder pausiert die Zeiterfassung, zeigt Android eine Mitteilung mit großer Uhr und den Knöpfen
+  /// „Pause“ oder „Fortsetzen“ und „Stopp“; sonst verschwindet sie.
   /// shortcut: nur Android; auf dem iPhone bräuchte es eine native App mit Live-Aktivität.
   static Future<void> timer() async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
     try {
-      await _start();
-      final laufend = (await SupabaseService.getZeiten()).where((z) => z.laeuft).firstOrNull;
-      if (laufend == null) {
-        await _plugin.cancel(id: _timerId);
+      if (!_hoert) {
+        _hoert = true;
+        _uhr.setMethodCallHandler((_) => timer());
+      }
+      await KontoSitzung.bereit;
+      if (Betrieb.konto && KontoSitzung.nutzer == null) return;
+      final getan = await wendeTimerAktionenAn(await _uhr.invokeListMethod<String>('aktionen') ?? const []);
+      if (getan.isNotEmpty) {
+        await _uhr.invokeMethod('erledigt', getan);
+        zeitenGeaendert.value++;
+      }
+      final z = await aktuelleUhr();
+      if (z == null) {
+        await _uhr.invokeMethod('weg');
         return;
       }
+      await _start();
       await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
-      final was = laufend.beschreibung?.trim() ?? '';
-      await _plugin.show(
-        id: _timerId,
-        title: 'Zeiterfassung läuft',
-        body: was.isEmpty ? null : was,
-        notificationDetails: NotificationDetails(
-          android: AndroidNotificationDetails('timer', 'Zeiterfassung',
-              importance: Importance.low,
-              priority: Priority.low,
-              ongoing: true,
-              autoCancel: false,
-              onlyAlertOnce: true,
-              usesChronometer: true,
-              when: laufend.start.millisecondsSinceEpoch,
-              visibility: NotificationVisibility.public),
-        ),
-      );
+      await _uhr.invokeMethod('zeige', {
+        'id': z.id,
+        'titel': z.beschreibung?.trim() ?? '',
+        'start': z.start.millisecondsSinceEpoch,
+        'dauer': z.laeuft ? 0 : z.dauer.inMilliseconds,
+        'pause': !z.laeuft,
+      });
     } catch (e) {
       debugPrint('Timer-Mitteilung: $e');
     }

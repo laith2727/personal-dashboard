@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'models/project.dart';
 import 'config/betrieb.dart';
+import 'services/erinnerungen.dart';
 import 'services/abgleich.dart';
 import 'services/recovery.dart';
 import 'services/darstellung.dart';
@@ -93,6 +94,8 @@ Future<void> main() async {
     Zugang.konto = () => SupabaseService.currentUser?.id ?? '';
   }
   await Darstellung.laden();
+  // beim Zurückkehren Knöpfe der Timer-Mitteilung eintragen
+  AppLifecycleListener(onResume: Erinnerungen.timer);
   runApp(const PersonalDashboardApp());
 }
 
