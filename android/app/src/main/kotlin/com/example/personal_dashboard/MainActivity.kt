@@ -61,21 +61,26 @@ class MainActivity : FlutterActivity() {
     private fun scanne(antwort: MethodChannel.Result) {
         if (scan != null) return antwort.error("laeuft", "Der Scanner ist schon offen.", null)
         scan = antwort
-        val einstellung = GmsDocumentScannerOptions.Builder()
-            .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
-            .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
-            .setGalleryImportAllowed(true)
-            .setPageLimit(10)
-            .build()
-        GmsDocumentScanning.getClient(einstellung).getStartScanIntent(this)
-            .addOnSuccessListener {
-                try {
-                    startIntentSenderForResult(it, SCAN, null, 0, 0, 0)
-                } catch (e: Exception) {
-                    scanFehler(e)
+        // auch ein Fehler schon beim Vorbereiten muss ankommen, sonst gilt der Scanner für immer als offen
+        try {
+            val einstellung = GmsDocumentScannerOptions.Builder()
+                .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
+                .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
+                .setGalleryImportAllowed(true)
+                .setPageLimit(10)
+                .build()
+            GmsDocumentScanning.getClient(einstellung).getStartScanIntent(this)
+                .addOnSuccessListener {
+                    try {
+                        startIntentSenderForResult(it, SCAN, null, 0, 0, 0)
+                    } catch (e: Exception) {
+                        scanFehler(e)
+                    }
                 }
-            }
-            .addOnFailureListener { scanFehler(it) }
+                .addOnFailureListener { scanFehler(it) }
+        } catch (e: Exception) {
+            scanFehler(e)
+        }
     }
 
     private fun scanFehler(e: Exception) {
