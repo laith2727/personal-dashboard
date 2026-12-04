@@ -12,20 +12,25 @@ permissions:
 
 jobs:
   macos:
-    runs-on: macos-15-intel
+    runs-on: macos-15 # Apple-Chip; gebaut wird weiterhin für beide Prozessorarten
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
       - run: flutter config --enable-macos-desktop
       - run: flutter pub get
-      - run: flutter test
       # Ohne SUPABASE_URL läuft die App im lokalen Modus
       - run: flutter build macos --release --dart-define=KONTO_URL=${{ vars.SUPABASE_URL }} --dart-define=KONTO_KEY=${{ vars.SUPABASE_ANON_KEY }} --dart-define=BETREIBER_NAME="${{ vars.BETREIBER_NAME }}" --dart-define=BETREIBER_ANSCHRIFT="${{ vars.BETREIBER_ANSCHRIFT }}" --dart-define=BETREIBER_EMAIL="${{ vars.BETREIBER_EMAIL }}"
       - name: Verpacken
         run: |
           cd build/macos/Build/Products/Release
+          # muss auch auf Intel-Macs laufen
+          for f in "Personal Dashboard.app/Contents/MacOS/Personal Dashboard" "Personal Dashboard.app/Contents/Frameworks/App.framework/App"; do
+            archs="$(lipo -archs "$f")"; echo "$f: $archs"
+            [[ "$archs" == *x86_64* && "$archs" == *arm64* ]]
+          done
           ditto -c -k --sequesterRsrc --keepParent "Personal Dashboard.app" "$GITHUB_WORKSPACE/Personal-Dashboard-macOS.zip"
       - uses: actions/upload-artifact@v4
         with:
@@ -39,6 +44,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
       - run: flutter config --enable-windows-desktop
       - run: flutter pub get
       - run: flutter build windows --release --dart-define=KONTO_URL=${{ vars.SUPABASE_URL }} --dart-define=KONTO_KEY=${{ vars.SUPABASE_ANON_KEY }} --dart-define=BETREIBER_NAME="${{ vars.BETREIBER_NAME }}" --dart-define=BETREIBER_ANSCHRIFT="${{ vars.BETREIBER_ANSCHRIFT }}" --dart-define=BETREIBER_EMAIL="${{ vars.BETREIBER_EMAIL }}"
@@ -61,7 +67,9 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
       - run: flutter pub get
+      - run: flutter test
       - name: Signierschlüssel bereitlegen
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
