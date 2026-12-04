@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   macos:
-    runs-on: macos-15 # Apple-Chip; gebaut wird weiterhin für beide Prozessorarten
+    runs-on: macos-15-intel # die Mac-Rechner mit Apple-Chip sind bei GitHub oft nicht zu bekommen
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
