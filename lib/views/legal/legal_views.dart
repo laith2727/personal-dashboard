@@ -85,6 +85,8 @@ List<_Abschnitt> get _datenschutzLokal => [
           'Die lokale Version hat kein Konto und keinen Server von uns. Ihre Eingaben werden ausschließlich auf Ihrem Gerät gespeichert. Wir erhalten sie nicht und können sie nicht einsehen.'),
       const _Abschnitt('Abgleich zwischen Geräten',
           'Nur wenn Sie ihn einrichten, legt die App eine Datei in dem Ordner oder auf dem WebDAV-Server ab, den Sie wählen. Es gelten die Bedingungen dieses Anbieters. Mit einer Passphrase ist die Datei verschlüsselt. Wählen Sie Google Drive, liegt die Datei im verborgenen App-Bereich Ihres Drive. Ihre eingetragenen Zugänge und Schlüssel sind dann enthalten, ebenso bei Ordner oder Server mit Passphrase; ohne Passphrase verlassen sie dort das Gerät nicht.'),
+      const _Abschnitt('Scannen',
+          'Die Android-App nutzt zum Scannen den Dokumentenscanner der Google Play-Dienste. Die Aufnahmen werden auf dem Gerät verarbeitet; die Scans speichert die App wie Ihre übrigen Daten.'),
       const _Abschnitt('Galerien',
           'Nur wenn Sie Ihre Nextcloud oder Google Drive verbinden und Dateien hochladen, gehen diese Dateien an diese Cloud. In Google Drive sieht die App nur selbst angelegte Dateien. Link, Passwort der Galerie und Zuordnung werden in Ihren Daten gespeichert. Mit eigenem API-Schlüssel führt der Link auf eine Galerieseite, die der Browser des Kunden zusammen mit den Dateien direkt von Google lädt; Titel, Ihr Name und der Schlüssel stehen im Link. Wer den Link kennt, kann die Galerie öffnen; ob Sie Aufnahmen von Personen weitergeben dürfen, verantworten Sie selbst.'),
       const _Abschnitt('KI-Assistent und Instagram',

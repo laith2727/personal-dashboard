@@ -211,6 +211,12 @@ const hilfeThemen = <HilfeThema>[
     'Wischen Sie ganz durch, fragt die App direkt, ob gelöscht werden soll. Ein Tipp auf den Eintrag schließt die Knöpfe wieder.',
     'Das geht bei Kunden, Angeboten und Rechnungen, Terminen, Zeiten, Buchungen, Equipment, Locations, Verträgen, Galerien, Shotlist-Einstellungen, Verknüpfungen, Textbausteinen und KI-Chats. Projekte ziehen Sie weiterhin zwischen den Spalten; ihr Menü steht an der Karte.',
   ], route: '/customers'),
+  HilfeThema('Arbeit', 'Rechnungen und Quittungen scannen', 'Papier direkt am Gerät oder Kunden ablegen.', [
+    '„Scannen“ gibt es auf Handy und Tablet: beim Equipment (auch beim Anlegen), beim Kunden unter „Eigene Belege“ und bei Buchungen unter „Belege“.',
+    'Android-App: Der Scanner erkennt die Ränder von selbst, richtet das Blatt gerade und nimmt bis zu zehn Seiten. Eine Seite wird als Bild gespeichert, mehrere als PDF.',
+    'iPhone und iPad (Web-App): „Scannen“ macht ein Foto ohne Randerkennung. Mit Erkennung scannen Sie in der App „Dateien“ über „Dokumente scannen“ und fügen die PDF mit „Datei hinzufügen“ ein.',
+    'Auf Mac und Windows fügen Sie fertige Dateien hinzu.',
+  ], route: '/customers'),
   HilfeThema('Arbeit', 'Galerien für Kunden', 'Fotos hochladen, Link senden.', [
     'Einmalig: Öffnen Sie „Galerien“ und tippen Sie unter „Einmal einrichten“ auf „Google Drive verbinden“. Vorher brauchen Sie Ihren Google-Zugang (siehe „Google-Kalender und Gmail verbinden“) mit aktivierter „Google Drive API“; setzen Sie bei der Anmeldung den Haken für Drive.',
     'Danach: „Neue Galerie“, Kunde wählen, Dateien auswählen, „Speichern“. Ohne eigenen Titel heißt die Galerie wie der Kunde. Beim Anlegen eines Kunden entsteht seine Galerie von selbst.',

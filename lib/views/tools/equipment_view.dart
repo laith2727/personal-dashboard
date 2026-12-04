@@ -1,3 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+import '../../services/belege.dart';
+import '../../services/scanner.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -300,7 +303,17 @@ class _EquipmentFormState extends State<_EquipmentForm> {
     if (d != null && mounted) setState(() => _kaufdatum = d);
   }
 
-  Future<void> _save({bool mitRechnung = false}) async {
+  /// Erst scannen (im Browser nur direkt nach dem Antippen möglich), dann Gerät und Rechnung speichern.
+  Future<void> _scanneUndSpeichere() async {
+    try {
+      final a = await scanne('Rechnung');
+      if (a != null && mounted) await _save(scan: a);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+    }
+  }
+
+  Future<void> _save({bool mitRechnung = false, Anhang? scan}) async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _saving = true);
     final base = widget.item;
@@ -319,9 +332,13 @@ class _EquipmentFormState extends State<_EquipmentForm> {
     );
     try {
       final id = await SupabaseService.saveEquipment(item);
-      if (mitRechnung) {
+      if (mitRechnung || scan != null) {
         try {
-          await anhangHinzufuegen('rechnung', id);
+          if (scan != null) {
+            await anhangSpeichern('rechnung', id, scan);
+          } else {
+            await anhangHinzufuegen('rechnung', id);
+          }
         } catch (e) {
           // das Gerät ist gespeichert; die Rechnung lässt sich beim Bearbeiten nachreichen
           if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Rechnung nicht gespeichert: ${e.toString().replaceFirst('Exception: ', '')}')));
@@ -438,15 +455,22 @@ class _EquipmentFormState extends State<_EquipmentForm> {
                   const SizedBox(height: 16),
                   if (widget.item != null)
                     AnhangListe(art: 'rechnung', bezug: widget.item!.id, knopf: 'Rechnung hinterlegen')
-                  else
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: OutlinedButton.icon(
+                  else ...[
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      if (kannScannen)
+                        FilledButton.tonalIcon(
+                          icon: const Icon(Icons.document_scanner_outlined),
+                          label: const Text('Rechnung scannen und speichern'),
+                          onPressed: _saving ? null : _scanneUndSpeichere,
+                        ),
+                      OutlinedButton.icon(
                         icon: const Icon(Icons.attach_file),
                         label: const Text('Speichern und Rechnung hinterlegen'),
                         onPressed: _saving ? null : () => _save(mitRechnung: true),
                       ),
-                    ),
+                    ]),
+                    if (kannScannen && kIsWeb) const ScanHinweis(),
+                  ],
                   const SizedBox(height: 20),
                   FilledButton(
                     onPressed: _saving ? null : () => _save(),

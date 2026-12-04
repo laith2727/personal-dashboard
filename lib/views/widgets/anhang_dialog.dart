@@ -1,11 +1,12 @@
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../models/extra.dart';
 import '../../services/belege.dart';
+import '../../services/scanner.dart';
 import '../../services/supabase_service.dart';
 import 'confirm.dart';
 import 'teilen_dialog.dart';
@@ -23,11 +24,13 @@ Future<bool> anhangHinzufuegen(String art, String bezug,
   // im Browser ist der Speicher knapp
   final a = aufbereiten(datei!.name, datei.bytes!,
       kante: kIsWeb ? 1000 : 1600, hoechstens: kIsWeb ? 400000 : 1500000);
-  await SupabaseService.saveExtra(
-      art, {'name': a.name, 'mime': a.mime, 'daten': base64Encode(a.bytes)},
-      bezug: bezug);
+  await anhangSpeichern(art, bezug, a);
   return true;
 }
+
+Future<void> anhangSpeichern(String art, String bezug, Anhang a) => SupabaseService.saveExtra(
+    art, {'name': a.name, 'mime': a.mime, 'daten': base64Encode(a.bytes)},
+    bezug: bezug);
 
 /// Zeigt die Anhänge eines Eintrags mit Hinzufügen, Weitergeben und Löschen.
 class AnhangListe extends StatefulWidget {
@@ -118,9 +121,23 @@ class _AnhangListeState extends State<AnhangListe> {
                     ]),
                   ]),
             ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            if (kannScannen && !widget.nurBild)
+              FilledButton.tonalIcon(
+                icon: const Icon(Icons.document_scanner_outlined),
+                label: const Text('Scannen'),
+                onPressed: () async {
+                  try {
+                    final a = await scanne('Scan');
+                    if (a == null) return;
+                    await anhangSpeichern(widget.art, widget.bezug, a);
+                    await _laden();
+                  } catch (e) {
+                    _melde(e);
+                  }
+                },
+              ),
+            OutlinedButton.icon(
               icon: const Icon(Icons.attach_file),
               label: Text(widget.knopf),
               onPressed: () async {
@@ -132,7 +149,23 @@ class _AnhangListeState extends State<AnhangListe> {
                 }
               },
             ),
-          ),
+          ]),
+          if (kannScannen && kIsWeb && !widget.nurBild) const ScanHinweis(),
         ]);
   }
+}
+
+/// Im Browser macht „Scannen“ ein Foto; den Scanner mit Randerkennung erreicht man dort über die Dateien-App.
+class ScanHinweis extends StatelessWidget {
+  const ScanHinweis({super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Text(
+            defaultTargetPlatform == TargetPlatform.iOS
+                ? 'Im Browser macht „Scannen“ ein Foto. Mit automatischer Erkennung: in der App „Dateien“ „Dokumente scannen“ wählen und die PDF hier hinzufügen.'
+                : 'Im Browser macht „Scannen“ ein Foto. Die automatische Erkennung gibt es in der Android-App.',
+            style: Theme.of(context).textTheme.bodySmall),
+      );
 }

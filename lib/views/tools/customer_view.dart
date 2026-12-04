@@ -18,6 +18,7 @@ import '../../services/galerie.dart';
 import '../../services/google_direkt.dart';
 import '../../services/zugang.dart';
 import '../../services/supabase_service.dart';
+import '../widgets/anhang_dialog.dart';
 import '../widgets/confirm.dart';
 import '../widgets/leer.dart';
 import '../widgets/wischbar.dart';
@@ -340,6 +341,12 @@ class _KundeDetail extends StatelessWidget {
         [for (final d in dokumente) zeile(d.nummer, Dokument.statusLabels[d.status] ?? d.status, geld.format(d.brutto))],
         'Noch kein Angebot und keine Rechnung.',
       ),
+      const SizedBox(height: 24),
+      Text('Eigene Belege', style: theme.textTheme.titleMedium),
+      const SizedBox(height: 4),
+      Text('Rechnungen und Quittungen, die außerhalb der App entstanden sind.', style: TextStyle(color: leise)),
+      const SizedBox(height: 8),
+      AnhangListe(key: ValueKey('b${c.id}'), art: 'kundenbeleg', bezug: c.id, knopf: 'Datei hinzufügen'),
     ]);
   }
 }
