@@ -80,8 +80,18 @@ class Erinnerungen {
   /// Läuft oder pausiert die Zeiterfassung, zeigt Android eine Mitteilung mit großer Uhr und den Knöpfen
   /// „Pause“ oder „Fortsetzen“ und „Stopp“; sonst verschwindet sie.
   /// shortcut: nur Android; auf dem iPhone bräuchte es eine native App mit Live-Aktivität.
-  static Future<void> timer() async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+  static Future<void> timer() {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return Future.value();
+    // nacheinander: ein älterer Lauf darf die Mitteilung nicht mit altem Stand wieder zeigen
+    return _kette = _kette.then((_) => _timer());
+  }
+
+  static Future<void> _kette = Future.value();
+
+  /// Wird nach einem „Stopp“ aus der Mitteilung gerufen.
+  static void Function()? nachStopp;
+
+  static Future<void> _timer() async {
     try {
       if (!_hoert) {
         _hoert = true;
@@ -91,8 +101,9 @@ class Erinnerungen {
       if (Betrieb.konto && KontoSitzung.nutzer == null) return;
       final getan = await wendeTimerAktionenAn(await _uhr.invokeListMethod<String>('aktionen') ?? const []);
       if (getan.isNotEmpty) {
-        await _uhr.invokeMethod('erledigt', getan);
         zeitenGeaendert.value++;
+        await _uhr.invokeMethod('erledigt', getan);
+        if (getan.any((e) => e.startsWith('stopp|'))) nachStopp?.call();
       }
       final z = await aktuelleUhr();
       if (z == null) {

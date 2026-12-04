@@ -67,7 +67,13 @@ object TimerMitteilung {
             b.addAction(Notification.Action.Builder(0, name, an).build())
         }
         if (pause) knopf(1, "weiter", "Fortsetzen") else knopf(2, "pause", "Pause")
-        knopf(3, "stopp", "Stopp")
+        // „Stopp“ führt in die App; ein Empfänger darf sie seit Android 12 nicht selbst öffnen
+        val app = c.packageManager.getLaunchIntentForPackage(c.packageName)!!
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .putExtra("was", "stopp").putExtra("id", id)
+        val stopp = PendingIntent.getActivity(c, 3, app, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        @Suppress("DEPRECATION")
+        b.addAction(Notification.Action.Builder(0, "Stopp", stopp).build())
         try {
             verwaltung.notify(KENNUNG, b.build())
         } catch (_: SecurityException) {
@@ -81,7 +87,7 @@ object TimerMitteilung {
 
     fun gedrueckt(c: Context, was: String, id: String) {
         val m = merker(c)
-        if (m.getString("id", null) != id) return weg(c)
+        if (m.getString("id", null) != id) return // veralteter Aufruf, etwa aus der App-Übersicht
         val jetzt = System.currentTimeMillis()
         val liste = JSONArray(m.getString("aktionen", "[]")).put("$was|$id|$jetzt")
         m.edit().putString("aktionen", liste.toString()).apply()
