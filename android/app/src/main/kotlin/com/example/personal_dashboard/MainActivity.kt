@@ -16,6 +16,18 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pd/scan").setMethodCallHandler { ruf, antwort ->
             if (ruf.method == "scanne") scanne(antwort) else antwort.notImplemented()
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pd/anmeldung").setMethodCallHandler { ruf, antwort ->
+            when (ruf.method) {
+                "warte" -> AnmeldeDienst.starte(applicationContext)
+                "fertig" -> {
+                    // schließt das Browserfenster, das über der App liegt
+                    startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                    AnmeldeDienst.stoppe(applicationContext)
+                }
+                else -> return@setMethodCallHandler antwort.notImplemented()
+            }
+            antwort.success(null)
+        }
         val kanal = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pd/timer")
         val c = applicationContext
         kanal.setMethodCallHandler { ruf, antwort ->

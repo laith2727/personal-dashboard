@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
@@ -171,10 +172,11 @@ class GoogleDirekt {
       // Android friert die App hinter einem eigenständigen Browser ein, dann lädt die Rückkehrseite endlos;
       // ein Browserfenster in der App hält sie wach
       final art = defaultTargetPlatform == TargetPlatform.android ? LaunchMode.inAppBrowserView : LaunchMode.externalApplication;
+      await _anmeldeDienst('warte');
       if (!await launchUrl(url, mode: art)) {
         throw Exception('Der Browser ließ sich nicht öffnen.');
       }
-    });
+    }).whenComplete(() => _anmeldeDienst('fertig'));
     final q = antwort.queryParameters;
     if (q['state'] != zustand || q['code'] == null) throw Exception('Die Google-Anmeldung wurde abgebrochen.');
     final t = await mitGeduld(() => _tokenAnfrage(http.Client(), {
@@ -187,6 +189,14 @@ class GoogleDirekt {
     }));
     if (t['refresh_token'] == null) throw Exception('Google hat keinen Dauerzugriff erteilt.');
     return t;
+  }
+
+  /// Android: die App während der Anmeldung wach halten und danach vor den Browser holen.
+  static Future<void> _anmeldeDienst(String was) async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await const MethodChannel('pd/anmeldung').invokeMethod<void>(was);
+    } catch (_) {} // ohne den Dienst klappt die Anmeldung wie bisher beim Zurückwechseln
   }
 
   static Future<void> _merke(Map<String, dynamic> t) async {

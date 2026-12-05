@@ -19,7 +19,7 @@ Future<Uri> warteAufRueckweg(Future<void> Function(String redirect) oeffnen) asy
         .timeout(const Duration(minutes: 5));
     anfrage.response
       ..headers.contentType = ContentType.html
-      ..write('<meta charset="utf-8"><body style="font-family:sans-serif;padding:3em">Anmeldung angekommen. Schließen Sie dieses Fenster (Kreuz oben links) oder wechseln Sie zurück zur App Personal Dashboard, dort wird sie abgeschlossen.</body>');
+      ..write('<meta charset="utf-8"><body style="font-family:sans-serif;padding:3em">Anmeldung angekommen. Bleibt diese Seite offen, schließen Sie sie und wechseln Sie zurück zur App Personal Dashboard.</body>');
     await anfrage.response.close();
     return anfrage.uri;
   } finally {
