@@ -59,6 +59,7 @@ class Baustein {
     'fusszeile': 'Steuer- und Bankangaben',
     'text': 'Eigener Text',
     'linie': 'Linie',
+    'unterschrift': 'Meine Unterschrift',
   };
 
   factory Baustein.fromJson(Map<String, dynamic> j) {
@@ -104,6 +105,7 @@ class RechnungsLayout {
         Baustein(id: 'positionen', art: 'positionen', x: 40, y: 300, w: 515, h: 120),
         Baustein(id: 'summen', art: 'summen', x: 335, y: 436, w: 220, h: 64, groesse: 11),
         Baustein(id: 'hinweis', art: 'hinweis', x: 40, y: 512, w: 515, h: 72),
+        Baustein(id: 'unterschrift', art: 'unterschrift', x: 40, y: 600, w: 200, h: 72, groesse: 9),
         Baustein(id: 'fusszeile', art: 'fusszeile', x: 40, y: 796, w: 515, h: 24, groesse: 8, farbe: 0xFF5D5B58),
       ]);
 

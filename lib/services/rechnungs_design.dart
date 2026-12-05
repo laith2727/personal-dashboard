@@ -166,6 +166,17 @@ Future<Uint8List> gestaltetesPdf(Dokument d, Profil p, Customer? k, RechnungsLay
   pw.Widget inhalt(Baustein b) {
     final farbe = PdfColor.fromInt(b.farbe);
     if (b.art == 'linie') return pw.Container(color: farbe);
+    if (b.art == 'unterschrift') {
+      final bild = unterschriften.ich;
+      if (bild == null) return pw.SizedBox();
+      return pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+        pw.Expanded(child: pw.Image(pw.MemoryImage(bild), fit: pw.BoxFit.contain, alignment: _bild(b.ausrichtung))),
+        pw.Container(height: .8, color: PdfColors.grey600),
+        pw.SizedBox(height: 4),
+        pw.Text((p.inhaber ?? '').isNotEmpty ? p.inhaber! : p.firmenname ?? '',
+            textAlign: _text(b.ausrichtung), style: pw.TextStyle(fontSize: b.groesse, color: farbe)),
+      ]);
+    }
     if (b.art == 'logo') {
       return logo == null ? pw.SizedBox() : pw.Image(pw.MemoryImage(logo), fit: pw.BoxFit.contain, alignment: _bild(b.ausrichtung));
     }
@@ -189,7 +200,7 @@ Future<Uint8List> gestaltetesPdf(Dokument d, Profil p, Customer? k, RechnungsLay
           pw.Positioned(
               left: b.x,
               top: b.y - ab,
-              child: pw.SizedBox(width: b.w, height: b.art == 'logo' || b.art == 'linie' ? b.h : null, child: inhalt(b))),
+              child: pw.SizedBox(width: b.w, height: const {'logo', 'linie', 'unterschrift'}.contains(b.art) ? b.h : null, child: inhalt(b))),
       ]));
   double ende(List<Baustein> teile, double ab) => teile.fold(0.0, (m, b) => b.y + b.h - ab > m ? b.y + b.h - ab : m);
 
@@ -243,7 +254,8 @@ Future<Uint8List> gestaltetesPdf(Dokument d, Profil p, Customer? k, RechnungsLay
         ),
       ),
       if (unten.isNotEmpty) ...[pw.SizedBox(height: abstand), flaeche(unten, untenAb, ende(unten, untenAb))],
-      for (final w in unterschriftenBlock(unterschriften, p, k)) pw.Padding(padding: const pw.EdgeInsets.symmetric(horizontal: 40), child: w),
+      // die eigene Unterschrift sitzt in ihrem Baustein; darunter folgt nur die des Kunden
+      for (final w in unterschriftenBlock(Unterschriften(kunde: unterschriften.kunde, am: unterschriften.am), p, k)) pw.Padding(padding: const pw.EdgeInsets.symmetric(horizontal: 40), child: w),
     ],
   ));
   return doc.save();

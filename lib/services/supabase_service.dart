@@ -524,11 +524,22 @@ class SupabaseService {
   }
 
   // Extras
+  /// Arten, von denen es nur einen gültigen Eintrag gibt; gelesen wird immer der letzte.
+  static const einzelne = {
+    'vorgaben', 'navigation', 'links', 'preise', 'kalkulation', 'rechnungslayout', 'logo', 'unterschrift', 'mailform', 'darstellung', 'zugaenge', 'kurzlink' //
+  };
+
   static Future<List<Extra>> getExtras(String art, {String? bezug}) async {
     var q = _db.from('extras').select().eq('art', art);
     if (bezug != null) q = q.eq('bezug', bezug);
     final r = await q.order('created_at', ascending: true);
-    return [for (final e in r as List) Extra.fromJson(Map<String, dynamic>.from(e as Map))];
+    final zeilen = [for (final e in r as List) Map<String, dynamic>.from(e as Map)];
+    // zwei Geräte können je eine Zeile angelegt haben: die zuletzt geänderte steht am Ende und gilt
+    if (einzelne.contains(art)) {
+      String stand(Map<String, dynamic> z) => '${z['updated_at'] ?? z['created_at'] ?? ''}';
+      zeilen.sort((a, b) => stand(a).compareTo(stand(b)));
+    }
+    return [for (final z in zeilen) Extra.fromJson(z)];
   }
 
   static Future<void> saveExtra(String art, Map<String, dynamic> daten, {String id = '', String? bezug}) =>

@@ -16,6 +16,7 @@ import '../../services/abgleich.dart';
 import '../../services/galerie.dart';
 import '../../services/google_direkt.dart';
 import '../../services/google_drive.dart';
+import '../../services/kurzlink.dart';
 import '../../services/speicherziel.dart';
 import '../../services/nextcloud.dart';
 import '../../services/supabase_service.dart';
@@ -43,6 +44,8 @@ class _GalerieListeState extends State<GalerieListe> {
   List<Project> _projekte = [];
   Profil _profil = Profil();
   Zugang _zugang = Zugang();
+  /// Kurze Links: null, solange noch nicht gewählt.
+  bool? _kurz;
 
   /// Hochladen braucht direkten Zugriff auf die Cloud; im Browser verhindert das die Cloud selbst.
   bool get _kannLaden => !kIsWeb;
@@ -68,8 +71,10 @@ class _GalerieListeState extends State<GalerieListe> {
         SupabaseService.getProfil(),
       ]);
       final z = await Zugang.laden();
+      final kurz = (await SupabaseService.getExtras('kurzlink')).lastOrNull?.daten['an'] as bool?;
       if (!mounted) return;
       setState(() {
+        _kurz = kurz;
         _galerien = (r[0] as List<Extra>)
             .where((g) =>
                 (widget.kundeId == null ||
@@ -161,6 +166,44 @@ class _GalerieListeState extends State<GalerieListe> {
     await Zugang.speichern((await Zugang.laden()).mit({'google_api_key': wert}));
     Abgleich.instance.jetzt();
     await _laden();
+  }
+
+  Future<void> _setzeKurz(bool an) async {
+    final alt = (await SupabaseService.getExtras('kurzlink')).lastOrNull;
+    await SupabaseService.saveExtra('kurzlink', {'an': an}, id: alt?.id ?? '');
+    if (mounted) setState(() => _kurz = an);
+  }
+
+  /// Der Link, den der Kunde bekommt: die eigene Galerieseite auf Wunsch gekürzt.
+  Future<String> _kundenLink(Extra g) async {
+    final lang = _linkFuer(g);
+    if (lang == g.text('link')) return lang; // Ordner- und Cloud-Links sind schon kurz
+    if (g.text('kurz_von') == lang) return g.text('kurz');
+    if (_kurz == null) {
+      final ja = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Kurze Links verwenden?'),
+          content: const Text('Der Link zur Galerieseite ist lang. Zum Kürzen schickt die App ihn an den Dienst TinyURL; darin stehen die Ordnerkennung, Ihr API-Schlüssel, Titel und Ihr Name. Sie können das später unter „Speicher und Einstellungen“ ändern.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Lange Links behalten')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Kurze Links verwenden')),
+          ],
+        ),
+      );
+      if (ja == null) return lang;
+      await _setzeKurz(ja);
+    }
+    if (_kurz != true) return lang;
+    try {
+      final kurz = await kuerzeLink(lang);
+      await SupabaseService.saveExtra('galerie', {...g.daten, 'kurz': kurz, 'kurz_von': lang}, id: g.id);
+      await _laden();
+      return kurz;
+    } catch (_) {
+      _melde(kIsWeb ? 'Im Browser lässt sich der Link nicht kürzen. Kopiert wird der lange Link.' : 'Der Link ließ sich gerade nicht kürzen. Verwendet wird der lange Link.');
+      return lang;
+    }
   }
 
   Future<void> _verbinden() async {
@@ -263,11 +306,13 @@ class _GalerieListeState extends State<GalerieListe> {
 
   Future<void> _aktion(String a, Extra g) async {
     final k = _kunde(g.text('kunde_id'));
-    final text = galerieNachricht(g, k, _absender, _linkFuer(g));
     try {
+      final link = const {'link', 'text', 'mail'}.contains(a) ? await _kundenLink(g) : '';
+      if (!mounted) return;
+      final text = galerieNachricht(g, k, _absender, link.isEmpty ? _linkFuer(g) : link);
       switch (a) {
         case 'link':
-          await _kopieren(_linkFuer(g), 'Link kopiert');
+          await _kopieren(link, 'Link kopiert');
         case 'text':
           await _kopieren(text, 'Nachricht kopiert');
         case 'mail':
@@ -380,6 +425,15 @@ class _GalerieListeState extends State<GalerieListe> {
             subtitle: Text(_seiteDa ? 'Eingerichtet' : 'Nicht eingerichtet'),
             trailing: TextButton(onPressed: _galerieseite, child: Text(_seiteDa ? 'Ändern' : 'Einrichten')),
           ),
+          if (_seiteDa)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              secondary: const Icon(Icons.link),
+              title: const Text('Kurze Links'),
+              subtitle: const Text('Über den Dienst TinyURL; er erhält den langen Link.'),
+              value: _kurz == true,
+              onChanged: _setzeKurz,
+            ),
           if (_kannLaden)
             ListTile(
               contentPadding: EdgeInsets.zero,

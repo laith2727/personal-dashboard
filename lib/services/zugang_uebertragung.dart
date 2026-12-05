@@ -39,7 +39,7 @@ Future<void> zugaengeHolen(String passphrase) async {
 
 /// Gehört beim laufenden Abgleich nicht mit: die Anmeldung des Geräts und der Google-Zugang, mit dem sie erteilt wurde
 /// (den übernimmt das Konto auf neue Geräte; ein fremder würde die Anmeldung ungültig machen).
-final _nichtAbgleichen = {..._nurHier, 'google_id', 'google_geheimnis', 'google_web_id'}..remove('instagram_am');
+final _nichtAbgleichen = {..._nurHier, 'google_id', 'google_geheimnis', 'google_web_id'}..remove('instagram_am')..remove('erinnerungen');
 
 /// Gleicht [lauf] ab und nimmt dabei die Schlüssel mit. Ohne [erlaubt] (unverschlüsselter Ordner oder Server)
 /// verlassen sie das Gerät nicht.

@@ -129,6 +129,9 @@ class Erinnerungen {
     try {
       if (!await istAn()) return;
       await _start();
+      // eingeschaltet auch durch den Abgleich: dieses Gerät fragt einmal nach der Erlaubnis
+      await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
+      await _plugin.resolvePlatformSpecificImplementation<MacOSFlutterLocalNotificationsPlugin>()?.requestPermissions(alert: true, sound: true);
       final liste = planeErinnerungen(
           DateTime.now(),
           await SupabaseService.getCalendarItems(),

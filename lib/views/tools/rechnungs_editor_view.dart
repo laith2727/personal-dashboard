@@ -1,11 +1,14 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../models/customer.dart';
 import '../../models/dokument.dart';
 import '../../models/profil.dart';
 import '../../models/rechnungs_layout.dart';
+import '../../services/unterschriften.dart';
 import '../../services/rechnungs_design.dart';
 import '../../services/supabase_service.dart';
 import '../widgets/confirm.dart';
@@ -27,7 +30,7 @@ class RechnungsEditorView extends StatefulWidget {
 class _RechnungsEditorViewState extends State<RechnungsEditorView> {
   RechnungsLayout? _l;
   Profil _profil = Profil(userId: '');
-  Uint8List? _logo;
+  Uint8List? _logo, _unterschrift;
   String? _wahl;
   bool _geaendert = false;
   int _textStand = 0; // erneuert das Textfeld nach „Standardtext wiederherstellen“
@@ -62,11 +65,15 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
       final p = await SupabaseService.getProfil();
       final l = await RechnungsDesign.layout();
       final logo = await RechnungsDesign.logo();
+      final meine = await Unterschriften.meine();
       if (mounted) {
         setState(() {
           _profil = p;
           _logo = logo;
-          _l = l ?? RechnungsLayout.standard();
+          _unterschrift = meine == null ? null : base64Decode(meine);
+          // beim Neuladen nach einem Logo-Wechsel bleiben ungespeicherte Änderungen
+          _l ??= l ?? RechnungsLayout.standard();
+          _gespeichert ??= _stand;
         });
       }
     } catch (e) {
@@ -74,15 +81,60 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
     }
   }
 
-  void _aendere(VoidCallback f) => setState(() {
-        f();
-        _geaendert = true;
-      });
+  // Stände der Vorlage zum Zurücknehmen und Wiederholen
+  final _zurueck = <String>[], _vor = <String>[];
+  String? _gespeichert, _gruppe;
+  DateTime _wann = DateTime(0);
+  final _fokus = FocusNode();
+
+  @override
+  void dispose() {
+    _fokus.dispose();
+    super.dispose();
+  }
+
+  String get _stand => jsonEncode(_l!.toJson());
+
+  /// Änderungen derselben [gruppe] (ein Zug, ein Regler, flüssiges Tippen) sind ein Schritt.
+  void _aendere(VoidCallback f, [String? gruppe]) {
+    final vorher = _stand;
+    setState(f);
+    if (_stand == vorher) return;
+    final jetzt = DateTime.now();
+    final weiter = gruppe != null && gruppe == _gruppe && (!gruppe.startsWith('text') || jetzt.difference(_wann).inMilliseconds < 1000);
+    if (!weiter) _zurueck.add(vorher);
+    _gruppe = gruppe;
+    _wann = jetzt;
+    _vor.clear();
+    setState(() => _geaendert = true);
+  }
+
+  void _springe(List<String> von, List<String> nach) {
+    if (_l == null || von.isEmpty) return;
+    nach.add(_stand);
+    final ziel = von.removeLast();
+    setState(() {
+      _l = RechnungsLayout.fromJson(jsonDecode(ziel) as Map<String, dynamic>);
+      _gruppe = null;
+      _geaendert = ziel != _gespeichert;
+      _textStand++;
+    });
+  }
+
+  void _rueckgaengig() => _springe(_zurueck, _vor);
+  void _wiederholen() => _springe(_vor, _zurueck);
+
+  void _waehle(String? id) {
+    _fokus.requestFocus(); // aus einem Textfeld heraus, damit die Tastenkürzel wieder der Seite gelten
+    setState(() => _wahl = id);
+  }
 
   Future<void> _speichere() async {
     try {
+      final stand = _stand;
       await RechnungsDesign.speichereLayout(_l);
-      if (mounted) setState(() => _geaendert = false);
+      _gespeichert = stand;
+      if (mounted) setState(() => _geaendert = _stand != stand);
       _melde('Vorlage gespeichert');
     } catch (e) {
       _melde(e);
@@ -102,12 +154,15 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
       _wahl = null;
       _geaendert = false;
       _textStand++;
+      _zurueck.clear();
+      _vor.clear();
+      _gespeichert = _stand;
     });
   }
 
   Future<void> _vorschau() async {
     try {
-      await teile(await gestaltetesPdf(_muster, _profil, _kunde, _l!, _logo), 'Vorschau-Rechnung.pdf');
+      await teile(await gestaltetesPdf(_muster, _profil, _kunde, _l!, _logo, Unterschriften(ich: _unterschrift)), 'Vorschau-Rechnung.pdf');
     } catch (e) {
       _melde('Vorschau fehlgeschlagen: $e');
     }
@@ -139,6 +194,14 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
             ? Center(child: Text('Logo', style: TextStyle(fontSize: 10 * s, color: Colors.black38)))
             : Image.memory(_logo!,
                 fit: BoxFit.contain, alignment: b.ausrichtung == 'rechts' ? Alignment.topRight : Alignment.topLeft, gaplessPlayback: true);
+      case 'unterschrift':
+        return _unterschrift == null
+            ? Center(child: Text('Noch keine Unterschrift hinterlegt', textAlign: TextAlign.center, style: TextStyle(fontSize: 9 * s, color: Colors.black38)))
+            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(child: Image.memory(_unterschrift!, fit: BoxFit.contain, alignment: b.ausrichtung == 'rechts' ? Alignment.topRight : Alignment.topLeft, gaplessPlayback: true)),
+                Container(height: 1, color: Colors.black45),
+                Text((_profil.inhaber ?? '').isNotEmpty ? _profil.inhaber! : _profil.firmenname ?? '', textAlign: ausrichtung, style: stil()),
+              ]);
       case 'positionen':
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Container(
@@ -170,7 +233,7 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
       child: ColoredBox(
         color: Colors.white,
         child: Stack(children: [
-          Positioned.fill(child: GestureDetector(onTap: () => setState(() => _wahl = null))),
+          Positioned.fill(child: GestureDetector(onTap: () => _waehle(null))),
           for (final b in _l!.bausteine.where((b) => b.sichtbar))
             Positioned(
               key: ValueKey(b.id),
@@ -180,18 +243,19 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
               height: (b.art == 'linie' ? b.h.clamp(2, 40) : b.h) * s,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => setState(() => _wahl = b.id),
+                onTap: () => _waehle(b.id),
                 onPanStart: (_) {
                   _zx = b.x;
                   _zy = b.y;
-                  setState(() => _wahl = b.id);
+                  _gruppe = null;
+                  _waehle(b.id);
                 },
                 onPanUpdate: (d) => b.gesperrt ? null : _aendere(() {
                   _zx += d.delta.dx / s;
                   _zy += d.delta.dy / s;
                   b.x = ((_zx / 4).round() * 4.0).clamp(0, seitenBreite - b.w);
                   b.y = ((_zy / 4).round() * 4.0).clamp(0, seitenHoehe - b.h);
-                }),
+                }, 'zug'),
                 child: Stack(clipBehavior: Clip.none, children: [
                   Positioned.fill(
                       child: ClipRect(
@@ -199,7 +263,7 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
                               alignment: Alignment.topLeft,
                               maxHeight: double.infinity,
                               child: SizedBox(
-                                  width: b.w * s, height: b.art == 'logo' || b.art == 'linie' ? b.h * s : null, child: _inhalt(b, s))))),
+                                  width: b.w * s, height: const {'logo', 'linie', 'unterschrift'}.contains(b.art) ? b.h * s : null, child: _inhalt(b, s))))),
                   Positioned.fill(
                       child: IgnorePointer(
                           child: DecoratedBox(
@@ -216,6 +280,7 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
                         onPanStart: (_) {
                           _zx = b.w;
                           _zy = b.h;
+                          _gruppe = null;
                         },
                         onPanUpdate: (d) => _aendere(() {
                           _zx += d.delta.dx / s;
@@ -224,7 +289,7 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
                           b.h = b.art == 'linie'
                               ? (_zy.roundToDouble()).clamp(1, 24)
                               : ((_zy / 4).round() * 4.0).clamp(12, seitenHoehe - b.y);
-                        }),
+                        }, 'groesse'),
                         child: Semantics(
                             label: 'Größe ändern',
                             child: Container(
@@ -273,7 +338,7 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
           maxLines: 8,
           decoration: InputDecoration(
               labelText: b.art == 'positionen' ? 'Spaltenüberschriften, mit · getrennt' : 'Text'),
-          onChanged: (v) => _aendere(() => b.text = v == standard ? '' : v),
+          onChanged: (v) => _aendere(() => b.text = v == standard ? '' : v, 'text ${b.id}'),
         ),
         if (standard != null && b.text.isNotEmpty)
           Align(
@@ -301,7 +366,9 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
       if (b.art != 'logo' && b.art != 'linie') ...[
         Row(children: [
           Text('Schrift ${b.groesse.round()}'),
-          Expanded(child: Slider(value: b.groesse, min: 6, max: 36, divisions: 30, onChanged: (v) => _aendere(() => b.groesse = v))),
+          Expanded(
+              child: Slider(
+                  value: b.groesse, min: 6, max: 36, divisions: 30, onChangeStart: (_) => _gruppe = null, onChanged: (v) => _aendere(() => b.groesse = v, 'schrift'))),
         ]),
         if (b.art != 'positionen')
           SwitchListTile(
@@ -344,7 +411,9 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
     final b = l.bausteine.where((x) => x.id == _wahl).firstOrNull;
     final eigen = b != null && (b.art == 'text' || b.art == 'linie');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-      Wrap(spacing: 8, runSpacing: 8, children: [
+      Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        IconButton(tooltip: 'Rückgängig', icon: const Icon(Icons.undo), onPressed: _zurueck.isEmpty ? null : _rueckgaengig),
+        IconButton(tooltip: 'Wiederholen', icon: const Icon(Icons.redo), onPressed: _vor.isEmpty ? null : _wiederholen),
         OutlinedButton.icon(icon: const Icon(Icons.text_fields), label: const Text('Text'), onPressed: () => _neu('text')),
         OutlinedButton.icon(icon: const Icon(Icons.horizontal_rule), label: const Text('Linie'), onPressed: () => _neu('linie')),
       ]),
@@ -381,7 +450,7 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
         const SizedBox(height: 16),
         LogoFeld(onGeaendert: _laden),
         const SizedBox(height: 12),
-        const UnterschriftFeld(),
+        UnterschriftFeld(onGeaendert: _laden),
       ] else ...[
         Text(Baustein.namen[b.art]!, style: Theme.of(context).textTheme.titleMedium),
         SwitchListTile(
@@ -391,6 +460,7 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
             subtitle: Text(b.gesperrt ? 'Zum Ändern entsperren.' : 'Gesperrt lässt sich nichts verrutschen.'),
             value: b.gesperrt,
             onChanged: (v) => _aendere(() => b.gesperrt = v)),
+        if (b.art == 'unterschrift') ...[const SizedBox(height: 8), UnterschriftFeld(onGeaendert: _laden)],
         if (!b.gesperrt) ..._einstellungen(b, eigen),
       ],
       const SizedBox(height: 16),
@@ -419,7 +489,16 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
+  Widget build(BuildContext context) => CallbackShortcuts(
+        // in einem Textfeld gilt dessen eigenes Rückgängig
+        bindings: {
+          for (final mac in const [true, false]) ...{
+            SingleActivator(LogicalKeyboardKey.keyZ, meta: mac, control: !mac): _rueckgaengig,
+            SingleActivator(LogicalKeyboardKey.keyZ, meta: mac, control: !mac, shift: true): _wiederholen,
+          },
+          const SingleActivator(LogicalKeyboardKey.keyY, control: true): _wiederholen,
+        },
+        child: Focus(focusNode: _fokus, autofocus: true, child: PopScope(
         canPop: !_geaendert,
         onPopInvokedWithResult: (gegangen, _) {
           if (!gegangen) _verlassen();
@@ -460,5 +539,6 @@ class _RechnungsEditorViewState extends State<RechnungsEditorView> {
                   ]);
                 }),
         ),
+      )),
       );
 }

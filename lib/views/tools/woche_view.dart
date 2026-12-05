@@ -72,7 +72,9 @@ class _WocheViewState extends State<WocheView> {
         IconButton(
             tooltip: 'Aktualisieren',
             icon: const Icon(Icons.refresh),
-            onPressed: () => setState(() => _w = _laden())),
+            onPressed: () => setState(() {
+                  _w = _laden();
+                })),
       ]),
       body: FutureBuilder<Wochenrueckblick>(
         future: _w,

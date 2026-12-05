@@ -134,7 +134,7 @@ class KalkulationDaten {
   final String id;
 
   static Future<KalkulationDaten> laden() async {
-    final e = (await SupabaseService.getExtras('kalkulation')).firstOrNull;
+    final e = (await SupabaseService.getExtras('kalkulation')).lastOrNull;
     final w = {...vorgaben};
     if (e == null) {
       // Kaufpreise aus dem Equipment vorbelegen
@@ -162,7 +162,7 @@ class KalkulationDaten {
   /// Speichert die Angaben und übergibt die Sätze an den Preisrechner.
   Future<void> speichern() async {
     final aktuell =
-        (await SupabaseService.getExtras('kalkulation')).firstOrNull?.id ?? '';
+        (await SupabaseService.getExtras('kalkulation')).lastOrNull?.id ?? '';
     await SupabaseService.saveExtra(
         'kalkulation',
         {
@@ -173,7 +173,7 @@ class KalkulationDaten {
     final r = kalkuliere(werte, ausgaben);
     if (r.tagessatz <= 0) return;
     final preise =
-        (await SupabaseService.getExtras('preise')).firstOrNull?.id ?? '';
+        (await SupabaseService.getExtras('preise')).lastOrNull?.id ?? '';
     await SupabaseService.saveExtra(
         'preise',
         {

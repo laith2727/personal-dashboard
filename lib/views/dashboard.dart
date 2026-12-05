@@ -12,6 +12,7 @@ import '../models/dokument.dart';
 import '../models/extra.dart';
 import '../services/abgleich.dart';
 import '../services/ziele.dart';
+import 'widgets/abgleich_hinweis.dart';
 import 'widgets/update_hinweis.dart';
 import 'widgets/ziel_dialog.dart';
 import '../services/serien.dart';
@@ -95,9 +96,10 @@ class _DashboardViewState extends State<DashboardView> {
       });
       Erinnerungen.planen();
       Erinnerungen.timer(); // auch wenn die Uhr auf einem anderen Gerät gestartet wurde
-      // einmal geschafft, bleibt der Abschnitt weg, auch wenn später etwas gelöscht wird
-      if (_schritteFertig && !Vorgaben.aktuell.startseiteAus.contains('Erste Schritte')) {
-        await Vorgaben.speichern(Vorgaben.aktuell.mit(startseiteAus: {...Vorgaben.aktuell.startseiteAus, 'Erste Schritte'}));
+      // beim ersten Mal vollständig: ausblenden. Wer den Abschnitt danach wieder einschaltet, behält ihn.
+      if (_schritteFertig && !Vorgaben.aktuell.schritteErledigt) {
+        await Vorgaben.speichern(Vorgaben.aktuell.mit(schritteErledigt: true, startseiteAus: {...Vorgaben.aktuell.startseiteAus, 'Erste Schritte'}));
+        if (mounted) setState(() {});
       }
     } catch (e) {
       if (!mounted) return;
@@ -202,7 +204,6 @@ class _DashboardViewState extends State<DashboardView> {
   bool get _schritteFertig => _pflicht.every((s) => s.$1);
 
   Widget _ersteSchritte() {
-    if (_schritteFertig) return const SizedBox.shrink();
     final schritte = [
       ..._pflicht,
       if (Betrieb.lokal) (Abgleich.instance.einstellung.art != 'aus', 'Auf Wunsch Geräte abgleichen', '/profil'),
@@ -328,6 +329,7 @@ class _DashboardViewState extends State<DashboardView> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 1080),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const AbgleichHinweis(),
                     const UpdateHinweis(),
                     Text(DateFormat('EEEE, d. MMMM', 'de_DE').format(jetzt),
                         style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),

@@ -53,7 +53,7 @@ const festeZiele = {'/dashboard', '/hilfe', '/melden', '/profil'};
 
 Future<void> ladeNavigation() async {
   try {
-    final e = (await SupabaseService.getExtras('navigation')).firstOrNull;
+    final e = (await SupabaseService.getExtras('navigation')).lastOrNull;
     ausgeblendet.value =
         e == null ? standardAus : {for (final r in e.daten['ausgeblendet'] as List? ?? const []) '$r'};
   } catch (_) {} // beim Ladefehler bleibt die bisherige Auswahl
@@ -61,7 +61,7 @@ Future<void> ladeNavigation() async {
 
 Future<void> speichereNavigation(Set<String> weg) async {
   ausgeblendet.value = weg;
-  final e = (await SupabaseService.getExtras('navigation')).firstOrNull;
+  final e = (await SupabaseService.getExtras('navigation')).lastOrNull;
   await SupabaseService.saveExtra('navigation', {'ausgeblendet': weg.toList()}, id: e?.id ?? '');
 }
 

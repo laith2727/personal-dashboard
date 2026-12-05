@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:intl/date_symbol_data_local.dart';
@@ -61,6 +62,46 @@ void main() {
     expect((bausteinZeilen(zurueck, d, p, null).single, zurueck.gesperrt), ('Quittung Nr. R-7', true));
     l.von('positionen').text = 'Leistung · Anzahl';
     expect(spalten(l.von('positionen')), ['Leistung', 'Anzahl', 'Einzelpreis', 'Summe']);
+  });
+
+  testWidgets('Rückgängig und Wiederholen: ein Zug ist ein Schritt, mit Tasten und Knöpfen', (t) async {
+    await initializeDateFormatting('de_DE');
+    t.view.physicalSize = const Size(1200, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(const MaterialApp(home: RechnungsEditorView()));
+    await t.pumpAndSettle();
+    final titel = find.byKey(const ValueKey('titel'));
+    Offset lage() => t.getTopLeft(titel);
+    final start = lage();
+    await t.timedDrag(titel, const Offset(0, 60), const Duration(milliseconds: 300));
+    await t.pumpAndSettle();
+    final unten = lage();
+    await t.timedDrag(titel, const Offset(40, 0), const Duration(milliseconds: 300));
+    await t.pumpAndSettle();
+    final rechts = lage();
+    expect(rechts, isNot(unten));
+    Future<void> taste(LogicalKeyboardKey halte, LogicalKeyboardKey t2, {bool um = false}) async {
+      await t.sendKeyDownEvent(halte);
+      if (um) await t.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await t.sendKeyEvent(t2);
+      if (um) await t.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await t.sendKeyUpEvent(halte);
+      await t.pumpAndSettle();
+    }
+
+    await taste(LogicalKeyboardKey.metaLeft, LogicalKeyboardKey.keyZ);
+    expect(lage(), unten);
+    await taste(LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.keyZ);
+    expect(lage(), start);
+    await taste(LogicalKeyboardKey.metaLeft, LogicalKeyboardKey.keyZ, um: true);
+    expect(lage(), unten);
+    await taste(LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.keyY);
+    expect(lage(), rechts);
+    await t.tap(find.byTooltip('Rückgängig'));
+    await t.pumpAndSettle();
+    expect(lage(), unten);
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('Gesperrter Baustein lässt sich nicht ziehen', (t) async {

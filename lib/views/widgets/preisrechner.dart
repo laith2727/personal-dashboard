@@ -19,7 +19,7 @@ const _felder = {
 /// Fragt die Eckdaten ab und gibt die Angebotspositionen zurück; die Sätze merkt er sich.
 Future<List<Position>?> preisrechner(BuildContext context) async {
   final alt = await SupabaseService.getExtras('preise')
-      .then((l) => l.firstOrNull)
+      .then((l) => l.lastOrNull)
       .catchError((_) => null);
   if (!context.mounted) return null;
   final c = {for (final k in _felder.keys) k: TextEditingController()};

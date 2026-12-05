@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../services/abgleich.dart';
 import '../../services/rechnungs_design.dart';
 import 'confirm.dart';
 
@@ -22,7 +23,14 @@ class _LogoFeldState extends State<LogoFeld> {
   @override
   void initState() {
     super.initState();
+    Abgleich.instance.status.addListener(_laden);
     _laden();
+  }
+
+  @override
+  void dispose() {
+    Abgleich.instance.status.removeListener(_laden);
+    super.dispose();
   }
 
   Future<void> _laden() async {

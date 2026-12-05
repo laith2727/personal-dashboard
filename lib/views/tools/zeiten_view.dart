@@ -114,7 +114,7 @@ class _ZeitenViewState extends State<ZeitenView> {
       final projekte = await SupabaseService.getProjects();
       final pausen = await SupabaseService.pausierteZeiten();
       // den berechneten Stundensatz einmal vorschlagen; was Sie ändern, bleibt stehen
-      final satz = ((await SupabaseService.getExtras('preise')).firstOrNull?.daten['stundensatz'] as num?)?.toDouble();
+      final satz = ((await SupabaseService.getExtras('preise')).lastOrNull?.daten['stundensatz'] as num?)?.toDouble();
       if (!mounted) return;
       if (!_satzVorbelegt && satz != null && satz > 0 && _satzCtrl.text.isEmpty) {
         _satzCtrl.text = _satzText(satz);

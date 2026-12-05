@@ -96,6 +96,10 @@ Future<void> main() async {
   await Darstellung.laden();
   // beim Zurückkehren Knöpfe der Timer-Mitteilung eintragen
   AppLifecycleListener(onResume: Erinnerungen.timer);
+  Abgleich.nachAbgleich = () async {
+    await Darstellung.ausDaten();
+    await ladeNavigation();
+  };
   Erinnerungen.nachStopp = () => navigatorKey.currentState?.pushNamedAndRemoveUntil('/zeiten', (r) => r.isFirst);
   runApp(const PersonalDashboardApp());
 }

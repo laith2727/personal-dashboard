@@ -2,13 +2,16 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../../services/abgleich.dart';
 import '../../services/unterschriften.dart';
 import 'confirm.dart';
 import 'signature_dialog.dart';
 
 /// Die eigene Unterschrift: einmal festlegen, dann steht sie auf jedem Angebot und jeder Rechnung.
 class UnterschriftFeld extends StatefulWidget {
-  const UnterschriftFeld({super.key});
+  const UnterschriftFeld({super.key, this.onGeaendert});
+
+  final VoidCallback? onGeaendert;
 
   @override
   State<UnterschriftFeld> createState() => _UnterschriftFeldState();
@@ -20,7 +23,14 @@ class _UnterschriftFeldState extends State<UnterschriftFeld> {
   @override
   void initState() {
     super.initState();
+    Abgleich.instance.status.addListener(_laden);
     _laden();
+  }
+
+  @override
+  void dispose() {
+    Abgleich.instance.status.removeListener(_laden);
+    super.dispose();
   }
 
   Future<void> _laden() async {
@@ -34,6 +44,7 @@ class _UnterschriftFeldState extends State<UnterschriftFeld> {
     try {
       await Unterschriften.speichereMeine(b64);
       await _laden();
+      widget.onGeaendert?.call();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Fehler: $e')));
     }

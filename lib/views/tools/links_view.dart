@@ -28,7 +28,7 @@ class Link {
 
 /// Die selbst angelegten Verknüpfungen. Gibt auch die Kennung der Liste zurück.
 Future<(List<Link>, String)> ladeLinks() async {
-  final e = (await SupabaseService.getExtras('links')).firstOrNull;
+  final e = (await SupabaseService.getExtras('links')).lastOrNull;
   return (
     [for (final l in e?.daten['liste'] as List? ?? const []) Link('${(l as Map)['name']}', '${l['url']}')],
     e?.id ?? '',

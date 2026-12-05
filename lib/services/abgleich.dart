@@ -119,6 +119,9 @@ class Abgleich {
   Timer? _verzoegert;
   bool _laeuft = false;
 
+  /// Wird nach jedem gelungenen Abgleich gerufen.
+  static Future<void> Function()? nachAbgleich;
+
   /// Die Schlüssel gehen nur in den privaten App-Bereich von Google Drive oder verschlüsselt mit.
   bool get schluesselMit => einstellung.art == 'google' || (einstellung.art != 'aus' && _crypto != null);
 
@@ -211,6 +214,9 @@ class Abgleich {
       final db = LocalDb.instance;
       await mitZugaengen(db, () => abgleichen(db, einstellung.transport()!, _crypto),
           erlaubt: schluesselMit);
+      try {
+        await nachAbgleich?.call();
+      } catch (_) {} // die Daten sind abgeglichen; die Anzeige holt es beim nächsten Mal
       status.value = AbgleichStatus(zuletzt: DateTime.now());
     } catch (e) {
       status.value = AbgleichStatus(
