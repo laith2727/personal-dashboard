@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'confirm.dart';
 import '../../config/betrieb.dart';
 import '../../services/google_direkt.dart';
 import '../../services/konto_sitzung.dart';
@@ -43,6 +44,16 @@ class _GoogleEinrichtungState extends State<GoogleEinrichtung> {
     _id.dispose();
     _geheimnis.dispose();
     super.dispose();
+  }
+
+  /// Zurück zum Google-Zugang des Betreibers, etwa wenn der eigene gelöscht wurde.
+  Future<void> _entferne() async {
+    if (!await confirmDelete(context, 'Eigenen Google-Zugang entfernen?', hint: 'Danach melden Sie sich mit „Mit Google anmelden“ neu an. Auf weiteren Geräten entfernen Sie ihn ebenso.')) return;
+    await _tue(() async {
+      await GoogleDirekt.trennen();
+      await Zugang.speichern((await Zugang.laden()).mit({'google_id': '', 'google_geheimnis': '', 'google_web_id': ''}));
+      await KontoSitzung.sichern();
+    });
   }
 
   Future<void> _laden() async {
@@ -225,6 +236,8 @@ class _GoogleEinrichtungState extends State<GoogleEinrichtung> {
                   onPressed: _arbeitet ? null : () => _tue(GoogleDirekt.anmelden)),
             if (widget.mitAnmeldung && verbunden)
               OutlinedButton(onPressed: _arbeitet ? null : () => _tue(GoogleDirekt.trennen), child: const Text('Trennen')),
+            if (z.eigenerGoogle && Zugang.betreiberGoogle.id.isNotEmpty)
+              TextButton(onPressed: _arbeitet ? null : _entferne, child: const Text('Eigenen Zugang entfernen')),
             TextButton(
                 onPressed: () => setState(() => _aendern = !_aendern), child: Text(_aendern ? 'Anleitung schließen' : z.eigenerGoogle ? 'Zugang ändern' : 'Eigenen Google-Zugang verwenden')),
           ]),

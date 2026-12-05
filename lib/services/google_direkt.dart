@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
@@ -52,6 +52,9 @@ class GoogleDirekt {
     final d = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
     if (r.statusCode != 200) {
       if (d['error'] == 'invalid_grant') throw const _Abgelaufen();
+      if (d['error'] == 'invalid_client') {
+        throw Exception('Google lehnt den Schlüssel des Google-Zugangs ab. Prüfen Sie Client-ID und Clientschlüssel unter „Zugänge“ oder melden Sie den Fehler an den Betreiber.');
+      }
       throw Exception(d['error_description'] ?? d['error'] ?? 'Google-Fehler ${r.statusCode}');
     }
     return d;
@@ -165,7 +168,10 @@ class GoogleDirekt {
         'code_challenge': base64Url.encode(hash.bytes).replaceAll('=', ''),
         'code_challenge_method': 'S256',
       });
-      if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+      // Android friert die App hinter einem eigenständigen Browser ein, dann lädt die Rückkehrseite endlos;
+      // ein Browserfenster in der App hält sie wach
+      final art = defaultTargetPlatform == TargetPlatform.android ? LaunchMode.inAppBrowserView : LaunchMode.externalApplication;
+      if (!await launchUrl(url, mode: art)) {
         throw Exception('Der Browser ließ sich nicht öffnen.');
       }
     });
