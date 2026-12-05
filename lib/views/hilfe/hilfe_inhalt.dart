@@ -471,6 +471,7 @@ const hilfeThemen = <HilfeThema>[
       'Ein eigener Google-Zugang für Drive-Abgleich, Kalender und Gmail auf allen Geräten.',
       [
         'Google verlangt für die Cloud-Konsole die Zwei-Faktor-Anmeldung und in der Regel ein volljähriges Konto.',
+        'Steht beim Anmelden der Knopf „Mit Google anmelden“, genügt er: Konto, Abgleich über Ihr Google Drive, Kalender und Gmail sind damit eingerichtet. Auf jedem weiteren Gerät melden Sie sich genauso an. Den folgenden eigenen Zugang brauchen Sie dann nicht.',
         'Öffnen Sie „Einstellungen“, „Zugänge“, „Google“. Dort führt eine Anleitung in sechs Schritten durch die Google-Seiten; alle Adressen zum Eintragen können Sie kopieren.',
         'Der Client hat den Typ „Webanwendung“ und gilt für Mac, Windows, Android, iPhone und Browser.',
         'Laden Sie nach dem Anlegen die JSON-Datei herunter und wählen Sie sie mit „Google-Datei auswählen“. Client-ID und Schlüssel müssen Sie nicht abtippen.',

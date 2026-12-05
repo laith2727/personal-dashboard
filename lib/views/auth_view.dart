@@ -1,6 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:personal_dashboard/services/supabase_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../config/betrieb.dart';
+import '../services/abgleich.dart';
+import '../services/google_direkt.dart';
+import '../services/zugang.dart';
 import 'widgets/version_zeile.dart';
 import '../services/konto_sitzung.dart';
 import 'widgets/app_laden.dart';
@@ -84,6 +91,35 @@ class _AuthViewState extends State<AuthView> {
     }
   }
 
+  /// Nur, wenn diese Instanz einen Google-Zugang beim Bauen bekommen hat.
+  bool get _mitGoogle => Betrieb.konto && Zugang.betreiberGoogle.id.isNotEmpty;
+
+  Future<void> _google() async {
+    setState(() => _loading = true);
+    try {
+      final auth = Supabase.instance.client.auth;
+      if (kIsWeb) {
+        await auth.signInWithOAuth(OAuthProvider.google, redirectTo: '${Uri.base.origin}${Uri.base.path}');
+        return;
+      }
+      await GoogleDirekt.anmeldenMitKonto((ausweis, zugriff) async {
+        await auth.signInWithIdToken(provider: OAuthProvider.google, idToken: ausweis, accessToken: zugriff);
+        await KontoSitzung.oeffnen();
+      });
+      final a = Abgleich.instance;
+      if (a.einstellung.art == 'aus' && (await Zugang.laden()).googleAppDaten) {
+        await a.speichern(const AbgleichEinstellung(art: 'google'));
+      }
+      unawaited(a.jetzt());
+      if (!mounted) return;
+      Navigator.of(context).pushReplacementNamed('/dashboard');
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Fehler: ${GoogleDirekt.fehlertext(e)}')));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   Future<void> _passwortVergessen() async {
     final email = _email.text.trim();
     if (_validateEmail(email) != null) {
@@ -145,6 +181,18 @@ class _AuthViewState extends State<AuthView> {
                           style: theme.textTheme.bodyMedium,
                         ),
                         const SizedBox(height: 24),
+                        if (_mitGoogle) ...[
+                          FilledButton.icon(
+                              onPressed: _loading ? null : _google,
+                              icon: const Icon(Icons.login),
+                              label: const Text('Mit Google anmelden')),
+                          const SizedBox(height: 8),
+                          Text('Richtet Konto, Abgleich über Ihr Google Drive, Kalender und Gmail in einem Schritt ein. Mit der Anmeldung akzeptieren Sie die Nutzungsbedingungen und die Datenschutzerklärung unten.',
+                              textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+                          const SizedBox(height: 16),
+                          Text('oder mit E-Mail und Passwort', textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+                          const SizedBox(height: 16),
+                        ],
                         SegmentedButton<bool>(
                           segments: const [
                             ButtonSegment(

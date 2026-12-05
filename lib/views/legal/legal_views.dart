@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../config/betreiber.dart';
 import '../../config/betrieb.dart';
+import '../../services/zugang.dart';
 
 class _Abschnitt {
   final String titel;
@@ -83,6 +84,9 @@ List<_Abschnitt> get _datenschutzLokal => [
       _Abschnitt('Verantwortlich für die Veröffentlichung der App', _kontakt),
       const _Abschnitt('Keine Datenübertragung an uns',
           'Die lokale Version hat kein Konto und keinen Server von uns. Ihre Eingaben werden ausschließlich auf Ihrem Gerät gespeichert. Wir erhalten sie nicht und können sie nicht einsehen.'),
+      if (Zugang.betreiberGoogle.id.isNotEmpty)
+        const _Abschnitt('Mit Google anmelden',
+            'Wählen Sie diese Anmeldung, erhält der Anmeldedienst Supabase Ihre E-Mail-Adresse und Ihren Namen von Google. Die App bekommt Zugriff auf den eigenen App-Bereich und selbst angelegte Dateien in Ihrem Drive, auf Kalendertermine und das Senden über Gmail. Die Zugriffsschlüssel bleiben auf Ihrem Gerät; Ihre Daten liegen in Ihrem Drive, nicht beim Betreiber. Die Nutzung der Google-Daten folgt der Google API Services User Data Policy einschließlich der Limited-Use-Anforderungen.'),
       const _Abschnitt('Abgleich zwischen Geräten',
           'Nur wenn Sie ihn einrichten, legt die App eine Datei in dem Ordner oder auf dem WebDAV-Server ab, den Sie wählen. Es gelten die Bedingungen dieses Anbieters. Mit einer Passphrase ist die Datei verschlüsselt. Wählen Sie Google Drive, liegt die Datei im verborgenen App-Bereich Ihres Drive. Ihre eingetragenen Zugänge und Schlüssel sind dann enthalten, ebenso bei Ordner oder Server mit Passphrase; ohne Passphrase verlassen sie dort das Gerät nicht.'),
       const _Abschnitt('Scannen',

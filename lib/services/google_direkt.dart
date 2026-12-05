@@ -140,7 +140,11 @@ class GoogleDirekt {
 
   static Future<void> anmelden() async {
     if (kIsWeb) return _anmeldenWeb();
-    final z = await Zugang.laden();
+    await _merke(await _holeTokens(await Zugang.laden()));
+  }
+
+  /// Anmeldung bei Google im Browser; gibt die Antwort mit Dauerzugriff und Ausweis (`id_token`) zurück.
+  static Future<Map<String, dynamic>> _holeTokens(Zugang z) async {
     if (z.googleId.isEmpty || z.googleGeheimnis.isEmpty) {
       throw Exception('Richten Sie zuerst Ihren Google-Zugang unter Einstellungen, „Zugänge“ ein.');
     }
@@ -176,10 +180,24 @@ class GoogleDirekt {
       'code_verifier': pruefwert,
     }));
     if (t['refresh_token'] == null) throw Exception('Google hat keinen Dauerzugriff erteilt.');
-    await Zugang.speichern(z.mit({'google_token': t['refresh_token'] as String, 'google_mail': _mail(t['id_token']), 'google_abgleich': '',
+    return t;
+  }
+
+  static Future<void> _merke(Map<String, dynamic> t) async {
+    await Zugang.speichern((await Zugang.laden()).mit({'google_token': t['refresh_token'] as String, 'google_mail': _mail(t['id_token']), 'google_abgleich': '',
       // Google lässt einzelne Rechte abwählen
       'google_drive': '${t['scope']}'.contains('/auth/drive.file') ? '1' : '',
       'google_appdata': '${t['scope']}'.contains('/auth/drive.appdata') ? '1' : ''}));
+  }
+
+  /// „Mit Google anmelden“ in den installierten Apps: eine Anmeldung für das App-Konto, Drive, Kalender und Gmail.
+  /// [ausweis] meldet mit dem Google-Ausweis beim App-Konto an und öffnet dessen Daten.
+  static Future<void> anmeldenMitKonto(Future<void> Function(String idToken, String? zugriff) ausweis) async {
+    final t = await _holeTokens(Zugang({'google_id': Zugang.betreiberGoogle.id, 'google_geheimnis': Zugang.betreiberGoogle.geheimnis}));
+    await ausweis(t['id_token'] as String, t['access_token'] as String?);
+    // erst jetzt gehören die Schlüssel zum Konto; ein früher eingetragener eigener Zugang passt nicht zu dieser Anmeldung
+    await Zugang.speichern((await Zugang.laden()).mit({'google_id': '', 'google_geheimnis': '', 'google_web_id': ''}));
+    await _merke(t);
   }
 
   static String _mail(Object? idToken) {

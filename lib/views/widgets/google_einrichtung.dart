@@ -50,8 +50,9 @@ class _GoogleEinrichtungState extends State<GoogleEinrichtung> {
     if (!mounted) return;
     setState(() {
       _z = z;
-      _id.text = z.googleId;
-      _geheimnis.text = z.googleGeheimnis;
+      // der Zugang des Betreibers wird nicht angezeigt
+      _id.text = z.werte['google_id'] ?? '';
+      _geheimnis.text = z.werte['google_geheimnis'] ?? '';
     });
   }
 
@@ -209,7 +210,9 @@ class _GoogleEinrichtungState extends State<GoogleEinrichtung> {
         else
           Text(verbunden
               ? 'Verbunden: ${z.googleMail.isEmpty ? 'Google' : z.googleMail}'
-              : 'Ihr Google-Zugang ist eingerichtet. Melden Sie sich auf diesem Gerät an.'),
+              : z.eigenerGoogle
+                  ? 'Ihr Google-Zugang ist eingerichtet. Melden Sie sich auf diesem Gerät an.'
+                  : 'Melden Sie sich auf diesem Gerät mit Google an.'),
         for (final h in _hinweise)
           Padding(padding: const EdgeInsets.only(top: 8), child: Text(h, style: TextStyle(color: theme.colorScheme.error))),
         if (da) ...[
@@ -223,7 +226,7 @@ class _GoogleEinrichtungState extends State<GoogleEinrichtung> {
             if (widget.mitAnmeldung && verbunden)
               OutlinedButton(onPressed: _arbeitet ? null : () => _tue(GoogleDirekt.trennen), child: const Text('Trennen')),
             TextButton(
-                onPressed: () => setState(() => _aendern = !_aendern), child: Text(_aendern ? 'Anleitung schließen' : 'Zugang ändern')),
+                onPressed: () => setState(() => _aendern = !_aendern), child: Text(_aendern ? 'Anleitung schließen' : z.eigenerGoogle ? 'Zugang ändern' : 'Eigenen Google-Zugang verwenden')),
           ]),
         ],
         if (kIsWeb && da)

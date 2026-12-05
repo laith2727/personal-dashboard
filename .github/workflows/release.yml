@@ -22,7 +22,7 @@ jobs:
       - run: flutter config --enable-macos-desktop
       - run: flutter pub get
       # Ohne SUPABASE_URL läuft die App im lokalen Modus
-      - run: flutter build macos --release --dart-define=KONTO_URL=${{ vars.SUPABASE_URL }} --dart-define=KONTO_KEY=${{ vars.SUPABASE_ANON_KEY }} --dart-define=BETREIBER_NAME="${{ vars.BETREIBER_NAME }}" --dart-define=BETREIBER_ANSCHRIFT="${{ vars.BETREIBER_ANSCHRIFT }}" --dart-define=BETREIBER_EMAIL="${{ vars.BETREIBER_EMAIL }}"
+      - run: flutter build macos --release --dart-define=GOOGLE_ID=${{ vars.GOOGLE_ID }} --dart-define=GOOGLE_GEHEIMNIS=${{ secrets.GOOGLE_GEHEIMNIS }} --dart-define=KONTO_URL=${{ vars.SUPABASE_URL }} --dart-define=KONTO_KEY=${{ vars.SUPABASE_ANON_KEY }} --dart-define=BETREIBER_NAME="${{ vars.BETREIBER_NAME }}" --dart-define=BETREIBER_ANSCHRIFT="${{ vars.BETREIBER_ANSCHRIFT }}" --dart-define=BETREIBER_EMAIL="${{ vars.BETREIBER_EMAIL }}"
       - name: Verpacken
         run: |
           cd build/macos/Build/Products/Release
@@ -47,7 +47,7 @@ jobs:
           cache: true
       - run: flutter config --enable-windows-desktop
       - run: flutter pub get
-      - run: flutter build windows --release --dart-define=KONTO_URL=${{ vars.SUPABASE_URL }} --dart-define=KONTO_KEY=${{ vars.SUPABASE_ANON_KEY }} --dart-define=BETREIBER_NAME="${{ vars.BETREIBER_NAME }}" --dart-define=BETREIBER_ANSCHRIFT="${{ vars.BETREIBER_ANSCHRIFT }}" --dart-define=BETREIBER_EMAIL="${{ vars.BETREIBER_EMAIL }}"
+      - run: flutter build windows --release --dart-define=GOOGLE_ID=${{ vars.GOOGLE_ID }} --dart-define=GOOGLE_GEHEIMNIS=${{ secrets.GOOGLE_GEHEIMNIS }} --dart-define=KONTO_URL=${{ vars.SUPABASE_URL }} --dart-define=KONTO_KEY=${{ vars.SUPABASE_ANON_KEY }} --dart-define=BETREIBER_NAME="${{ vars.BETREIBER_NAME }}" --dart-define=BETREIBER_ANSCHRIFT="${{ vars.BETREIBER_ANSCHRIFT }}" --dart-define=BETREIBER_EMAIL="${{ vars.BETREIBER_EMAIL }}"
       - name: Verpacken
         shell: pwsh
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath Personal-Dashboard-Windows.zip
@@ -78,7 +78,7 @@ jobs:
             echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.p12"
             echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
           fi
-      - run: flutter build apk --release --dart-define=KONTO_URL=${{ vars.SUPABASE_URL }} --dart-define=KONTO_KEY=${{ vars.SUPABASE_ANON_KEY }} --dart-define=BETREIBER_NAME="${{ vars.BETREIBER_NAME }}" --dart-define=BETREIBER_ANSCHRIFT="${{ vars.BETREIBER_ANSCHRIFT }}" --dart-define=BETREIBER_EMAIL="${{ vars.BETREIBER_EMAIL }}"
+      - run: flutter build apk --release --dart-define=GOOGLE_ID=${{ vars.GOOGLE_ID }} --dart-define=GOOGLE_GEHEIMNIS=${{ secrets.GOOGLE_GEHEIMNIS }} --dart-define=KONTO_URL=${{ vars.SUPABASE_URL }} --dart-define=KONTO_KEY=${{ vars.SUPABASE_ANON_KEY }} --dart-define=BETREIBER_NAME="${{ vars.BETREIBER_NAME }}" --dart-define=BETREIBER_ANSCHRIFT="${{ vars.BETREIBER_ANSCHRIFT }}" --dart-define=BETREIBER_EMAIL="${{ vars.BETREIBER_EMAIL }}"
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       - run: cp build/app/outputs/flutter-apk/app-release.apk Personal-Dashboard-Android.apk

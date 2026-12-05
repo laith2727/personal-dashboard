@@ -56,7 +56,7 @@ jobs:
           }
           bauen /lokal/
           mv build/web "$RUNNER_TEMP/lokal"
-          bauen /app/ --dart-define=KONTO_URL=${{ vars.SUPABASE_URL }} --dart-define=KONTO_KEY=${{ vars.SUPABASE_ANON_KEY }}
+          bauen /app/ --dart-define=GOOGLE_WEB_ID=${{ vars.GOOGLE_WEB_ID }} --dart-define=KONTO_URL=${{ vars.SUPABASE_URL }} --dart-define=KONTO_KEY=${{ vars.SUPABASE_ANON_KEY }}
           tools/web_aufbau.sh
           mv "$RUNNER_TEMP/lokal" build/web/lokal
           mv "$RUNNER_TEMP/konto" build/web/konto

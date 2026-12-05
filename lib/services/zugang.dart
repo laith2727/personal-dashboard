@@ -1,5 +1,9 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
+import '../config/betrieb.dart';
+
 import 'local_db.dart';
 import 'local_persistence_stub.dart'
     if (dart.library.io) 'local_persistence_io.dart' as persist;
@@ -46,8 +50,19 @@ class Zugang {
 
   String get instagram => _w['instagram'] ?? '';
   DateTime? get instagramAm => DateTime.tryParse(_w['instagram_am'] ?? '');
-  String get googleId => _w['google_id'] ?? '';
-  String get googleGeheimnis => _w['google_geheimnis'] ?? '';
+  /// Der eigene Google-Zugang, sonst der des Betreibers.
+  String get googleId => eigenerGoogle ? _w['google_id']! : betreiberGoogle.id;
+  String get googleGeheimnis => eigenerGoogle ? _w['google_geheimnis'] ?? '' : betreiberGoogle.geheimnis;
+  bool get eigenerGoogle => (_w['google_id'] ?? '').isNotEmpty;
+
+  /// Aus dem Build; in Tests überschreibbar.
+  static ({String id, String geheimnis}) betreiberGoogle = kIsWeb
+      ? (id: Betrieb.googleWebId, geheimnis: '')
+      : vollstaendig(Betrieb.googleId, Betrieb.googleGeheimnis);
+
+  /// Installierte Apps brauchen ID und Schlüssel; fehlt eines, gibt es keinen Zugang des Betreibers.
+  static ({String id, String geheimnis}) vollstaendig(String id, String geheimnis) =>
+      id.isEmpty || geheimnis.isEmpty ? (id: '', geheimnis: '') : (id: id, geheimnis: geheimnis);
 
   /// Im Browser: Client-ID vom Typ „Webanwendung“ und der Zugang der laufenden Anmeldung (gilt etwa eine Stunde).
   String get googleWebId => _w['google_web_id'] ?? '';
