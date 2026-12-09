@@ -536,7 +536,7 @@ class _DokumenteViewState extends State<DokumenteView>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Angebote und Rechnungen'),
+        title: const FittedBox(fit: BoxFit.scaleDown, child: Text('Angebote und Rechnungen')),
         bottom: TabBar(
           controller: _tabs,
           tabs: const [Tab(text: 'Angebote'), Tab(text: 'Rechnungen')],

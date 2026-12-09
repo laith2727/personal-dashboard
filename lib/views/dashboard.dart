@@ -331,8 +331,15 @@ class _DashboardViewState extends State<DashboardView> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     const AbgleichHinweis(),
                     const UpdateHinweis(),
-                    Text(DateFormat('EEEE, d. MMMM', 'de_DE').format(jetzt),
-                        style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+                    Row(children: [
+                      Expanded(
+                          child: Text(DateFormat('EEEE, d. MMMM', 'de_DE').format(jetzt),
+                              style: TextStyle(color: theme.colorScheme.onSurfaceVariant))),
+                      IconButton(tooltip: 'Startseite anpassen', onPressed: _anpassen, icon: const Icon(Icons.tune)),
+                      if (MediaQuery.sizeOf(context).width < 1000)
+                        IconButton(tooltip: 'Suche', onPressed: () => _oeffnen('/suche'), icon: const Icon(Icons.search)),
+                      IconButton(tooltip: 'Wochenrückblick', onPressed: () => _oeffnen('/woche'), icon: const Icon(Icons.date_range_outlined)),
+                    ]),
                     const SizedBox(height: 4),
                     Text(begruessung(jetzt, name),
                         style: theme.textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w500)),
@@ -346,10 +353,6 @@ class _DashboardViewState extends State<DashboardView> {
                           onPressed: () => _oeffnen('/calendar'), icon: const Icon(Icons.add), label: const Text('Termin')),
                       OutlinedButton(onPressed: () => _oeffnen('/dokumente'), child: const Text('Rechnung schreiben')),
                       OutlinedButton(onPressed: () => _oeffnen('/rechner'), child: const Text('Rechner')),
-                      IconButton(tooltip: 'Startseite anpassen', onPressed: _anpassen, icon: const Icon(Icons.tune)),
-                      if (MediaQuery.sizeOf(context).width < 1000)
-                        IconButton(tooltip: 'Suche', onPressed: () => _oeffnen('/suche'), icon: const Icon(Icons.search)),
-                      IconButton(tooltip: 'Wochenrückblick', onPressed: () => _oeffnen('/woche'), icon: const Icon(Icons.date_range_outlined)),
                     ]),
                     const SizedBox(height: 40),
                     if (breit)

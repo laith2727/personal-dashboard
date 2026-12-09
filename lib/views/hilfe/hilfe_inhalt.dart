@@ -360,7 +360,7 @@ const hilfeThemen = <HilfeThema>[
         'Tragen Sie Ihr Instagram-Konto unter den App-Rollen als Tester ein und nehmen Sie die Einladung in Instagram an (Einstellungen, „Website-Berechtigungen“, „Apps und Websites“, „Tester-Einladungen“).',
         'Wählen Sie bei der Instagram-API „Token generieren“ und bestätigen Sie die Rechte für Basisdaten und Insights.',
         'Fügen Sie das Token in der App unter „Einstellungen“, „Zugänge“, Karte „Instagram“ ein und wählen Sie „Prüfen und verbinden“.',
-        'Öffnen Sie „Statistik“, Reiter „Konto“, und tippen Sie auf „Instagram jetzt abrufen“. Der erste Abruf dauert bei vielen Beiträgen einige Minuten.',
+        'Öffnen Sie „Instagram“, Reiter „Konto“, und tippen Sie auf „Instagram jetzt abrufen“. Der erste Abruf dauert bei vielen Beiträgen einige Minuten.',
         'Das Token gilt 60 Tage und wird beim Abruf automatisch verlängert. War die App länger ungenutzt, erzeugen Sie ein neues.',
       ],
       route: '/profil',
@@ -389,7 +389,7 @@ const hilfeThemen = <HilfeThema>[
         'Mit jeder Frage gehen Ihre Instagram-Daten und der Content-Plan an den gewählten Anbieter: Summen, Ranglisten und die Liste Ihrer Beiträge mit Kennzahlen und Text.',
         'Schalten Sie „Termine, Projekte und Finanzen mitgeben“ ein, wenn die KI auch Ihren Tag und Ihr Geschäft kennen soll. Kundennamen werden nicht eigens mitgeschickt; Titel von Terminen und Projekten gehen so mit, wie Sie sie geschrieben haben.',
         'Frühere Gespräche finden Sie über das Uhr-Symbol; dort können Sie sie umbenennen und löschen.',
-        'Eine KI kann sich irren. Prüfen Sie wichtige Zahlen unter „Statistik“.',
+        'Eine KI kann sich irren. Prüfen Sie wichtige Zahlen unter „Instagram“.',
       ],
       route: '/ki'),
   HilfeThema(

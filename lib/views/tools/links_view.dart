@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/supabase_service.dart';
 import '../widgets/confirm.dart';
+import '../widgets/leer.dart';
 import '../widgets/wischbar.dart';
 
 class Link {
@@ -153,7 +154,7 @@ class _LinksViewState extends State<LinksView> {
   Widget build(BuildContext context) {
     final links = _links;
     return Scaffold(
-      appBar: AppBar(title: const Text('Links'), actions: [
+      appBar: AppBar(title: const Text('Verknüpfungen'), actions: [
         IconButton(
           tooltip: 'Standardliste wiederherstellen',
           icon: const Icon(Icons.restore),
@@ -181,10 +182,12 @@ class _LinksViewState extends State<LinksView> {
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                     children: [
                       if (links.isEmpty)
-                        const Padding(
-                            padding: EdgeInsets.all(24),
-                            child: Text('Keine Links.',
-                                textAlign: TextAlign.center)),
+                        LeerZustand(
+                            icon: Icons.link,
+                            titel: 'Noch keine Verknüpfungen',
+                            text: 'Sammeln Sie hier Seiten, die Sie oft brauchen, zum Beispiel Ihr Portfolio oder den Cloud-Speicher.',
+                            aktion: 'Link hinzufügen',
+                            onAktion: _bearbeiten),
                       for (var i = 0; i < links.length; i++)
                         Wischbar(key: ValueKey('l$i${links[i].url}'), rand: const EdgeInsets.only(bottom: 8), aktionen: [WischAktion('Bearbeiten', Icons.edit_outlined, () => _bearbeiten(i)), WischAktion.loeschen(() async {
                           if (await confirmDelete(context, '„${links[i].name}“ löschen?')) await _speichern([...links]..removeAt(i));

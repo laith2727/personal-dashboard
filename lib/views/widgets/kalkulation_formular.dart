@@ -116,6 +116,7 @@ class KalkulationFormularState extends State<KalkulationFormular> {
     if (_fehler != null) return Text('Die Kalkulation konnte nicht geladen werden: $_fehler');
     if (d == null) return const LinearProgressIndicator();
     final r = kalkuliere(d.werte, d.ausgaben);
+    final fertig = (d.werte['netto'] ?? 0) > 0;
     final geld = NumberFormat.currency(locale: 'de_DE', symbol: '€', decimalDigits: 0);
     Widget titel(String t, String u) => Padding(
           padding: const EdgeInsets.only(top: 16, bottom: 12),
@@ -145,11 +146,13 @@ class KalkulationFormularState extends State<KalkulationFormular> {
             zeile('Nötiger Umsatz im Jahr', geld.format(r.umsatz)),
             zeile('Abrechenbare Tage', '${r.abrechenbareTage.round()} von ${r.arbeitstage.round()}'),
             const Divider(),
-            zeile('Tagessatz netto', geld.format(r.tagessatz), gross: true),
-            zeile('Stundensatz netto', geld.format(r.stundensatz), gross: true),
+            zeile('Tagessatz netto', fertig ? geld.format(r.tagessatz) : '–', gross: true),
+            zeile('Stundensatz netto', fertig ? geld.format(r.stundensatz) : '–', gross: true),
             const SizedBox(height: 8),
             Text(
-                'Ihr Ergebnis, live berechnet aus den Angaben darunter. Eine Orientierung ohne Umsatzsteuer, keine Steuerberatung; die Sätze übernimmt der Preisrechner.',
+                fertig
+                    ? 'Ihr Ergebnis, live berechnet aus den Angaben darunter. Eine Orientierung ohne Umsatzsteuer, keine Steuerberatung; die Sätze übernimmt der Preisrechner.'
+                    : 'Tragen Sie unten ein, was Sie netto im Monat zum Leben brauchen, dann erscheinen Ihre Sätze.',
                 style: leise),
           ]),
         ),
@@ -225,7 +228,7 @@ class _KalkulationViewState extends State<KalkulationView> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Rechner: Tages- und Stundensatz'), actions: [
+        appBar: AppBar(title: const Text('Tages- und Stundensatz'), actions: [
           Padding(
               padding: const EdgeInsets.only(right: 12),
               child: FilledButton(onPressed: _speichern, child: const Text('Speichern'))),

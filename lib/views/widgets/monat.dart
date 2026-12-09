@@ -68,7 +68,7 @@ class MonatsAnsicht extends StatelessWidget {
           Expanded(child: Center(child: Text(w, style: theme.textTheme.labelMedium?.copyWith(color: scheme.outline)))),
       ]),
       const SizedBox(height: 4),
-      for (var woche = 0; woche < 6; woche++)
+      for (var woche = 0; woche < 6 && (woche < 4 || tage[woche * 7].month == monat.month); woche++)
         Row(children: [
           for (final t in tage.skip(woche * 7).take(7))
             Expanded(child: _tag(context, t, heute)),

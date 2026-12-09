@@ -7,7 +7,7 @@ import 'package:personal_dashboard/services/edge_api.dart';
 import 'package:personal_dashboard/services/ki_kontext.dart';
 import 'package:personal_dashboard/services/supabase_service.dart';
 
-/// Reiter „Konto“ in „Statistik“: Verbindung, Profil und 30-Tage-Summen.
+/// Reiter „Konto“ in „Instagram“: Verbindung, Profil und 30-Tage-Summen.
 class InstagramKonto extends StatefulWidget {
   const InstagramKonto({super.key, this.onGeaendert});
 

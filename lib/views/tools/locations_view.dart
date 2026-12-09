@@ -228,7 +228,7 @@ class _LocationsViewState extends State<LocationsView> {
                   IconButton(tooltip: 'Sonnenstand', icon: const Icon(Icons.wb_twilight), onPressed: () => zeigeSonne(context, o)),
                   IconButton(
                     tooltip: 'Löschen',
-                    icon: Icon(Icons.delete_outline, color: scheme.error),
+                    icon: const Icon(Icons.delete_outline),
                     onPressed: () => _confirmDelete(o),
                   ),
                 ],

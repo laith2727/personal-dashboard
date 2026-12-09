@@ -273,7 +273,7 @@ class _ProfilViewState extends State<ProfilView> {
                     segments: const [
                       ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_outlined), label: Text('Hell')),
                       ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode_outlined), label: Text('Dunkel')),
-                      ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.contrast), label: Text('Wie das Gerät')),
+                      ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.contrast), label: Text('Gerät')),
                     ],
                     selected: {m},
                     onSelectionChanged: (s) => Darstellung.setze(s.first),
@@ -500,7 +500,7 @@ class _ProfilViewState extends State<ProfilView> {
               );
             }),
           ],
-          bottom: TabBar(isScrollable: true, tabs: [for (final r in reiter) Tab(text: r.$1)]),
+          bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [for (final r in reiter) Tab(text: r.$1)]),
         ),
         body: _loading
             ? const Center(child: CircularProgressIndicator())

@@ -254,7 +254,7 @@ class _EquipmentViewState extends State<EquipmentView> {
         subtitle: Text(zeile, maxLines: 2, overflow: TextOverflow.ellipsis),
         trailing: IconButton(
           tooltip: 'Löschen',
-          icon: Icon(Icons.delete_outline, color: scheme.error),
+          icon: const Icon(Icons.delete_outline),
           onPressed: () => _confirmDelete(e),
         ),
       ),
