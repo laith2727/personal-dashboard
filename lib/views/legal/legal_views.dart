@@ -92,12 +92,15 @@ List<_Abschnitt> get _datenschutzLokal => [
       const _Abschnitt('Scannen',
           'Die Android-App nutzt zum Scannen den Dokumentenscanner der Google Play-Dienste. Die Aufnahmen werden auf dem Gerät verarbeitet; die Scans speichert die App wie Ihre übrigen Daten.'),
       const _Abschnitt('Galerien',
-          'Nur wenn Sie Ihre Nextcloud oder Google Drive verbinden und Dateien hochladen, gehen diese Dateien an diese Cloud. In Google Drive sieht die App nur selbst angelegte Dateien. Link, Passwort der Galerie und Zuordnung werden in Ihren Daten gespeichert. Mit eigenem API-Schlüssel führt der Link auf eine Galerieseite, die der Browser des Kunden zusammen mit den Dateien direkt von Google lädt; Titel, Ihr Name und der Schlüssel stehen im Link. Nur wenn Sie kurze Links einschalten, geht dieser Link zum Kürzen an den Dienst TinyURL (USA); der Aufruf des kurzen Links läuft dann über ihn. Wer den Link kennt, kann die Galerie öffnen; ob Sie Aufnahmen von Personen weitergeben dürfen, verantworten Sie selbst.'),
+          'Nur wenn Sie Ihre Nextcloud oder Google Drive verbinden und Dateien hochladen, gehen diese Dateien an diese Cloud. In Google Drive sieht die App nur selbst angelegte Dateien. Link, Passwort der Galerie und Zuordnung werden in Ihren Daten gespeichert. Mit eigenem API-Schlüssel führt der Link auf eine Galerieseite, die der Browser des Kunden zusammen mit den Dateien direkt von Google lädt; Titel, Ihr Name und der Schlüssel stehen im Link. Nur wenn Sie kurze Links einschalten, wird der Inhalt dieses Links auf dem Server dieser App (Supabase) gespeichert, bis Sie die Galerie löschen. Wer den Link kennt, kann die Galerie öffnen; ob Sie Aufnahmen von Personen weitergeben dürfen, verantworten Sie selbst.'),
       const _Abschnitt('KI-Assistent und Instagram',
           'Nur wenn Sie eigene Zugänge eintragen: Fragen an den Assistenten gehen an den von Ihnen gewählten Anbieter (Groq, Anthropic, OpenAI, Google oder Ihren eigenen Server), zusammen mit Ihren Instagram-Daten, Beitragstexten und dem Content-Plan. Termine, Projekttitel, Rechnungsbeträge und Finanzsummen gehen nur mit, wenn Sie das im Assistenten einschalten; Kundennamen werden nicht eigens mitgeschickt. Der Instagram-Abruf geht an Meta, Kalender-Abgleich und E-Mail-Versand an Google. Es gelten die Datenschutzbestimmungen dieser Anbieter, die meist außerhalb der EU verarbeiten.'),
       if (Betrieb.konto)
         const _Abschnitt('Fehler melden',
             'Nur wenn Sie unter „Fehler melden“ etwas senden: Ihr Text, Ihre E-Mail-Adresse, die Version und die Art des Geräts werden bei Supabase gespeichert und dem Betreiber über den E-Mail-Dienst Resend (USA) zugestellt. Beim Löschen des Kontos werden die gespeicherten Meldungen entfernt.'),
+      if (Betrieb.konto)
+        const _Abschnitt('Links für Kunden',
+            'Nur wenn Sie einen Link für Kunden erstellen: Beim Kontaktformular werden der Name des Kunden und Ihr Name, beim Unterschreiben die Seiten des Dokuments samt Ihrer Unterschrift auf dem Server der App (Supabase) gespeichert und jedem angezeigt, der den Link kennt. Was der Kunde einträgt oder unterschreibt, holt die App ab und löscht es mit dem Link vom Server. Unbeantwortete Links gelten 30 Tage und lassen sich jederzeit zurückziehen. Für die Daten Ihrer Kunden sind Sie verantwortlich.'),
       const _Abschnitt('Daten über andere Personen',
           'Speichern Sie Angaben über Kunden, Modelle oder andere Personen, sind Sie dafür selbst verantwortlich.'),
       const _Abschnitt('Löschen und Mitnehmen',
@@ -132,6 +135,8 @@ class DatenschutzView extends StatelessWidget {
                 '• Kommen Sie mit optionalen Diensten in Kontakt (Google, Instagram, KI), gelten '
                 'zusätzlich die Angaben in den folgenden Abschnitten.',
           ),
+          const _Abschnitt('Links für Kunden',
+              'Nur wenn Sie einen Link für Kunden erstellen: Beim Kontaktformular werden der Name des Kunden und Ihr Name, beim Unterschreiben die Seiten des Dokuments samt Ihrer Unterschrift auf dem Server der App (Supabase) gespeichert und jedem angezeigt, der den Link kennt. Was der Kunde einträgt oder unterschreibt, holt die App ab und löscht es mit dem Link vom Server. Unbeantwortete Links gelten 30 Tage und lassen sich jederzeit zurückziehen. Für die Daten Ihrer Kunden sind Sie verantwortlich.'),
           const _Abschnitt(
             '4. Rechtsgrundlagen',
             'Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO) für Registrierung und Nutzung der App; '

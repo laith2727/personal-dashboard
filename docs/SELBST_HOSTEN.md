@@ -12,7 +12,7 @@ Service-Role-Schlüssel, `IG_APP_SECRET`, `GOOGLE_CLIENT_SECRET`, `GROQ_API_KEY`
 ## Schritte
 1. **Supabase-Projekt** anlegen (kostenlos) und mit der CLI verknüpfen: `supabase link --project-ref <ref>`.
 2. **Datenbank:** `supabase db push` führt `supabase/migrations/*.sql` aus. Danach in der Tabelle `app_geheim` die Adresse der Funktionen eintragen, damit der Zeitplan sie findet: `update app_geheim set wert = 'https://<ref>.supabase.co/functions/v1' where name = 'functions_url';`
-3. **Edge Functions** deployen: `supabase functions deploy api|gmail|account|social --no-verify-jwt --use-api`.
+3. **Edge Functions** deployen: `supabase functions deploy api|gmail|account|social|melden|kunde --no-verify-jwt --use-api`.
 4. **Secrets** setzen (siehe oben). `WEB_APP_URL` ist die Adresse Ihrer Web-App.
 5. **Meta-App** (für Instagram): Produkt „Instagram API mit Instagram-Anmeldung“, Weiterleitungs-URL auf die Funktion `api`, Berechtigungen `instagram_business_basic`, `instagram_business_manage_insights`, `instagram_business_content_publish`. Ohne App-Prüfung funktioniert es nur für Konten mit Rolle in der App.
 6. **Google-Cloud-Projekt** (für Kalender und Gmail): OAuth-Client „Webanwendung“, Weiterleitung auf `<Ihre-Domain>/oauth/google.html`. Für fremde Nutzer ist die Google-Prüfung nötig (`docs/GOOGLE_VERIFICATION.md`).

@@ -13,6 +13,9 @@ import '../../services/file_export.dart';
 import '../../services/pdf_helper.dart';
 import '../../services/unterschriften.dart';
 import '../widgets/signature_dialog.dart';
+import '../widgets/link_dialog.dart';
+import '../../services/kundenlink.dart';
+import 'package:printing/printing.dart';
 import '../../services/serien.dart';
 import '../widgets/confirm.dart';
 import '../widgets/preisrechner.dart';
@@ -46,10 +49,13 @@ class _DokumenteViewState extends State<DokumenteView>
     super.initState();
     _tabs.addListener(() => setState(() {}));
     _load();
+    Kundenlink.neu.addListener(_load);
+    Kundenlink.abholen();
   }
 
   @override
   void dispose() {
+    Kundenlink.neu.removeListener(_load);
     _tabs.dispose();
     super.dispose();
   }
@@ -217,6 +223,45 @@ class _DokumenteViewState extends State<DokumenteView>
     final e = _signaturen[d.id];
     if (e == null) return '';
     return Unterschriften.gueltig(e, d) ? ' · unterschrieben' : ' · Unterschrift veraltet';
+  }
+
+  /// Das fertige Dokument mit beiden Unterschriften, mit Drucken und Weitergeben.
+  Future<void> _ansehen(Dokument d) => Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            appBar: AppBar(title: Text(d.nummer)),
+            body: PdfPreview(
+              build: (_) => PdfHelper.build(d, _profil, _kunde(d.kundeId)),
+              pdfFileName: '${d.nummer}.pdf',
+              canChangeOrientation: false,
+              canChangePageFormat: false,
+              canDebug: false,
+            ),
+          ),
+        ),
+      );
+
+  Future<void> _unterschriftLink(Dokument d) async {
+    try {
+      // ohne eigene Unterschrift fehlt dem fertigen Dokument eine; Abbrechen sendet trotzdem
+      if (await Unterschriften.meine() == null && mounted) {
+        final b64 = await showSignatureDialog(context, 'Zuerst Ihre eigene Unterschrift');
+        if (b64 != null) await Unterschriften.speichereMeine(b64);
+      }
+      _msg('Der Link wird erstellt');
+      final k = _kunde(d.kundeId);
+      final link = await Kundenlink.rechnung(d, _profil, k);
+      if (!mounted) return;
+      await zeigeKundenlink(context,
+          link: link,
+          betreff: '${d.typ == 'rechnung' ? 'Rechnung' : 'Angebot'} ${d.nummer} zum Unterschreiben',
+          an: k?.email ?? '',
+          telefon: k?.telefon ?? '',
+          zurueck: () => Kundenlink.zurueckziehen('rechnung', d.id));
+    } catch (e) {
+      _msg('Fehler: ${e.toString().replaceFirst('Exception: ', '')}');
+    }
   }
 
   Future<void> _pdf(Dokument d) async {
@@ -446,6 +491,8 @@ class _DokumenteViewState extends State<DokumenteView>
                   onSelected: (v) {
                     if (v == 'pdf') _pdf(d);
                     if (v == 'sign') _unterschreiben(d);
+                    if (v == 'ansehen') _ansehen(d);
+                    if (v == 'link') _unterschriftLink(d);
                     if (v == 'unsign') _unterschriftEntfernen(d);
                     if (v == 'xml') _eRechnung(d);
                     if (v == 'mahnen') _mahnen(d);
@@ -459,7 +506,10 @@ class _DokumenteViewState extends State<DokumenteView>
                   },
                   itemBuilder: (_) => [
                     const PopupMenuItem(value: 'pdf', child: Text('PDF exportieren')),
+                    const PopupMenuItem(value: 'ansehen', child: Text('Ansehen und drucken')),
                     if (d.status != 'storniert') const PopupMenuItem(value: 'sign', child: Text('Kunde unterschreibt')),
+                    if (d.status != 'storniert' && Kundenlink.moeglich)
+                      const PopupMenuItem(value: 'link', child: Text('Per Link unterschreiben lassen')),
                     if (_signaturen.containsKey(d.id)) const PopupMenuItem(value: 'unsign', child: Text('Unterschrift des Kunden entfernen')),
                     if (d.typ == 'rechnung') const PopupMenuItem(value: 'xml', child: Text('E-Rechnung (XRechnung)')),
                     if (_ueberfaellig(d)) PopupMenuItem(value: 'mahnen', child: Text('${PdfHelper.mahnTitel[d.mahnstufe.clamp(0, 2)]} als PDF')),

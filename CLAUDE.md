@@ -6,7 +6,7 @@ Kostenloses Open-Source-Dashboard (AGPL-3.0) für Foto- und Videografen. Flutter
 - `flutter analyze` (keine Fehler oder Warnungen; Hinweise zu `material.dart` und `withOpacity` sind bekannt)
 - `flutter test`
 - `./deploy.local.sh` baut und veröffentlicht auf Cloudflare (lokal, nicht im Repo). Ein Push auf `main` deployt zusätzlich über GitHub Pages (`personaldashboard.duckdns.org`).
-- Edge Function deployen: `supabase functions deploy <name> --no-verify-jwt --use-api --yes` (Projekt vorher mit `supabase link` verknüpfen; Funktionen: api, gmail, account, social, melden)
+- Edge Function deployen: `supabase functions deploy <name> --no-verify-jwt --use-api --yes` (Projekt vorher mit `supabase link` verknüpfen oder `--project-ref` angeben; Funktionen: api, gmail, account, social, melden, kunde)
 - Der Browser cached die Web-Dateien 10 Minuten; zum Prüfen `main.dart.js` mit `cache: 'reload'` neu laden.
 
 ## Regeln
@@ -18,6 +18,9 @@ Kostenloses Open-Source-Dashboard (AGPL-3.0) für Foto- und Videografen. Flutter
 - Niemals `supabase config push` ausführen (überschreibt die Auth-Konfiguration).
 - Secrets nur über `supabase secrets set --env-file` aus einer temporären Datei, danach löschen; nie in Ausgaben oder Commits.
 - Design: graphitfarbene Flächen, Bernstein (`0xFFE8A33D`) als einziger Akzent, Gewichte 400 und 500, Abstände auf dem 4er-Raster. Farben kommen aus dem Theme in `lib/main.dart`.
+
+## Links für Kunden
+Tabelle `kundenlinks` (Kontaktformular `kontakt`, Unterschrift `rechnung`, kurzer Galerielink `galerie`), öffentlich nur über die Funktion `kunde`; Seiten `site/kunde.html` und `site/galerie.html` (auch als `g.html`), die Server-Adresse setzt `tools/web_aufbau.sh` ein. Die App holt Antworten mit `lib/services/kundenlink.dart` ab. Braucht ein Konto.
 
 ## Automatisch veröffentlichen
 Content-Planer lädt Medien in den Speicher `content-medien` (öffentlich, Pfad `<user_id>/<zeit>.<ext>`). Ein pg_cron-Job ruft alle 5 Minuten `social` mit `publish_due` auf (Geheimnis in Tabelle `app_geheim`, nur Service-Schlüssel). Status wird nur vom Server gesetzt (`publish_status`); ein Trigger setzt ihn beim Ändern von Schalter, Termin oder Datei zurück. Nach dem Veröffentlichen wird die Datei gelöscht. Braucht die Instagram-Berechtigung `instagram_business_content_publish` (Konten müssen sich neu verbinden).

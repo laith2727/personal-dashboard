@@ -16,7 +16,7 @@ import '../../services/abgleich.dart';
 import '../../services/galerie.dart';
 import '../../services/google_direkt.dart';
 import '../../services/google_drive.dart';
-import '../../services/kurzlink.dart';
+import '../../services/kundenlink.dart';
 import '../../services/speicherziel.dart';
 import '../../services/nextcloud.dart';
 import '../../services/supabase_service.dart';
@@ -178,13 +178,14 @@ class _GalerieListeState extends State<GalerieListe> {
   Future<String> _kundenLink(Extra g) async {
     final lang = _linkFuer(g);
     if (lang == g.text('link')) return lang; // Ordner- und Cloud-Links sind schon kurz
-    if (g.text('kurz_von') == lang) return g.text('kurz');
+    if (!Kundenlink.moeglich) return lang;
+    if (g.text('kurz_von') == lang && g.text('kurz').startsWith(Betrieb.webAdresse)) return g.text('kurz');
     if (_kurz == null) {
       final ja = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Text('Kurze Links verwenden?'),
-          content: const Text('Der Link zur Galerieseite ist lang. Zum Kürzen schickt die App ihn an den Dienst TinyURL; darin stehen die Ordnerkennung, Ihr API-Schlüssel, Titel und Ihr Name. Sie können das später unter „Speicher und Einstellungen“ ändern.'),
+          content: const Text('Der Link zur Galerieseite ist lang. Für einen kurzen Link speichert die App ihn auf dem Server dieser App; darin stehen die Ordnerkennung, Ihr API-Schlüssel, Titel und Ihr Name. Sie können das später unter „Speicher und Einstellungen“ ändern.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Lange Links behalten')),
             FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Kurze Links verwenden')),
@@ -196,12 +197,12 @@ class _GalerieListeState extends State<GalerieListe> {
     }
     if (_kurz != true) return lang;
     try {
-      final kurz = await kuerzeLink(lang);
+      final kurz = await Kundenlink.galerie(g.id, Uri.parse(lang).fragment);
       await SupabaseService.saveExtra('galerie', {...g.daten, 'kurz': kurz, 'kurz_von': lang}, id: g.id);
       await _laden();
       return kurz;
     } catch (_) {
-      _melde(kIsWeb ? 'Im Browser lässt sich der Link nicht kürzen. Kopiert wird der lange Link.' : 'Der Link ließ sich gerade nicht kürzen. Verwendet wird der lange Link.');
+      _melde('Der Link ließ sich gerade nicht kürzen. Verwendet wird der lange Link.');
       return lang;
     }
   }
@@ -341,6 +342,11 @@ class _GalerieListeState extends State<GalerieListe> {
             await ziel().sperre(g.text('freigabe'));
           }
           await SupabaseService.deleteExtra(g.id);
+          if (Kundenlink.moeglich) {
+            try {
+              await Kundenlink.zurueckziehen('galerie', g.id);
+            } catch (_) {} // der Ordner ist schon gesperrt, der kurze Link führt dann ins Leere
+          }
           await _laden();
       }
     } catch (e) {
@@ -430,7 +436,7 @@ class _GalerieListeState extends State<GalerieListe> {
               contentPadding: EdgeInsets.zero,
               secondary: const Icon(Icons.link),
               title: const Text('Kurze Links'),
-              subtitle: const Text('Über den Dienst TinyURL; er erhält den langen Link.'),
+              subtitle: const Text('Der lange Link wird dafür auf dem Server dieser App gespeichert.'),
               value: _kurz == true,
               onChanged: _setzeKurz,
             ),

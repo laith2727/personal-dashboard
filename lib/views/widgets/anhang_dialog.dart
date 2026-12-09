@@ -10,6 +10,7 @@ import '../../services/scanner.dart';
 import '../../services/supabase_service.dart';
 import 'confirm.dart';
 import 'teilen_dialog.dart';
+import 'vollbild.dart';
 
 /// Wählt eine Datei und legt sie als Anhang der Art [art] zum Eintrag [bezug] ab.
 /// Gibt false zurück, wenn abgebrochen wurde. Fehler kommen als Ausnahme.
@@ -86,16 +87,25 @@ class _AnhangListeState extends State<AnhangListe> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (a.text('mime').startsWith('image/'))
-                      ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: Image.memory(base64Decode(a.text('daten')),
-                              fit: BoxFit.contain,
-                              height: 240,
-                              semanticLabel: a.text('name'))),
+                      InkWell(
+                          onTap: () => zeigeAnhang(context, a),
+                          child: ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.memory(base64Decode(a.text('daten')),
+                                  fit: BoxFit.contain,
+                                  height: 240,
+                                  semanticLabel: '${a.text('name')} im Vollbild öffnen'))),
                     Row(children: [
                       Expanded(
-                          child: Text(a.text('name'),
-                              overflow: TextOverflow.ellipsis)),
+                          child: InkWell(
+                              onTap: () => zeigeAnhang(context, a),
+                              child: Text(a.text('name'),
+                                  overflow: TextOverflow.ellipsis))),
+                      IconButton(
+                        tooltip: 'Vollbild',
+                        icon: const Icon(Icons.fullscreen),
+                        onPressed: () => zeigeAnhang(context, a),
+                      ),
                       IconButton(
                         tooltip: 'Weitergeben oder speichern',
                         icon: const Icon(Icons.ios_share),

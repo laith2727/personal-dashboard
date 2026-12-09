@@ -13,6 +13,7 @@ import 'services/abgleich.dart';
 import 'services/recovery.dart';
 import 'services/darstellung.dart';
 import 'services/konto_sitzung.dart';
+import 'services/kundenlink.dart';
 import 'services/supabase_service.dart';
 import 'services/zugang.dart';
 import 'views/auth_view.dart';
@@ -95,11 +96,19 @@ Future<void> main() async {
   }
   await Darstellung.laden();
   // beim Zurückkehren Knöpfe der Timer-Mitteilung eintragen
-  AppLifecycleListener(onResume: Erinnerungen.timer);
+  AppLifecycleListener(onResume: () {
+    Erinnerungen.timer();
+    Kundenlink.abholen();
+  });
   Abgleich.nachAbgleich = () async {
     await Darstellung.ausDaten();
     await ladeNavigation();
   };
+  Kundenlink.melde = (text) {
+    final c = navigatorKey.currentContext;
+    if (c != null) ScaffoldMessenger.maybeOf(c)?.showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 8)));
+  };
+  Kundenlink.start();
   Erinnerungen.nachStopp = () => navigatorKey.currentState?.pushNamedAndRemoveUntil('/zeiten', (r) => r.isFirst);
   runApp(const PersonalDashboardApp());
 }

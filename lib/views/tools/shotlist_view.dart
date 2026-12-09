@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../models/project.dart';
 import '../../models/shotlist.dart';
@@ -32,11 +34,49 @@ class _ShotlistViewState extends State<ShotlistView> {
   int? _beginn;
   bool _laedt = true, _speichert = false, _ungespeichert = false, _storyboard = false;
   String _filter = 'alle'; // alle | offen | muss
+  /// Kennungen der markierten Einstellungen; nicht leer heißt: Auswahlmodus.
+  final Set<String> _wahl = {};
 
   @override
   void initState() {
     super.initState();
+    // im Browser soll der Rechtsklick das Menü der App öffnen
+    if (kIsWeb) BrowserContextMenu.disableContextMenu();
     _laden();
+  }
+
+  @override
+  void dispose() {
+    if (kIsWeb) BrowserContextMenu.enableContextMenu();
+    super.dispose();
+  }
+
+  void _markiere(String id) => setState(() => _wahl.contains(id) ? _wahl.remove(id) : _wahl.add(id));
+
+  Future<void> _rechtsklick(ShotlistScene s, Offset wo) async {
+    final flaeche = Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final v = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(wo & Size.zero, Offset.zero & flaeche.size),
+      items: [
+        PopupMenuItem(value: 'wahl', child: Text(_wahl.contains(s.id) ? 'Auswahl aufheben' : 'Auswählen')),
+        const PopupMenuItem(value: 'edit', child: Text('Bearbeiten')),
+        const PopupMenuItem(value: 'del', child: Text('Löschen')),
+      ],
+    );
+    if (v == 'wahl') _markiere(s.id);
+    if (v == 'edit') await _bearbeite(shot: s);
+    if (v == 'del') await _loesche(s);
+  }
+
+  Future<void> _loescheAuswahl() async {
+    final ids = Set.of(_wahl);
+    if (!await confirmDelete(context, ids.length == 1 ? '1 Einstellung löschen?' : '${ids.length} Einstellungen löschen?')) return;
+    _wahl.clear();
+    await _aendere(() => _shots.removeWhere((x) => ids.contains(x.id)));
+    for (final id in ids) {
+      await _loescheBilder(id);
+    }
   }
 
   void _melde(Object e) {
@@ -256,8 +296,20 @@ class _ShotlistViewState extends State<ShotlistView> {
     final sichtbar = _shots.where((s) => _filter == 'alle' || (_filter == 'offen' ? !s.istErledigt : s.prio == 'muss')).toList();
     final plan = zeitplan(_shots, _beginn);
     final dauer = gesamtdauer(_shots);
-    return Scaffold(
-      appBar: AppBar(
+    final seite = Scaffold(
+      appBar: _wahl.isNotEmpty
+          ? AppBar(
+              leading: IconButton(tooltip: 'Auswahl beenden', icon: const Icon(Icons.close), onPressed: () => setState(_wahl.clear)),
+              title: Text('${_wahl.length} ausgewählt'),
+              actions: [
+                IconButton(
+                    tooltip: 'Alle sichtbaren auswählen',
+                    icon: const Icon(Icons.select_all),
+                    onPressed: () => setState(() => _wahl.addAll(sichtbar.map((s) => s.id)))),
+                IconButton(tooltip: 'Ausgewählte löschen', icon: const Icon(Icons.delete_outline), onPressed: _loescheAuswahl),
+              ],
+            )
+          : AppBar(
         title: Text(widget.project.titel, overflow: TextOverflow.ellipsis),
         actions: [
           if (_speichert)
@@ -278,7 +330,7 @@ class _ShotlistViewState extends State<ShotlistView> {
           ),
         ],
       ),
-      floatingActionButton: _laedt
+      floatingActionButton: _laedt || _wahl.isNotEmpty
           ? null
           : FloatingActionButton.extended(onPressed: () => _bearbeite(), icon: const Icon(Icons.add), label: const Text('Einstellung')),
       body: _laedt
@@ -321,7 +373,10 @@ class _ShotlistViewState extends State<ShotlistView> {
                               onSelectionChanged: (v) => setState(() => _storyboard = v.first),
                             ),
                             for (final f in const [('alle', 'Alle'), ('offen', 'Offen'), ('muss', 'Muss')])
-                              FilterChip(label: Text(f.$2), selected: _filter == f.$1, onSelected: (_) => setState(() => _filter = f.$1)),
+                              FilterChip(label: Text(f.$2), selected: _filter == f.$1, onSelected: (_) => setState(() {
+                                    _filter = f.$1;
+                                    _wahl.clear();
+                                  })),
                           ]),
                         ]),
                       ),
@@ -335,6 +390,20 @@ class _ShotlistViewState extends State<ShotlistView> {
                     ]),
                   ),
                 ),
+    );
+    return CallbackShortcuts(
+      bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => setState(_wahl.clear)},
+      child: Focus(
+        autofocus: true,
+        child: PopScope(
+          // „Zurück“ beendet zuerst die Auswahl
+          canPop: _wahl.isEmpty,
+          onPopInvokedWithResult: (weg, _) {
+            if (!weg) setState(_wahl.clear);
+          },
+          child: seite,
+        ),
+      ),
     );
   }
 
@@ -357,7 +426,7 @@ class _ShotlistViewState extends State<ShotlistView> {
   Widget _liste(List<ShotlistScene> sichtbar, Map<String, String> plan) {
     final theme = Theme.of(context);
     final leise = TextStyle(color: theme.colorScheme.onSurfaceVariant);
-    final sortierbar = _filter == 'alle';
+    final sortierbar = _filter == 'alle' && _wahl.isEmpty;
     return ReorderableListView.builder(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
       buildDefaultDragHandles: false,
@@ -385,15 +454,25 @@ class _ShotlistViewState extends State<ShotlistView> {
               child: Text('${s.szene}  ·  ${dauerText(gesamtdauer(_shots.where((x) => x.szene == s.szene)))}',
                   style: theme.textTheme.titleSmall),
             ),
-          Wischbar(rand: const EdgeInsets.only(bottom: 8), aktionen: [WischAktion('Duplizieren', Icons.copy, () => _verdopple(s)), WischAktion.loeschen(() => _loesche(s))], child: Card(
+          Wischbar(rand: const EdgeInsets.only(bottom: 8), aktionen: _wahl.isNotEmpty ? const [] : [WischAktion('Duplizieren', Icons.copy, () => _verdopple(s)), WischAktion.loeschen(() => _loesche(s))], child: Card(
             margin: const EdgeInsets.only(bottom: 8),
+            color: _wahl.contains(s.id) ? theme.colorScheme.primary.withOpacity(0.18) : null,
             child: InkWell(
               borderRadius: BorderRadius.circular(12),
-              onTap: () => _bearbeite(shot: s),
+              onTap: () => _wahl.isEmpty ? _bearbeite(shot: s) : _markiere(s.id),
+              onLongPress: () => _markiere(s.id),
+              onSecondaryTapUp: (d) => _rechtsklick(s, d.globalPosition),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Checkbox(value: s.istErledigt, onChanged: (v) => _erledige(s.id, v ?? false)),
+                  if (_wahl.isEmpty)
+                    Checkbox(value: s.istErledigt, onChanged: (v) => _erledige(s.id, v ?? false))
+                  else
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Icon(_wahl.contains(s.id) ? Icons.check_circle : Icons.circle_outlined,
+                          color: theme.colorScheme.primary, semanticLabel: _wahl.contains(s.id) ? 'Ausgewählt' : 'Nicht ausgewählt'),
+                    ),
                   if (_bilder[s.id] != null)
                     Padding(
                       padding: const EdgeInsets.only(right: 12, top: 4),
@@ -415,7 +494,7 @@ class _ShotlistViewState extends State<ShotlistView> {
                       ]),
                     ),
                   ),
-                  _mehr(s),
+                  if (_wahl.isEmpty) _mehr(s),
                   if (sortierbar)
                     ReorderableDragStartListener(
                         index: i, child: const Padding(padding: EdgeInsets.all(12), child: Icon(Icons.drag_handle))),
@@ -440,8 +519,13 @@ class _ShotlistViewState extends State<ShotlistView> {
         return Card(
           margin: EdgeInsets.zero,
           clipBehavior: Clip.antiAlias,
+          shape: _wahl.contains(s.id)
+              ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: scheme.primary, width: 2))
+              : null,
           child: InkWell(
-            onTap: () => _bearbeite(shot: s),
+            onTap: () => _wahl.isEmpty ? _bearbeite(shot: s) : _markiere(s.id),
+            onLongPress: () => _markiere(s.id),
+            onSecondaryTapUp: (d) => _rechtsklick(s, d.globalPosition),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               SizedBox(
                 height: 160,
@@ -463,7 +547,14 @@ class _ShotlistViewState extends State<ShotlistView> {
                             maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: scheme.onSurfaceVariant)),
                       ]),
                     ),
-                    _mehr(s),
+                    if (_wahl.isEmpty)
+                      _mehr(s)
+                    else
+                      Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Icon(_wahl.contains(s.id) ? Icons.check_circle : Icons.circle_outlined,
+                            color: scheme.primary, semanticLabel: _wahl.contains(s.id) ? 'Ausgewählt' : 'Nicht ausgewählt'),
+                      ),
                   ]),
                 ),
               ),

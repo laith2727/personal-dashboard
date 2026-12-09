@@ -127,6 +127,7 @@ const hilfeThemen = <HilfeThema>[
         '„Am Set“ zeigt eine Einstellung groß. „Im Kasten“ hakt sie ab, und Sie sehen, ob Sie im Plan liegen.',
         'Das PDF-Symbol erstellt eine Tabelle oder ein Storyboard im Querformat. Im Menü exportieren und importieren Sie CSV-Dateien.',
         'Über „Mehr“ an der Einstellung bearbeiten, duplizieren oder löschen Sie sie.',
+        'Mehrere auf einmal löschen: Halten Sie eine Einstellung gedrückt oder klicken Sie mit der rechten Maustaste und wählen „Auswählen“. Tippen Sie weitere an und löschen Sie sie oben mit dem Papierkorb-Symbol. Das Kreuz oben links beendet die Auswahl.',
       ],
       route: '/shotlists'),
   HilfeThema(
@@ -137,6 +138,7 @@ const hilfeThemen = <HilfeThema>[
         'Tippen Sie auf „Neuer Kunde“. Nur der Name ist Pflicht; Unternehmen, Instagram, E-Mail, Telefon und Notizen sind freiwillig.',
         'Mit „Suchen“ filtern Sie die Liste. Ein Antippen zeigt die Einzelheiten und den bezahlten Umsatz aus Ihren Rechnungen.',
         'Kunden wählen Sie danach bei Projekten, Terminen, Rechnungen und Verträgen aus.',
+        'Freiwillig trägt der Kunde seine Daten selbst ein: „Kontaktdaten per Link ausfüllen lassen“ erstellt einen Link zum Versenden. Die Angaben erscheinen von selbst beim Kunden, sobald die App läuft; leer gelassene Felder und Ihre Notizen bleiben. Dafür brauchen Sie ein Konto.',
       ],
       route: '/customers'),
   HilfeThema(
@@ -181,7 +183,7 @@ const hilfeThemen = <HilfeThema>[
         'Legen Sie ein Gerät an: Name, Kategorie, Hersteller, Seriennummer, Kaufdatum, Kaufpreis, Status und Notizen.',
         'Der Status ist „Verfügbar“, „Verliehen“, „In Reparatur“ oder „Verkauft“.',
         'Oben sehen Sie den Gesamtwert. Die Suche hilft bei Versicherungsfällen, eine Seriennummer schnell zu finden.',
-        'Beim Gerät hinterlegen Sie die Rechnung als PDF oder Foto („Rechnung hinterlegen“). Antippen und das Teilen-Symbol gibt sie wieder aus.',
+        'Beim Gerät hinterlegen Sie die Rechnung als PDF oder Foto („Rechnung hinterlegen“). Antippen öffnet sie im Vollbild zum Zoomen, das Teilen-Symbol gibt sie wieder aus.',
       ],
       route: '/equipment'),
 
@@ -222,7 +224,7 @@ const hilfeThemen = <HilfeThema>[
     'Danach: „Neue Galerie“, Kunde wählen, Dateien auswählen, „Speichern“. Ohne eigenen Titel heißt die Galerie wie der Kunde. Beim Anlegen eines Kunden entsteht seine Galerie von selbst.',
     'In der Karte der Galerie: „An Kunden senden“, „Link kopieren“, „Ansehen“ oder „Fotos hinzufügen“.',
     'Freiwillig: „Seite einrichten“ gibt Ihren Kunden eine eigene Galerieseite statt des Drive-Ordners. Dafür legen Sie einen auf die Web-Adresse beschränkten API-Schlüssel an; die Schritte stehen im Fenster.',
-    'Der Link zur eigenen Seite ist lang. Beim ersten Senden fragt die App, ob sie ihn über TinyURL kürzen soll; ändern lässt sich das unter „Speicher und Einstellungen“, „Kurze Links“. Kürzen geht in den installierten Apps.',
+    'Der Link zur eigenen Seite ist lang. Beim ersten Senden fragt die App, ob sie ihn kürzen soll; ändern lässt sich das unter „Speicher und Einstellungen“, „Kurze Links“. Kurze Links brauchen ein Konto.',
     'Wer den Link hat, sieht die Galerie. Passwort und Ablaufdatum gibt es bei Drive nicht. Der kostenlose Speicher von Google (15 GB) gilt zusammen für Drive, Gmail und Google Fotos.',
     'Statt Drive geht auch Nextcloud oder ownCloud (unter „Speicher und Einstellungen“, mit App-Passwort) mit Passwort und Ablaufdatum. Aus anderen Clouds fügen Sie in „Neue Galerie“ den Freigabelink ein.',
     'Hochladen geht in den installierten Apps; die App muss dabei geöffnet bleiben. Beim Löschen einer selbst erzeugten Galerie sperrt die App den Link, die Dateien bleiben in der Cloud.',
@@ -251,7 +253,8 @@ const hilfeThemen = <HilfeThema>[
         'Prüfen Sie zuerst unter „Firmendaten“ beziehungsweise „Einstellungen“ Ihre Anschrift, Bankverbindung, Steuerangaben und das Rechnungskürzel.',
         'Wählen Sie den Reiter „Angebote“ oder „Rechnungen“ und legen Sie ein Dokument an. Die Nummer vergibt die App.',
         'Wählen Sie Kunde und Projekt, fügen Sie mit „Position hinzufügen“ Beschreibung, Menge und Preis ein und wählen Sie den USt-Satz (0, 7 oder 19 Prozent). Als Kleinunternehmer nach § 19 UStG wird keine Umsatzsteuer ausgewiesen.',
-        'Über das Menü erzeugen Sie mit „PDF exportieren“ die Datei zum Verschicken.',
+        'Über das Menü erzeugen Sie mit „PDF exportieren“ die Datei zum Verschicken. „Ansehen und drucken“ zeigt das Dokument in der App.',
+        'Zum Unterschreiben aus der Ferne wählen Sie „Per Link unterschreiben lassen“ und senden dem Kunden den Link. Er sieht das Dokument, unterschreibt mit Finger oder Maus, und die Unterschrift erscheint in der App auf dem PDF neben Ihrer. Der Link gilt 30 Tage und nur einmal. Es ist eine einfache elektronische Unterschrift, keine qualifizierte; wo das Gesetz die Schriftform verlangt, reicht sie nicht.',
         'Bei einem angenommenen Angebot wählen Sie „In Rechnung umwandeln“. Die Rechnung ist dann in 14 Tagen fällig.',
         'Ist das Geld da, wählen Sie „Bezahlt und Einnahme buchen“. Die Einnahme erscheint in den Finanzen.',
         'Die App ersetzt keine Steuerberatung. Prüfen Sie Pflichtangaben selbst.',

@@ -32,13 +32,14 @@ class Unterschriften {
     if (b64 != null) await SupabaseService.saveExtra('unterschrift', {'daten': b64});
   }
 
-  static Future<void> speichereKunde(Dokument d, String? b64) async {
+  /// [inhalt] und [am] kommen mit, wenn der Kunde über einen Link unterschrieben hat: dort zählt, was er gesehen hat.
+  static Future<void> speichereKunde(Dokument d, String? b64, {String? inhalt, DateTime? am}) async {
     for (final e in await SupabaseService.getExtras('doksignatur', bezug: d.id)) {
       await SupabaseService.deleteExtra(e.id);
     }
     if (b64 != null) {
       await SupabaseService.saveExtra(
-          'doksignatur', {'daten': b64, 'stand': stand(d), 'am': DateTime.now().toIso8601String()}, bezug: d.id);
+          'doksignatur', {'daten': b64, 'stand': inhalt ?? stand(d), 'am': (am ?? DateTime.now()).toIso8601String()}, bezug: d.id);
     }
   }
 

@@ -16,11 +16,13 @@ import '../../models/dokument.dart';
 import '../../models/project.dart';
 import '../../services/galerie.dart';
 import '../../services/google_direkt.dart';
+import '../../services/kundenlink.dart';
 import '../../services/zugang.dart';
 import '../../services/supabase_service.dart';
 import '../widgets/anhang_dialog.dart';
 import '../widgets/confirm.dart';
 import '../widgets/leer.dart';
+import '../widgets/link_dialog.dart';
 import '../widgets/wischbar.dart';
 
 class CustomerView extends StatefulWidget {
@@ -43,6 +45,15 @@ class _CustomerViewState extends State<CustomerView> {
   void initState() {
     super.initState();
     _load();
+    // Antworten aus Kundenlinks sofort zeigen
+    Kundenlink.neu.addListener(_load);
+    Kundenlink.abholen();
+  }
+
+  @override
+  void dispose() {
+    Kundenlink.neu.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -86,7 +97,29 @@ class _CustomerViewState extends State<CustomerView> {
         .toList();
   }
 
+  Future<void> _kontaktLink(Customer c) async {
+    try {
+      final link = await Kundenlink.kontakt(c, await SupabaseService.getProfil());
+      if (!mounted) return;
+      await zeigeKundenlink(context,
+          link: link,
+          betreff: 'Bitte tragen Sie hier Ihre Kontaktdaten ein',
+          an: c.email ?? '',
+          telefon: c.telefon ?? '',
+          zurueck: () => Kundenlink.zurueckziehen('kontakt', c.id));
+    } catch (e) {
+      _showError(e);
+    }
+  }
+
   Future<void> _openForm([Customer? customer]) async {
+    // den aktuellen Stand bearbeiten: der Kunde kann seine Daten inzwischen selbst eingetragen haben
+    if (customer != null) {
+      try {
+        customer = (await SupabaseService.getCustomers()).where((x) => x.id == customer!.id).firstOrNull ?? customer;
+      } catch (_) {}
+      if (!mounted) return;
+    }
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -160,6 +193,7 @@ class _CustomerViewState extends State<CustomerView> {
         dokumente: _dokumente.where((d) => d.kundeId == c.id).toList(),
         termine: _termine.where((t) => t.kundeId == c.id && !t.erledigt).toList()
           ..sort((a, b) => a.datumZeit.compareTo(b.datumZeit)),
+        onKontaktLink: () => _kontaktLink(c),
         onBearbeiten: () async {
           await _openForm(c);
           nachAenderung?.call();
@@ -262,6 +296,7 @@ class _KundeDetail extends StatelessWidget {
     required this.projekte,
     required this.dokumente,
     required this.termine,
+    required this.onKontaktLink,
     required this.onBearbeiten,
     required this.onLoeschen,
   });
@@ -270,6 +305,7 @@ class _KundeDetail extends StatelessWidget {
   final List<Project> projekte;
   final List<Dokument> dokumente;
   final List<CalendarItem> termine;
+  final VoidCallback onKontaktLink;
   final VoidCallback onBearbeiten;
   final VoidCallback onLoeschen;
 
@@ -330,6 +366,17 @@ class _KundeDetail extends StatelessWidget {
         SelectableText([c.adresse, c.plzOrt].where((t) => (t ?? '').isNotEmpty).join(', ')),
       ],
       if ((c.notizen ?? '').isNotEmpty) ...[const SizedBox(height: 16), SelectableText(c.notizen!)],
+      if (Kundenlink.moeglich) ...[
+        const SizedBox(height: 16),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            icon: const Icon(Icons.link, size: 18),
+            label: const Text('Kontaktdaten per Link ausfüllen lassen'),
+            onPressed: onKontaktLink,
+          ),
+        ),
+      ],
       ...block('Projekte', [for (final p in projekte) zeile(p.titel, p.status.label)], 'Noch kein Projekt für diesen Kunden.'),
       ...block('Nächste Termine', [for (final t in termine.take(5)) zeile(t.titel, tag.format(t.datumZeit))], 'Keine offenen Termine.'),
       const SizedBox(height: 24),

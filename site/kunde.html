@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src {{SUPABASE}}; form-action 'none'">
+<title>Anfrage</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="seite.css">
+<style>
+.breite{max-width:720px}
+h1{margin:48px 0 8px;overflow-wrap:anywhere}
+label{display:block;margin-top:16px;color:var(--leise)}
+input:not([type=checkbox]){display:block;width:100%;font:inherit;color:var(--text);background:var(--flaeche);border:1px solid var(--linie);border-radius:8px;padding:12px;margin-top:4px}
+input:focus-visible,button:focus-visible,canvas:focus-visible{outline:2px solid var(--akzent);outline-offset:2px}
+button.knopf{border:0;margin-top:24px}
+button:disabled{opacity:.5;cursor:default}
+#seiten img{display:block;width:100%;height:auto;background:#fff;border-radius:4px;margin-top:16px}
+canvas{display:block;width:100%;height:200px;background:#fff;border:1px solid var(--linie);border-radius:8px;touch-action:none;cursor:crosshair}
+.haken{display:flex;gap:12px;align-items:flex-start;color:var(--text)}
+.haken input{width:20px;height:20px;margin-top:3px;flex:none;accent-color:var(--akzent)}
+#fehler{color:#e5484d;min-height:1.6em;margin-top:12px}
+</style>
+</head>
+<body>
+<main class="breite">
+<h1 id="titel">Einen Moment</h1>
+<p id="von" class="leise"></p>
+<p id="stand" role="status"></p>
+
+<form id="kontakt" hidden>
+<label>Name<input name="name" required maxlength="120" autocomplete="name"></label>
+<label>Unternehmen<input name="unternehmen" maxlength="120" autocomplete="organization"></label>
+<label>Straße und Hausnummer<input name="adresse" maxlength="160" autocomplete="street-address"></label>
+<label>PLZ und Ort<input name="plz_ort" maxlength="120"></label>
+<label>E-Mail<input name="email" type="email" maxlength="160" autocomplete="email"></label>
+<label>Telefon<input name="telefon" type="tel" maxlength="60" autocomplete="tel"></label>
+<label>Instagram<input name="instagram" maxlength="60"></label>
+<p class="leise" style="margin-top:24px">Ihre Angaben gehen nur an den Absender dieses Links. Felder, die Sie leer lassen, bleiben dort unverändert.</p>
+<button class="knopf">Angaben senden</button>
+</form>
+
+<form id="rechnung" hidden>
+<div id="seiten"></div>
+<h2>Ihre Unterschrift</h2>
+<canvas id="feld" tabindex="0" aria-label="Hier mit Finger oder Maus unterschreiben"></canvas>
+<p><button type="button" id="leeren" style="margin-top:8px">Neu unterschreiben</button></p>
+<label class="haken"><input type="checkbox" id="gelesen" required><span>Ich habe das Dokument gelesen und unterschreibe es.</span></label>
+<button class="knopf">Unterschreiben und senden</button>
+</form>
+
+<p id="fehler" role="alert"></p>
+<footer><a href="datenschutz.html">Datenschutz</a><a href="impressum.html">Impressum</a><span>Bereitgestellt mit Personal Dashboard</span></footer>
+</main>
+<script>
+const $ = (id) => document.getElementById(id)
+const kennung = new URLSearchParams(location.hash.slice(1)).get('t') || ''
+async function frage(koerper) {
+  const r = await fetch('{{SUPABASE}}/functions/v1/kunde', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(koerper) })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(j.error || 'Das hat nicht geklappt. Bitte versuchen Sie es später erneut.')
+  return j
+}
+function fertig(titel, text) {
+  for (const id of ['kontakt', 'rechnung']) $(id).hidden = true
+  $('titel').textContent = titel
+  $('stand').textContent = text
+  $('fehler').textContent = ''
+  scrollTo(0, 0)
+}
+async function sende(formular, antwort) {
+  const knopf = formular.querySelector('.knopf')
+  knopf.disabled = true
+  $('fehler').textContent = ''
+  try {
+    await frage({ t: kennung, antwort })
+    fertig('Vielen Dank', formular.id === 'kontakt' ? 'Ihre Angaben sind angekommen.' : 'Ihre Unterschrift ist angekommen. Sie können dieses Fenster schließen.')
+  } catch (e) {
+    $('fehler').textContent = e.message
+    knopf.disabled = false
+  }
+}
+
+// Unterschrift: Linien in Bildpunkten des Geräts, beim Senden auf die Tinte beschnitten
+const feld = $('feld')
+let stift = null, gezeichnet = null, letzter = null
+function leeren() {
+  const f = devicePixelRatio || 1
+  feld.width = Math.min(feld.clientWidth * f, 1600)
+  feld.height = Math.min(feld.clientHeight * f, 600)
+  stift = feld.getContext('2d')
+  stift.lineWidth = 2.5 * (feld.width / feld.clientWidth)
+  stift.lineCap = stift.lineJoin = 'round'
+  stift.strokeStyle = '#111'
+  gezeichnet = null
+  letzter = null
+}
+const punkt = (e) => {
+  const r = feld.getBoundingClientRect()
+  return [(e.clientX - r.left) * feld.width / r.width, (e.clientY - r.top) * feld.height / r.height]
+}
+function strich(a, b) {
+  stift.beginPath()
+  stift.moveTo(...a)
+  stift.lineTo(...b)
+  stift.stroke()
+  for (const [x, y] of [a, b]) {
+    gezeichnet ||= [x, y, x, y]
+    gezeichnet = [Math.min(gezeichnet[0], x), Math.min(gezeichnet[1], y), Math.max(gezeichnet[2], x), Math.max(gezeichnet[3], y)]
+  }
+}
+feld.onpointerdown = (e) => { feld.setPointerCapture(e.pointerId); letzter = punkt(e) }
+feld.onpointermove = (e) => { if (!letzter) return; const p = punkt(e); strich(letzter, p); letzter = p }
+feld.onpointerup = feld.onpointercancel = () => { letzter = null }
+$('leeren').onclick = leeren
+
+$('kontakt').onsubmit = (e) => {
+  e.preventDefault()
+  sende(e.target, Object.fromEntries(new FormData(e.target)))
+}
+$('rechnung').onsubmit = (e) => {
+  e.preventDefault()
+  if (!gezeichnet || (gezeichnet[2] - gezeichnet[0]) + (gezeichnet[3] - gezeichnet[1]) < 60) {
+    $('fehler').textContent = 'Bitte unterschreiben Sie im weißen Feld.'
+    return
+  }
+  const rand = 12
+  const [x0, y0, x1, y1] = gezeichnet
+  const x = Math.max(0, x0 - rand), y = Math.max(0, y0 - rand)
+  const b = Math.min(feld.width, x1 + rand) - x, h = Math.min(feld.height, y1 + rand) - y
+  const klein = Object.assign(document.createElement('canvas'), { width: Math.min(900, Math.round(b)) })
+  klein.height = Math.round(h * klein.width / b)
+  klein.getContext('2d').drawImage(feld, x, y, b, h, 0, 0, klein.width, klein.height)
+  sende(e.target, { unterschrift: klein.toDataURL('image/png').split(',')[1] })
+}
+
+async function lade() {
+  const d = await frage({ t: kennung })
+  if (d.beantwortet) return fertig('Schon erledigt', 'Dieser Link wurde bereits beantwortet.')
+  const i = d.inhalt
+  if (i.von) $('von').textContent = `von ${i.von}`
+  if (d.art === 'kontakt') {
+    document.title = $('titel').textContent = 'Ihre Kontaktdaten'
+    $('kontakt').elements.name.value = i.name || ''
+    $('kontakt').hidden = false
+  } else if (d.art === 'rechnung') {
+    document.title = $('titel').textContent = i.titel
+    i.seiten.forEach((s, n) => $('seiten').append(Object.assign(new Image(), { src: `data:image/png;base64,${s}`, alt: `Seite ${n + 1} von ${i.seiten.length}` })))
+    $('rechnung').hidden = false
+    leeren()
+  }
+}
+addEventListener('hashchange', () => location.reload())
+lade().catch((e) => fertig('Link nicht verfügbar', e.message))
+</script>
+</body>
+</html>

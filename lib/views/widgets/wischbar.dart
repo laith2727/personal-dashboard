@@ -67,6 +67,7 @@ class _WischbarState extends State<Wischbar> {
     final tempo = d.primaryVelocity ?? 0;
     final breite = context.size?.width ?? 0;
     _zieht = false;
+    if (widget.aktionen.isEmpty) return;
     final letzte = widget.aktionen.last;
     if (letzte.gefahr && -_x > breite * .65 && -_x > -_offen) return _los(letzte);
     setState(() => _x = tempo < -500 || (tempo < 500 && _x < _offen * .4) ? _offen : 0);

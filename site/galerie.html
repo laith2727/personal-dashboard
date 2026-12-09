@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https://drive.google.com https://*.googleusercontent.com; frame-src https://drive.google.com; connect-src https://www.googleapis.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https://drive.google.com https://*.googleusercontent.com; frame-src https://drive.google.com; connect-src https://www.googleapis.com {{SUPABASE}}">
 <title>Galerie</title>
 <link rel="icon" href="favicon.png">
 <link rel="stylesheet" href="seite.css">
@@ -77,7 +77,18 @@ $('gross').onkeydown = (e) => {
   if (e.key === 'ArrowRight') zeige(hier + 1)
 }
 async function lade() {
-  const p = new URLSearchParams(location.hash.slice(1))
+  let teil = location.hash.slice(1)
+  // kurzer Link: nur eine Kennung, der Rest liegt beim Server
+  if (/^[A-Za-z0-9]{10}$/.test(teil)) {
+    const r = await fetch('{{SUPABASE}}/functions/v1/kunde', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: teil }) })
+    if (r.status === 404) {
+      $('stand').textContent = (await r.json()).error
+      return
+    }
+    if (!r.ok) throw new Error(`Link ${r.status}`)
+    teil = (await r.json()).inhalt.fragment
+  }
+  const p = new URLSearchParams(teil)
   const ordner = p.get('o') || '', schluessel = p.get('k') || ''
   if (!/^[\w-]+$/.test(ordner) || !/^[\w-]+$/.test(schluessel)) {
     $('stand').textContent = 'Der Link ist unvollständig. Bitte öffnen Sie ihn so, wie Sie ihn erhalten haben.'
