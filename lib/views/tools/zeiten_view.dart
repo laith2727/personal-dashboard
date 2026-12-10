@@ -4,11 +4,15 @@ import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../models/customer.dart';
 import '../../models/project.dart';
 import '../../models/zeit.dart';
 import '../../services/erinnerungen.dart';
+import '../../services/kundenlink.dart';
+import '../../services/nachweis.dart';
 import '../../services/supabase_service.dart';
 import '../widgets/confirm.dart';
+import '../widgets/nachweise.dart';
 import '../widgets/wischbar.dart';
 
 final _eur = NumberFormat.currency(locale: 'de_DE', symbol: '€');
@@ -32,6 +36,35 @@ double? _parseSatz(String t) {
 }
 
 String _satzText(double? v) => v == null ? '' : v.toStringAsFixed(2).replaceAll('.', ',');
+
+/// Kunde ist Pflicht, das Projekt empfohlen; ein gewähltes Projekt bringt seinen Kunden mit.
+List<Widget> _kundeProjekt(List<Customer> kunden, List<Project> projekte, String? kundeId, String? projektId,
+        void Function(String? kunde, String? projekt) onChanged) =>
+    [
+      DropdownButtonFormField<String?>(
+        key: ValueKey('kunde $kundeId'),
+        initialValue: kunden.any((c) => c.id == kundeId) ? kundeId : null,
+        isExpanded: true,
+        decoration: InputDecoration(
+            labelText: 'Kunde', helperText: kunden.isEmpty ? 'Legen Sie zuerst unter „Kunden“ einen Kunden an.' : null),
+        items: [for (final c in kunden) DropdownMenuItem(value: c.id, child: Text(c.name, overflow: TextOverflow.ellipsis))],
+        onChanged: (v) =>
+            onChanged(v, projekte.any((p) => p.id == projektId && p.kundeId == v) ? projektId : null),
+      ),
+      const SizedBox(height: 12),
+      DropdownButtonFormField<String?>(
+        key: ValueKey('projekt $kundeId $projektId'),
+        initialValue: projektId,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'Projekt (empfohlen)'),
+        items: [
+          const DropdownMenuItem<String?>(value: null, child: Text('– kein Projekt –')),
+          for (final p in projekte.where((p) => kundeId == null || p.kundeId == null || p.kundeId == kundeId || p.id == projektId))
+            DropdownMenuItem<String?>(value: p.id, child: Text(p.titel, overflow: TextOverflow.ellipsis)),
+        ],
+        onChanged: (v) => onChanged(projekte.where((p) => p.id == v).firstOrNull?.kundeId ?? kundeId, v),
+      ),
+    ];
 
 Widget _begrenzt(Widget child) => Center(
       child: ConstrainedBox(
@@ -81,7 +114,10 @@ class ZeitenView extends StatefulWidget {
 class _ZeitenViewState extends State<ZeitenView> {
   List<Zeit> _zeiten = [];
   List<Project> _projekte = [];
+  List<Customer> _kunden = [];
+  List<Nachweis> _nachweise = [];
   bool _loading = true;
+  String? _kundeId;
   String? _projektId;
   final _beschreibungCtrl = TextEditingController();
   final _satzCtrl = TextEditingController();
@@ -94,12 +130,14 @@ class _ZeitenViewState extends State<ZeitenView> {
   void initState() {
     super.initState();
     Erinnerungen.zeitenGeaendert.addListener(_load);
+    Kundenlink.neu.addListener(_load);
     _load();
   }
 
   @override
   void dispose() {
     Erinnerungen.zeitenGeaendert.removeListener(_load);
+    Kundenlink.neu.removeListener(_load);
     _ticker?.cancel();
     _beschreibungCtrl.dispose();
     _satzCtrl.dispose();
@@ -113,6 +151,8 @@ class _ZeitenViewState extends State<ZeitenView> {
         ..sort((a, b) => b.start.compareTo(a.start));
       final projekte = await SupabaseService.getProjects();
       final pausen = await SupabaseService.pausierteZeiten();
+      final kunden = await SupabaseService.getCustomers();
+      final nachweise = await Nachweis.alle();
       // den berechneten Stundensatz einmal vorschlagen; was Sie ändern, bleibt stehen
       final satz = ((await SupabaseService.getExtras('preise')).lastOrNull?.daten['stundensatz'] as num?)?.toDouble();
       if (!mounted) return;
@@ -125,6 +165,8 @@ class _ZeitenViewState extends State<ZeitenView> {
         _pausen = pausen;
         _zeiten = zeiten;
         _projekte = projekte;
+        _kunden = kunden;
+        _nachweise = nachweise;
         _loading = false;
       });
       _syncTicker();
@@ -194,9 +236,67 @@ class _ZeitenViewState extends State<ZeitenView> {
     return null;
   }
 
+  /// Alte Einträge ohne Kunden gehören zum Kunden ihres Projekts.
+  String? _kundeVon(Zeit z) => z.kundeId ?? _projekte.where((p) => p.id == z.projektId).firstOrNull?.kundeId;
+
+  Customer? _kunde(String? id) => _kunden.where((c) => c.id == id).firstOrNull;
+
+  /// Fertige Zeiten, die noch auf keinem Nachweis stehen.
+  List<Zeit> _offen(String kundeId) {
+    final belegt = {for (final n in _nachweise) ...n.zeitIds};
+    return [
+      for (final z in _zeiten)
+        if (!z.laeuft && z.id != _pausiert?.id && !belegt.contains(z.id) && _kundeVon(z) == kundeId) z
+    ];
+  }
+
+  Future<void> _nachweis([String? kundeId]) async {
+    final moegliche = [for (final c in _kunden) if (_offen(c.id).isNotEmpty) c];
+    if (kundeId == null) {
+      if (moegliche.isEmpty) {
+        _melde('Es gibt keine Zeiten mit Kunden, die noch auf keinem Nachweis stehen.');
+        return;
+      }
+      kundeId = moegliche.length == 1
+          ? moegliche.single.id
+          : await showDialog<String>(
+              context: context,
+              builder: (ctx) => SimpleDialog(title: const Text('Nachweis für welchen Kunden?'), children: [
+                for (final c in moegliche)
+                  SimpleDialogOption(onPressed: () => Navigator.pop(ctx, c.id), child: Text(c.name)),
+              ]),
+            );
+    }
+    if (kundeId == null || !mounted) return;
+    final zeiten = _offen(kundeId);
+    if (zeiten.isEmpty) return;
+    try {
+      final ich = await eigeneUnterschrift(context);
+      final tage = [for (final z in zeiten) z.start]..sort();
+      final d = DateFormat('dd.MM.yyyy');
+      final zeitraum = d.format(tage.first) == d.format(tage.last)
+          ? d.format(tage.first)
+          : '${d.format(tage.first)} bis ${d.format(tage.last)}';
+      await Nachweis.aus(kundeId, 'Stundennachweis $zeitraum', zeiten, ich: ich, (z) {
+        final teile = [_projektName(z.projektId), z.beschreibung?.trim()].where((t) => (t ?? '').isNotEmpty);
+        return teile.isEmpty ? 'Arbeitszeit' : teile.join(': ');
+      }).speichern();
+      await _load();
+      if (!mounted || _nachweise.isEmpty) return;
+      await zeigeNachweis(context, _nachweise.first, _kunde(kundeId));
+      await _load();
+    } catch (e) {
+      _showError(e);
+    }
+  }
+
+  void _melde(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+
   Future<void> _start() async {
+    if (_kundeId == null) return _melde('Bitte wählen Sie zuerst einen Kunden.');
     try {
       await SupabaseService.startZeit(
+        kundeId: _kundeId,
         projektId: _projektId,
         beschreibung: _opt(_beschreibungCtrl),
         stundensatz: _parseSatz(_satzCtrl.text),
@@ -227,12 +327,32 @@ class _ZeitenViewState extends State<ZeitenView> {
     } else if (p != null) {
       await _tue(() => SupabaseService.pauseAufheben(p.id));
     }
+    final beendet = l ?? p;
+    final kundeId = beendet == null ? null : _kundeVon(beendet);
+    if (kundeId == null || !mounted || _offen(kundeId).isEmpty) return;
+    final ja = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Zeit beendet'),
+        content: Text('Möchten Sie den Stundennachweis für ${_kunde(kundeId)?.name ?? 'den Kunden'} jetzt unterschreiben lassen?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Später')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Nachweis erstellen')),
+        ],
+      ),
+    );
+    if (ja == true) await _nachweis(kundeId);
   }
 
   Future<void> _manuell([Zeit? z]) async {
     final ergebnis = await showDialog<Zeit>(
       context: context,
-      builder: (_) => _ZeitDialog(item: z, projekte: _projekte, standardSatz: _standardSatz),
+      builder: (_) => _ZeitDialog(
+          item: z,
+          kundeId: z == null ? _kundeId : _kundeVon(z),
+          kunden: _kunden,
+          projekte: _projekte,
+          standardSatz: _standardSatz),
     );
     if (ergebnis == null) return;
     try {
@@ -258,7 +378,12 @@ class _ZeitenViewState extends State<ZeitenView> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Zeiterfassung')),
+      appBar: AppBar(title: const Text('Zeiterfassung'), actions: [
+        IconButton(
+            tooltip: 'Stundennachweis erstellen',
+            icon: const Icon(Icons.draw_outlined),
+            onPressed: _loading ? null : _nachweis),
+      ]),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _manuell(),
         icon: const Icon(Icons.add),
@@ -287,6 +412,26 @@ class _ZeitenViewState extends State<ZeitenView> {
                     const SizedBox(height: 12),
                     _timerKarte(theme, scheme),
                     const SizedBox(height: 8),
+                    if (_nachweise.isNotEmpty) ...[
+                      Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
+                          child: Text('Stundennachweise', style: theme.textTheme.titleSmall)),
+                      for (final n in _nachweise)
+                        Card(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          child: ListTile(
+                            leading: Icon(n.fertig ? Icons.verified_outlined : Icons.draw_outlined),
+                            title: Text(_kunde(n.kundeId)?.name ?? 'Gelöschter Kunde'),
+                            subtitle: Text(
+                                '${n.titel.replaceFirst('Stundennachweis ', '')} · ${n.fertig ? 'Unterschrieben' : 'Unterschrift offen'}'),
+                            trailing: Text(Nachweis.stunden(n.dauer)),
+                            onTap: () async {
+                              await zeigeNachweis(context, n, _kunde(n.kundeId));
+                              await _load();
+                            },
+                          ),
+                        ),
+                    ],
                     ..._listenWidgets(theme, scheme),
                   ],
                 ),
@@ -300,8 +445,10 @@ class _ZeitenViewState extends State<ZeitenView> {
     if (laufend != null) {
       final pause = !laufend.laeuft;
       final projekt = _projektName(laufend.projektId);
+      final kunde = _kunde(_kundeVon(laufend))?.name;
       final b = laufend.beschreibung?.trim();
       final info = [
+        if (kunde != null) kunde,
         if (projekt != null) projekt,
         if (b != null && b.isNotEmpty) b,
       ].join(' · ');
@@ -370,23 +517,10 @@ class _ZeitenViewState extends State<ZeitenView> {
           children: [
             Text('Timer', style: theme.textTheme.titleMedium),
             const SizedBox(height: 12),
-            DropdownButtonFormField<String?>(
-              initialValue: _projektId,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Projekt (optional)'),
-              items: [
-                const DropdownMenuItem<String?>(
-                  value: null,
-                  child: Text('– kein Projekt –'),
-                ),
-                for (final p in _projekte)
-                  DropdownMenuItem<String?>(
-                    value: p.id,
-                    child: Text(p.titel, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: (v) => setState(() => _projektId = v),
-            ),
+            ..._kundeProjekt(_kunden, _projekte, _kundeId, _projektId, (k, p) => setState(() {
+                  _kundeId = k;
+                  _projektId = p;
+                })),
             const SizedBox(height: 12),
             TextField(
               controller: _beschreibungCtrl,
@@ -464,6 +598,7 @@ class _ZeitenViewState extends State<ZeitenView> {
     final hatBeschreibung = b != null && b.isNotEmpty;
     final titel = hatBeschreibung ? b : (projekt ?? 'Ohne Beschreibung');
     final untertitel = [
+      _kunde(_kundeVon(z))?.name ?? 'Kunde fehlt',
       if (projekt != null && hatBeschreibung) projekt,
       '${_uhr.format(z.start)} – ${_uhr.format(z.ende ?? z.start)}',
     ].join(' · ');
@@ -513,7 +648,10 @@ class _ZeitenViewState extends State<ZeitenView> {
 }
 
 class _ZeitDialog extends StatefulWidget {
-  const _ZeitDialog({this.item, required this.projekte, this.standardSatz});
+  const _ZeitDialog({this.item, this.kundeId, required this.kunden, required this.projekte, this.standardSatz});
+
+  final String? kundeId;
+  final List<Customer> kunden;
 
   final double? standardSatz;
 
@@ -532,6 +670,7 @@ class _ZeitDialogState extends State<_ZeitDialog> {
   late String? _projektId = widget.projekte.any((p) => p.id == widget.item?.projektId)
       ? widget.item?.projektId
       : null;
+  late String? _kundeId = widget.kundeId;
   String? _fehler;
 
   @override
@@ -546,13 +685,19 @@ class _ZeitDialogState extends State<_ZeitDialog> {
       setState(() => _fehler = 'Das Ende muss nach dem Start liegen.');
       return;
     }
+    if (!widget.kunden.any((c) => c.id == _kundeId)) {
+      setState(() => _fehler = 'Bitte wählen Sie einen Kunden.');
+      return;
+    }
     final base = widget.item;
     Navigator.pop(
       context,
       Zeit(
         id: base?.id ?? '',
         userId: base?.userId ?? SupabaseService.currentUser?.id ?? '',
+        kundeId: _kundeId,
         projektId: _projektId,
+        abgerechnet: base?.abgerechnet,
         beschreibung: _opt(_beschreibung),
         start: _start,
         ende: _ende,
@@ -585,23 +730,10 @@ class _ZeitDialogState extends State<_ZeitDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            DropdownButtonFormField<String?>(
-              initialValue: _projektId,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Projekt'),
-              items: [
-                const DropdownMenuItem<String?>(
-                  value: null,
-                  child: Text('– kein Projekt –'),
-                ),
-                for (final p in widget.projekte)
-                  DropdownMenuItem<String?>(
-                    value: p.id,
-                    child: Text(p.titel, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: (v) => setState(() => _projektId = v),
-            ),
+            ..._kundeProjekt(widget.kunden, widget.projekte, _kundeId, _projektId, (k, p) => setState(() {
+                  _kundeId = k;
+                  _projektId = p;
+                })),
             const SizedBox(height: 12),
             TextField(
               controller: _beschreibung,

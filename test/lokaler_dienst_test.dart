@@ -12,6 +12,7 @@ import 'package:personal_dashboard/models/social.dart';
 import 'package:personal_dashboard/models/vertrag.dart';
 import 'package:personal_dashboard/models/zeit.dart';
 import 'package:personal_dashboard/services/local_db.dart';
+import 'package:personal_dashboard/services/nachweis.dart';
 import 'package:personal_dashboard/services/supabase_service.dart' as s;
 import 'package:personal_dashboard/services/zugang.dart';
 
@@ -25,6 +26,27 @@ class _Mem implements LocalPersistence {
 
 /// Jede Datenbank-Funktion der App läuft einmal im lokalen Modus durch. Fängt Typfehler, die erst zur Laufzeit auftreten.
 void main() {
+  test('Stundennachweis: Abschrift mit Summe, zwei Unterschriften, PDF', () async {
+    LocalDb.instance = LocalDb(_Mem());
+    final start = DateTime(2026, 3, 2, 9);
+    await s.SupabaseService.saveZeit(Zeit(kundeId: 'k1', start: start, ende: start.add(const Duration(minutes: 90))));
+    final z = (await s.SupabaseService.getZeiten()).single;
+    expect(z.kundeId, 'k1');
+    await Nachweis.aus('k1', 'Stundennachweis 02.03.2026', [z], (_) => 'Schnitt').speichern();
+    var n = (await Nachweis.alle()).single;
+    expect(n.dauer.inMinutes, 90);
+    expect(n.zeitIds, {z.id});
+    expect(n.fertig, isFalse);
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    await n.mit(ich: png).speichern();
+    n = (await Nachweis.alle()).single;
+    await n.mit(kunde: png).speichern();
+    n = (await Nachweis.alle()).single;
+    expect(n.fertig, isTrue);
+    expect(n.am, isNotNull);
+    expect((await n.pdf(Profil(), null)).length, greaterThan(1000));
+  });
+
   test('Zeit anhalten und fortsetzen: die Pause zählt nicht mit', () async {
     LocalDb.instance = LocalDb(_Mem());
     await s.SupabaseService.startZeit(stundensatz: 80);

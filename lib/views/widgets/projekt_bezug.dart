@@ -106,6 +106,9 @@ class _ProjektBezugState extends State<ProjektBezug> {
       vorKunde: widget.projekt.kundeId);
 
   Future<void> _zeitNachtragen() async {
+    if (widget.projekt.kundeId == null) {
+      return _melde('Ordnen Sie dem Projekt zuerst einen Kunden zu, damit die Zeit zugeordnet werden kann.');
+    }
     final stunden = TextEditingController();
     final was = TextEditingController();
     final letzter =
@@ -149,6 +152,7 @@ class _ProjektBezugState extends State<ProjektBezug> {
     final ende = DateTime.now();
     try {
       await SupabaseService.saveZeit(Zeit(
+        kundeId: widget.projekt.kundeId,
         projektId: _id,
         beschreibung: was.text.trim().isEmpty ? null : was.text.trim(),
         start: ende.subtract(Duration(minutes: (h * 60).round())),

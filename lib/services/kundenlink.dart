@@ -11,7 +11,9 @@ import '../config/betrieb.dart';
 import '../models/customer.dart';
 import '../models/dokument.dart';
 import '../models/profil.dart';
+import '../models/vertrag.dart';
 import 'konto_sitzung.dart';
+import 'nachweis.dart';
 import 'pdf_helper.dart';
 import 'supabase_service.dart';
 import 'unterschriften.dart';
@@ -68,20 +70,30 @@ class Kundenlink {
   static Future<String> kontakt(Customer c, Profil p) async =>
       _seite(await _anlegen('kontakt', c.id, {'von': absender(p), 'name': c.name}));
 
-  static Future<String> rechnung(Dokument d, Profil p, Customer? k) async {
+  static Future<String> _zumUnterschreiben(
+      String bezug, Profil p, String titel, Uint8List pdf, String stand) async {
     final seiten = <String>[];
-    await for (final s in Printing.raster(await PdfHelper.build(d, p, k), dpi: 110)) {
+    await for (final s in Printing.raster(pdf, dpi: 110)) {
       if (seiten.length == 10) throw Exception('Für einen Link ist das Dokument zu lang (höchstens 10 Seiten).');
       seiten.add(base64Encode(await s.toPng()));
     }
-    final betrag = NumberFormat.currency(locale: 'de_DE', symbol: '€').format(p.kleinunternehmer ? d.netto : d.brutto);
-    return _seite(await _anlegen('rechnung', d.id, {
-      'von': absender(p),
-      'titel': '${d.typ == 'rechnung' ? 'Rechnung' : 'Angebot'} ${d.nummer} über $betrag',
-      'seiten': seiten,
-      'stand': Unterschriften.stand(d),
-    }));
+    return _seite(await _anlegen('rechnung', bezug, {'von': absender(p), 'titel': titel, 'seiten': seiten, 'stand': stand}));
   }
+
+  static Future<String> rechnung(Dokument d, Profil p, Customer? k) async {
+    final betrag = NumberFormat.currency(locale: 'de_DE', symbol: '€').format(p.kleinunternehmer ? d.netto : d.brutto);
+    return _zumUnterschreiben(d.id, p, '${d.typ == 'rechnung' ? 'Rechnung' : 'Angebot'} ${d.nummer} über $betrag',
+        await PdfHelper.build(d, p, k), Unterschriften.stand(d));
+  }
+
+  /// Der unterschriebene Inhalt eines Vertrags; ändert er sich, gilt eine offene Unterschrift nicht.
+  static String vertragStand(Vertrag v) => jsonEncode([v.typ, v.titel, v.parteiName, v.ort, v.inhalt]);
+
+  static Future<String> vertrag(Vertrag v, Profil p, Customer? k) async =>
+      _zumUnterschreiben('vertrag:${v.id}', p, v.titel, await PdfHelper.buildVertrag(v, p, k), vertragStand(v));
+
+  static Future<String> nachweis(Nachweis n, Profil p, Customer? k) async =>
+      _zumUnterschreiben('nachweis:${n.id}', p, n.titel, await n.pdf(p, k), '');
 
   /// Kurzer Link auf die eigene Galerieseite; [fragment] ist alles hinter dem # des langen Links.
   static Future<String> galerie(String galerieId, String fragment) async =>
@@ -126,6 +138,23 @@ class Kundenlink {
           if (c == null) continue; // dieses Gerät kennt den Kunden noch nicht
           await SupabaseService.saveCustomer(mitAngaben(c, a));
           texte.add('${c.name} hat die Kontaktdaten eingetragen.');
+        } else if (z['art'] == 'rechnung' && '${z['bezug']}'.startsWith('vertrag:')) {
+          final v = (await SupabaseService.getVertraege()).where((x) => 'vertrag:${x.id}' == z['bezug']).firstOrNull;
+          if (v == null) continue;
+          if (z['stand'] == vertragStand(v)) {
+            await SupabaseService.saveVertrag(v.copyWith(
+                unterschriftGegenpartei: a['unterschrift'] as String,
+                status: 'unterschrieben',
+                unterschriebenAm: DateTime.tryParse('${z['beantwortet_at']}')?.toLocal() ?? DateTime.now()));
+            texte.add('„${v.titel}“ wurde unterschrieben.');
+          } else {
+            texte.add('„${v.titel}“ wurde nach dem Versenden geändert, die Unterschrift gilt nicht. Senden Sie einen neuen Link.');
+          }
+        } else if (z['art'] == 'rechnung' && '${z['bezug']}'.startsWith('nachweis:')) {
+          final n = (await Nachweis.alle()).where((x) => 'nachweis:${x.id}' == z['bezug']).firstOrNull;
+          if (n == null) continue;
+          await n.mit(kunde: a['unterschrift'] as String, am: DateTime.tryParse('${z['beantwortet_at']}')?.toLocal()).speichern();
+          texte.add('${n.titel} wurde unterschrieben.');
         } else if (z['art'] == 'rechnung') {
           final d = (await SupabaseService.getDokumente()).where((x) => x.id == z['bezug']).firstOrNull;
           if (d == null) continue;

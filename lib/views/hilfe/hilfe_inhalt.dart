@@ -159,11 +159,13 @@ const hilfeThemen = <HilfeThema>[
       'Zeiterfassung',
       'Arbeitszeit mit Timer oder nachträglich erfassen.',
       [
-        'Wählen Sie auf Wunsch Projekt, Beschreibung und Stundensatz und tippen Sie auf „Start“. Mit „Pause“ halten Sie an, mit „Fortsetzen“ messen Sie im selben Eintrag weiter, „Stopp“ beendet ihn.',
+        'Wählen Sie einen Kunden (Pflicht), am besten auch das Projekt, auf Wunsch Beschreibung und Stundensatz, und tippen Sie auf „Start“. Mit „Pause“ halten Sie an, mit „Fortsetzen“ messen Sie im selben Eintrag weiter, „Stopp“ beendet ihn.',
         'Der Stundensatz aus Ihrer Berechnung im „Rechner“ ist schon eingetragen; Sie können ihn ändern.',
         'In der Android-App steht die laufende Zeit groß als Mitteilung in der Leiste und auf dem Sperrbildschirm, mit den Knöpfen „Pause“ oder „Fortsetzen“ und „Stopp“. Ziehen Sie die Mitteilung auf, wenn die Knöpfe nicht zu sehen sind. „Stopp“ öffnet gleich die Zeiterfassung; auf dem Sperrbildschirm entsperren Sie dafür das Gerät. „Pause“ und „Fortsetzen“ wirken, ohne die App zu öffnen, und werden mit ihrem Zeitpunkt eingetragen.',
         'Vergessene Zeiten tragen Sie über „Manuell hinzufügen“ nach.',
         '„Diesen Monat“ zeigt die Summe. Bei hinterlegtem Stundensatz steht der Betrag beim Eintrag.',
+        'Nach „Stopp“ oder über das Stift-Symbol oben erstellen Sie einen Stundennachweis: alle Zeiten des Kunden, die noch auf keinem Nachweis stehen. Sie unterschreiben selbst, der Kunde unterschreibt auf Ihrem Gerät mit „Kunde unterschreibt hier“ oder über „Per Link unterschreiben lassen“ (braucht ein Konto).',
+        'Ein Nachweis ist eine feste Abschrift: Spätere Änderungen an den Zeiten ändern ihn nicht. Löschen Sie ihn, um die Zeiten neu zusammenzustellen.',
       ],
       route: '/zeiten'),
   HilfeThema(
@@ -278,6 +280,7 @@ const hilfeThemen = <HilfeThema>[
         'Tippen Sie auf „Neu“ und wählen Sie „Fotografie-Auftrag“, „Videoproduktion“, „Model-Release“ oder „Property-Release“.',
         'Ergänzen Sie Vertragspartner, Projekt, Ort, Termin und Nutzungsrechte und prüfen Sie den Vertragstext.',
         'Mit „Ich unterschreibe“ und „Partner unterschreibt“ wird mit Finger oder Maus unterschrieben.',
+        'Mit „Per Link unterschreiben lassen“ bekommt Ihr Vertragspartner einen Link, liest den Vertrag und unterschreibt auf dem eigenen Gerät (braucht ein Konto, Vertrag vorher speichern). Ändern Sie den Text danach, senden Sie einen neuen Link.',
         'Über „PDF“ erhalten Sie das Dokument. Unterschriebene Verträge sind gesperrt; „Entsperren“ entfernt beide Unterschriften.',
         'Die Vorlagen sind allgemeine Muster und keine Rechtsberatung.',
       ],

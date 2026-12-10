@@ -1,7 +1,7 @@
 name: personal_dashboard
 description: Personal Dashboard – dein Leben auf einen Blick
 publish_to: none
-version: 2.1.1+48
+version: 2.2.0+49
 
 environment:
   sdk: ">=3.3.0 <4.0.0"

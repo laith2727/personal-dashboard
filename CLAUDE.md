@@ -20,7 +20,7 @@ Kostenloses Open-Source-Dashboard (AGPL-3.0) für Foto- und Videografen. Flutter
 - Design: graphitfarbene Flächen, Bernstein (`0xFFE8A33D`) als einziger Akzent, Gewichte 400 und 500, Abstände auf dem 4er-Raster. Farben kommen aus dem Theme in `lib/main.dart`.
 
 ## Links für Kunden
-Tabelle `kundenlinks` (Kontaktformular `kontakt`, Unterschrift `rechnung`, kurzer Galerielink `galerie`), öffentlich nur über die Funktion `kunde`; Seiten `site/kunde.html` und `site/galerie.html` (auch als `g.html`), die Server-Adresse setzt `tools/web_aufbau.sh` ein. Die App holt Antworten mit `lib/services/kundenlink.dart` ab. Braucht ein Konto.
+Tabelle `kundenlinks` (Kontaktformular `kontakt`, Unterschrift `rechnung`, kurzer Galerielink `galerie`), öffentlich nur über die Funktion `kunde`; Seiten `site/kunde.html` und `site/galerie.html` (auch als `g.html`), die Server-Adresse setzt `tools/web_aufbau.sh` ein. Die App holt Antworten mit `lib/services/kundenlink.dart` ab. Braucht ein Konto. Verträge und Stundennachweise (`lib/services/nachweis.dart`, Extra `nachweis`) nutzen ebenfalls die Art `rechnung`, unterschieden am `bezug` (`vertrag:<id>`, `nachweis:<id>`).
 
 ## Automatisch veröffentlichen
 Content-Planer lädt Medien in den Speicher `content-medien` (öffentlich, Pfad `<user_id>/<zeit>.<ext>`). Ein pg_cron-Job ruft alle 5 Minuten `social` mit `publish_due` auf (Geheimnis in Tabelle `app_geheim`, nur Service-Schlüssel). Status wird nur vom Server gesetzt (`publish_status`); ein Trigger setzt ihn beim Ändern von Schalter, Termin oder Datei zurück. Nach dem Veröffentlichen wird die Datei gelöscht. Braucht die Instagram-Berechtigung `instagram_business_content_publish` (Konten müssen sich neu verbinden).

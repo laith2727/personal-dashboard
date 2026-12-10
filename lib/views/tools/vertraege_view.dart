@@ -8,9 +8,12 @@ import '../../models/customer.dart';
 import '../../models/profil.dart';
 import '../../models/project.dart';
 import '../../models/vertrag.dart';
+import '../../services/kundenlink.dart';
 import '../../services/pdf_helper.dart';
 import '../../services/supabase_service.dart';
 import '../../services/vertrag_vorlagen.dart';
+import '../widgets/link_dialog.dart';
+import '../widgets/nachweise.dart';
 import '../widgets/signature_dialog.dart';
 import '../widgets/wischbar.dart';
 
@@ -33,7 +36,14 @@ class _VertraegeViewState extends State<VertraegeView> {
   @override
   void initState() {
     super.initState();
+    Kundenlink.neu.addListener(_load);
     _load();
+  }
+
+  @override
+  void dispose() {
+    Kundenlink.neu.removeListener(_load);
+    super.dispose();
   }
 
   void _msg(String t) {
@@ -125,6 +135,7 @@ class _VertraegeViewState extends State<VertraegeView> {
     );
     if (ok != true) return;
     try {
+      if (Kundenlink.moeglich) await Kundenlink.zurueckziehen('rechnung', 'vertrag:${v.id}');
       await SupabaseService.deleteVertrag(v.id);
       _load();
     } catch (e) {
@@ -227,7 +238,20 @@ class _VertragEditViewState extends State<VertragEditView> {
   bool get _release => _v.typ.endsWith('release');
 
   @override
+  void initState() {
+    super.initState();
+    Kundenlink.neu.addListener(_abgeholt);
+  }
+
+  /// Der Partner hat über den Link unterschrieben, während der Vertrag offen ist.
+  Future<void> _abgeholt() async {
+    final v = (await SupabaseService.getVertraege()).where((x) => x.id == _v.id).firstOrNull;
+    if (v != null && v.status == 'unterschrieben' && !_signed && mounted) setState(() => _v = v);
+  }
+
+  @override
   void dispose() {
+    Kundenlink.neu.removeListener(_abgeholt);
     for (final c in [_partei, _ort, _inhalt, _honorar, _termin, _location]) {
       c.dispose();
     }
@@ -329,6 +353,31 @@ class _VertragEditViewState extends State<VertragEditView> {
       _msg('Unterschrift gespeichert');
     } catch (e) {
       _msg('Fehler: $e');
+    }
+  }
+
+  Future<void> _link() async {
+    if (_inhalt.text.trim().isEmpty) return _msg('Erzeugen Sie zuerst den Vertragstext');
+    if (_v.id.isEmpty) return _msg('Speichern Sie den Vertrag zuerst und öffnen Sie ihn dann wieder.');
+    try {
+      // ohne eigene Unterschrift fehlt dem fertigen Vertrag eine; Abbrechen sendet trotzdem
+      final ich = _v.unterschriftIch ?? await eigeneUnterschrift(context);
+      var v = _current().copyWith(unterschriftIch: ich, status: 'gesendet');
+      await SupabaseService.saveVertrag(v);
+      if (!mounted) return;
+      setState(() => _v = v);
+      _msg('Der Link wird erstellt');
+      final k = _kunde;
+      final link = await Kundenlink.vertrag(v, widget.profil, k);
+      if (!mounted) return;
+      await zeigeKundenlink(context,
+          link: link,
+          betreff: '${v.titel} zum Unterschreiben',
+          an: k?.email ?? '',
+          telefon: k?.telefon ?? '',
+          zurueck: () => Kundenlink.zurueckziehen('rechnung', 'vertrag:${v.id}'));
+    } catch (e) {
+      _msg('Fehler: ${e.toString().replaceFirst('Exception: ', '')}');
     }
   }
 
@@ -575,6 +624,12 @@ class _VertragEditViewState extends State<VertragEditView> {
                       label: const Text('Partner unterschreibt'),
                       onPressed: () => _sign(gegenpartei: true),
                     ),
+                    if (Kundenlink.moeglich)
+                      FilledButton.tonalIcon(
+                        icon: const Icon(Icons.link),
+                        label: const Text('Per Link unterschreiben lassen'),
+                        onPressed: _link,
+                      ),
                   ],
                 ),
               const SizedBox(height: 20),

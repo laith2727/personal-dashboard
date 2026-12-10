@@ -277,9 +277,10 @@ class SupabaseService {
       (await _rows('zeiten', orderBy: 'start')).map(Zeit.fromJson).toList();
   static Future<void> saveZeit(Zeit z) => _save('zeiten', z.id, z.toJson());
   static Future<void> startZeit(
-      {String? projektId, String? beschreibung, double? stundensatz}) async {
+      {String? kundeId, String? projektId, String? beschreibung, double? stundensatz}) async {
     await _db.from('zeiten').insert({
       'user_id': _uid,
+      'kunde_id': kundeId,
       'projekt_id': projektId,
       'beschreibung': beschreibung,
       'stundensatz': stundensatz,
